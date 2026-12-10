@@ -1,0 +1,52 @@
+services:
+  php:
+    image: ${IMAGE_PREFIX:-bosco/}php:${APP_VERSION:-latest}
+    depends_on: [ database ]
+    restart: unless-stopped
+    environment: &php-environment
+      SERVER_NAME: ${SERVER_NAME:-localhost}
+      APP_SECRET: ${APP_SECRET:-!ChangeMe!}
+      DATABASE_URL: '${DATABASE_URL:-postgresql://${DATABASE_USER:-app}:${DATABASE_PASSWORD:-!ChangeMe!}@database:5432/${DATABASE_DB:-app}?serverVersion=18&charset=utf8}'
+    build:
+      context: .
+      target: app
+      args:
+        EXTERNAL_USER_ID: ${EXTERNAL_USER_ID}
+    ports:
+      - target: 80
+        published: ${HTTP_PORT:-80}
+        protocol: tcp
+      - target: 443
+        published: ${HTTPS_PORT:-443}
+        protocol: tcp
+      - target: 443
+        published: ${HTTP3_PORT:-443}
+        protocol: udp
+
+  worker:
+    image: ${IMAGE_PREFIX:-bosco/}php:${APP_VERSION:-latest}
+    depends_on:
+      php:
+        condition: service_healthy
+    restart: unless-stopped
+    environment: *php-environment
+    command: [ 'bin/console', 'messenger:consume', 'async', '--time-limit=3600', '--memory-limit=256M' ]
+    healthcheck:
+      disable: true
+
+  database:
+    image: postgres:18-trixie
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-d", "${DATABASE_DB:-app}", "-U", "${DATABASE_USER:-app}" ]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    environment:
+      - POSTGRES_DB=${DATABASE_DB:-app}
+      - POSTGRES_USER=${DATABASE_USER:-app}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:-!ChangeMe!}
+    volumes:
+      - database-data:/var/lib/postgresql
+
+volumes:
+  database-data: ~

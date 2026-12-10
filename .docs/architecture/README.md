@@ -1,0 +1,31 @@
+# Architecture Decision Records
+
+Each file records one decision: its context, the decision, and its consequences.
+An accepted ADR is not edited. To change a decision, write a new ADR that
+supersedes the old one, and set the status of the old one to
+`Superseded by NNNN`.
+
+## Index
+
+| #    | Title                                                        | Status   |
+|------|--------------------------------------------------------------|----------|
+| 0001 | [Layered DDD architecture](0001-layered-ddd-architecture.md) | Accepted |
+| 0002 | [Docker Compose and Makefile](0002-docker-compose-and-makefile.md) | Accepted |
+
+## Format
+
+File name: `NNNN-kebab-case-title.md`, numbered in sequence. Add the new ADR to
+the index above.
+
+```markdown
+# NNNN. Title
+
+- Status: Proposed | Accepted | Superseded by NNNN
+- Date: YYYY-MM-DD
+
+## Context
+
+## Decision
+
+## Consequences
+```

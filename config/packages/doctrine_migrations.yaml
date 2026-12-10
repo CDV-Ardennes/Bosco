@@ -1,0 +1,5 @@
+doctrine_migrations:
+    migrations_paths:
+        # Migration classes are not autoloaded, so their namespace stays out of App\
+        'DoctrineMigrations': '%kernel.project_dir%/migrations'
+    enable_profiler: false
