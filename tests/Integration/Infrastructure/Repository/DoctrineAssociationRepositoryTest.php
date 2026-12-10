@@ -1,0 +1,128 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Infrastructure\Repository;
+
+use App\Domain\Exception\AssociationException;
+use App\Domain\Model\Association;
+use App\Domain\Repository\AssociationRepository;
+use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Host;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Rna;
+use App\Domain\ValueObject\Siret;
+use App\Domain\ValueObject\Slug;
+use App\Tests\Double\StubSlugGenerator;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class DoctrineAssociationRepositoryTest extends KernelTestCase
+{
+    use ClockSensitiveTrait;
+
+    private AssociationRepository $repository;
+    private SlugGenerator $slugGenerator;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->repository = self::getContainer()->get(AssociationRepository::class);
+        $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testItRoundTripsAnAssociation(): void
+    {
+        // The columns store whole seconds.
+        self::mockTime('2026-12-10 10:00:00');
+        $association = Association::register(
+            'Club de voile',
+            $this->slugGenerator,
+            new Rna('W751234567'),
+            new Siret('73282932000074'),
+            new Host('club-voile.fr'),
+        );
+        $this->repository->save($association);
+        $this->em->clear();
+
+        $loaded = $this->repository->get(new AssociationId((string) $association->id));
+
+        self::assertNotSame($association, $loaded);
+        self::assertEquals($association->id, $loaded->id);
+        self::assertSame('Club de voile', $loaded->name);
+        self::assertSame('club-de-voile', $loaded->slug->value);
+        self::assertSame('W751234567', $loaded->rna?->value);
+        self::assertSame('73282932000074', $loaded->siret?->value);
+        self::assertSame('club-voile.fr', $loaded->host?->value);
+        self::assertEquals($association->createdAt, $loaded->createdAt);
+        self::assertEquals($association->updatedAt, $loaded->updatedAt);
+    }
+
+    public function testAnUnknownAssociationIsNotFound(): void
+    {
+        $this->expectException(AssociationException::class);
+
+        $this->repository->get(AssociationId::create());
+    }
+
+    public function testItFindsAnAssociationBySlug(): void
+    {
+        $association = Association::register('Club de voile', $this->slugGenerator);
+        $this->repository->save($association);
+
+        self::assertSame($association, $this->repository->getBySlug(new Slug('club-de-voile')));
+        self::assertTrue($this->repository->slugExists(new Slug('club-de-voile')));
+        self::assertFalse($this->repository->slugExists(new Slug('club-de-tennis')));
+
+        $this->expectException(AssociationException::class);
+
+        $this->repository->getBySlug(new Slug('club-de-tennis'));
+    }
+
+    public function testTheSlugGeneratorAddsASuffixForASecondAssociationWithTheSameName(): void
+    {
+        $this->repository->save(Association::register('Club de voile', $this->slugGenerator));
+        $second = Association::register('Club de voile', $this->slugGenerator);
+        $this->repository->save($second);
+
+        self::assertSame('club-de-voile-2', $second->slug->value);
+    }
+
+    public function testItFindsAnAssociationByHost(): void
+    {
+        $association = Association::register('Club de voile', $this->slugGenerator, host: new Host('club-voile.fr'));
+        $this->repository->save($association);
+
+        self::assertSame($association, $this->repository->findByHost(new Host('Club-Voile.fr')));
+        self::assertNull($this->repository->findByHost(new Host('other.fr')));
+    }
+
+    public function testTheSlugIsUniqueInTheDatabase(): void
+    {
+        $this->repository->save(Association::register('Club', new StubSlugGenerator('club')));
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->repository->save(Association::register('Club', new StubSlugGenerator('club')));
+    }
+
+    public function testTheSiretIsUniqueInTheDatabase(): void
+    {
+        $siret = new Siret('73282932000074');
+        $this->repository->save(Association::register('Club', $this->slugGenerator, siret: $siret));
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->repository->save(Association::register('Other club', $this->slugGenerator, siret: $siret));
+    }
+}

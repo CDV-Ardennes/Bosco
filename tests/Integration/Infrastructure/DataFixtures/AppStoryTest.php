@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Infrastructure\DataFixtures;
+
+use App\Domain\Model\Role;
+use App\Domain\Repository\UserRepository;
+use App\Domain\ValueObject\Email;
+use App\Infrastructure\DataFixtures\AppStory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+final class AppStoryTest extends KernelTestCase
+{
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testItLoadsASuperAdminWhoCanLogIn(): void
+    {
+        AppStory::load();
+
+        $admin = self::getContainer()->get(UserRepository::class)->findByEmail(new Email(AppStory::SUPER_ADMIN_EMAIL));
+
+        self::assertNotNull($admin);
+        self::assertSame(Role::SuperAdmin, $admin->role);
+        self::assertNull($admin->associationId);
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, 'password'));
+    }
+
+    public function testItLoadsAssociationsWithTheirMembers(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+
+        self::assertSame(2, $connection->fetchOne('SELECT COUNT(*) FROM association'));
+        self::assertSame(
+            [['role' => 'ROLE_ASSOCIATION_ADMIN', 'count' => 2], ['role' => 'ROLE_USER', 'count' => 6]],
+            $connection->fetchAllAssociative('SELECT role, COUNT(*) AS count FROM app_user WHERE association_id IS NOT NULL GROUP BY role ORDER BY role'),
+        );
+    }
+}

@@ -11,6 +11,8 @@ supersedes the old one, and set the status of the old one to
 |------|--------------------------------------------------------------|----------|
 | 0001 | [Layered DDD architecture](0001-layered-ddd-architecture.md) | Accepted |
 | 0002 | [Docker Compose and Makefile](0002-docker-compose-and-makefile.md) | Accepted |
+| 0003 | [Multi-tenancy](0003-multi-tenancy.md)                       | Accepted |
+| 0004 | [Domain modelling conventions](0004-domain-modelling-conventions.md) | Accepted |
 
 ## Format
 

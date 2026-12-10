@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Domain\Repository;
+
+use App\Domain\Exception\UserException;
+use App\Domain\Model\User;
+use App\Domain\ValueObject\Email;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Id\UserId;
+
+interface UserRepository
+{
+    /**
+     * @throws UserException when the user does not exist or belongs to another association
+     */
+    public function get(AssociationId $associationId, UserId $id): User;
+
+    /**
+     * @return list<User>
+     */
+    public function listByAssociation(AssociationId $associationId): array;
+
+    /**
+     * Searches every user of the platform: the email is unique across associations.
+     */
+    public function findByEmail(Email $email): ?User;
+
+    public function save(User $user): void;
+}

@@ -24,6 +24,7 @@
         "symfony/monolog-bundle": "^4.1",
         "symfony/runtime": "8.2.*",
         "symfony/security-bundle": "8.2.*",
+        "symfony/string": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
         "symfony/uid": "8.2.*",
         "symfony/webpack-encore-bundle": "^2.4",
