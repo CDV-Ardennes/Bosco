@@ -1,3 +1,27 @@
 %% Physical data model (MPD) of Bosco. Keep in sync with migrations/.
 %% Technical tables (messenger_messages, doctrine_migration_versions) are left out.
 erDiagram
+    association {
+        UUID id PK
+        VARCHAR(255) name
+        VARCHAR(100) slug UK
+        VARCHAR(10) rna UK "nullable"
+        VARCHAR(14) siret UK "nullable"
+        VARCHAR(253) host UK "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    app_user {
+        UUID id PK
+        VARCHAR(180) email UK
+        VARCHAR(255) password
+        VARCHAR(100) first_name
+        VARCHAR(100) last_name
+        VARCHAR(32) role
+        UUID association_id FK "nullable, ON DELETE CASCADE"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    association |o--o{ app_user : "association_id"
