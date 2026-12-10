@@ -1,0 +1,6 @@
+# Reasons of the ValueObjectException that a user can see in a form (ADR 0005).
+Invalid email address: Adresse e-mail invalide.
+Invalid host name: Nom de domaine invalide.
+Invalid RNA number: Numéro RNA invalide.
+Invalid SIRET number: Numéro SIRET invalide.
+Invalid slug: Identifiant d’URL invalide.
