@@ -4,6 +4,7 @@ ARG DEBIAN_VERSION=trixie
 
 FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}-${DEBIAN_VERSION} AS app
 
+LABEL org.opencontainers.image.licenses=AGPL-3.0-or-later
 LABEL org.opencontainers.image.description="An application for managing the equipment of associations: inventory, booking and availability."
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
