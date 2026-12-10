@@ -24,4 +24,15 @@ erDiagram
         TIMESTAMP updated_at
     }
 
+    category {
+        UUID id PK
+        VARCHAR(100) name
+        VARCHAR(16) processing_mode
+        TEXT description "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+    }
+
     association |o--o{ app_user : "association_id"
+    association ||--o{ category : "association_id"

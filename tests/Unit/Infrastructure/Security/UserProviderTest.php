@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Infrastructure\Security;
 
 use App\Domain\Model\User;
+use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Email;
 use App\Infrastructure\Security\UserProvider;
-use App\Tests\Double\InMemoryUserRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -17,16 +17,17 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 #[CoversClass(UserProvider::class)]
 final class UserProviderTest extends TestCase
 {
-    private InMemoryUserRepository $users;
     private UserProvider $provider;
     private User $admin;
 
     protected function setUp(): void
     {
-        $this->users = new InMemoryUserRepository();
-        $this->provider = new UserProvider($this->users);
         $this->admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
-        $this->users->save($this->admin);
+        $users = self::createStub(UserRepository::class);
+        $users->method('findByEmail')->willReturnCallback(
+            fn (Email $email): ?User => 'admin@example.com' === $email->value ? $this->admin : null,
+        );
+        $this->provider = new UserProvider($users);
     }
 
     #[TestWith(['admin@example.com'])]
@@ -65,9 +66,11 @@ final class UserProviderTest extends TestCase
 
     public function testItUpgradesAPassword(): void
     {
-        $this->provider->upgradePassword($this->admin, 'new-hash');
+        $users = $this->createMock(UserRepository::class);
+        $users->expects($this->once())->method('save')->with($this->admin);
+
+        new UserProvider($users)->upgradePassword($this->admin, 'new-hash');
 
         self::assertSame('new-hash', $this->admin->getPassword());
-        self::assertSame(2, $this->users->saves);
     }
 }

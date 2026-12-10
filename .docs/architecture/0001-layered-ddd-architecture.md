@@ -65,18 +65,34 @@ it in this list:
 
 ### Tests
 
-- `tests/Unit/` mirrors `src/`. Domain and Application tests use no kernel.
-- `tests/Integration/`: Infrastructure classes against the real database.
-- `tests/Functional/`: HTTP tests with `WebTestCase`.
-- `tests/Double/`: in-memory repositories and spies that implement the domain
-  interfaces, used by Application unit tests.
+The tests form a pyramid. Each level replaces a different part of the
+application:
+
+- `tests/Unit/` mirrors `src/`. A unit test runs without the kernel and without
+  the database. It uses the real entities and value objects. It replaces each
+  interface that the tested class depends on (repository, port of
+  `Domain/Service/`, Symfony interface) with a PHPUnit test double:
+  `createStub()` to return values, `createMock()` only to check that a method is
+  called (`expects()`).
+- A unit test never replaces a concrete class of `src/`, and the project has no
+  hand-written fakes or in-memory implementations of its interfaces.
+- `tests/Integration/`: the Infrastructure classes (Doctrine repositories,
+  mapping, fixtures) against the real database, with the services of the
+  kernel. A test can stub a port that the tested class doesn't use, to build
+  its data. Each test runs in a transaction that is rolled back.
+- `tests/Functional/`: HTTP tests with `WebTestCase`, on the real stack: the
+  kernel, the real services and the real database. Nothing is replaced. Each
+  test runs in a transaction that is rolled back.
 
 ## Consequences
 
-- Domain rules are tested with plain PHPUnit and in-memory doubles, which is
-  fast.
-- Each new aggregate needs an id class, a DBAL type, a repository interface, a
-  Doctrine repository and an in-memory double. This is more code than a
-  standard Symfony entity, and the team accepts it.
+- Domain and Application rules are tested with plain PHPUnit and stubs of the
+  interfaces, which is fast.
+- A stub doesn't check what the real implementation does, for example that a
+  repository filters on the association. The integration tests of the
+  implementation check it.
+- Each new aggregate needs an id class, a DBAL type, a repository interface and
+  a Doctrine repository. This is more code than a standard Symfony entity, and
+  the team accepts it.
 - Domain entities depend on Doctrine mapping attributes. Moving to XML mapping
   later is possible without changes to the behaviour.

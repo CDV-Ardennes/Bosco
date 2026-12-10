@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'category.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'category.index.title'|trans }}</h1>
+
+    <p><a href="{{ path('category_new', {slug: association.slug.value}) }}">{{ 'category.action.new'|trans }}</a></p>
+
+    {% if categories is empty %}
+        <p>{{ 'category.index.empty'|trans }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'category.field.name'|trans }}</th>
+                    <th scope="col">{{ 'category.field.processing_mode'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td><a href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ category.name }}</a></td>
+                        <td>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

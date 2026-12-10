@@ -1,0 +1,10 @@
+# Reasons of the ValueObjectException that a user can see in a form (ADR 0005).
+Invalid email address: Adresse e-mail invalide.
+Invalid host name: Nom de domaine invalide.
+Invalid RNA number: Numéro RNA invalide.
+Invalid SIRET number: Numéro SIRET invalide.
+Invalid slug: Identifiant d’URL invalide.
+
+# Category form
+A category of the association already has this name.: Une catégorie de l’association porte déjà ce nom.
+Choose a processing mode.: Choisissez un mode de traitement des matériels.

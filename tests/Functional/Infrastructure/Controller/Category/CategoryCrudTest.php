@@ -1,0 +1,246 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Infrastructure\Controller\Category;
+
+use App\Domain\Model\Association;
+use App\Domain\Model\Category;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\CategoryRepository;
+use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
+use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class CategoryCrudTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private Association $association;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        // One kernel for the whole test, so that the requests run in the transaction of the test.
+        $this->client->disableReboot();
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+        $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testItListsTheCategoriesOfTheAssociationOnly(): void
+    {
+        $this->category('Voiles', ProcessingMode::Pooled);
+        $this->category('Bateaux', ProcessingMode::Individual);
+        $this->category('Plots', ProcessingMode::Quantity);
+        CategoryFactory::createOne(['association' => AssociationFactory::createOne(), 'name' => 'Balles']);
+
+        $crawler = $this->client->request('GET', $this->url('/categories'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Catégories de matériel');
+        self::assertSame(
+            [['Bateaux', 'Pièce unique'], ['Plots', 'Quantité'], ['Voiles', 'Unités identifiées']],
+            $crawler->filter('tbody tr')->each(static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text())),
+        );
+    }
+
+    public function testItSaysWhenTheAssociationHasNoCategory(): void
+    {
+        $this->client->request('GET', $this->url('/categories'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Aucune catégorie pour le moment.');
+    }
+
+    public function testAnUnknownAssociationIsNotFound(): void
+    {
+        $this->client->request('GET', '/unknown-club/categories');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testItCreatesACategory(): void
+    {
+        $this->client->request('GET', $this->url('/categories/new'));
+        $this->client->submitForm('Enregistrer', [
+            'category[name]' => ' Bateaux ',
+            'category[processingMode]' => 'individual',
+            'category[description]' => 'Dériveurs',
+        ]);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('h1', 'Bateaux');
+        self::assertSelectorTextContains('.flash-success', 'La catégorie a été créée.');
+        self::assertSelectorTextContains('dl', 'Pièce unique');
+        self::assertSelectorTextContains('dl', 'Dériveurs');
+
+        $categories = $this->categories()->listByAssociation($this->association->id);
+        self::assertCount(1, $categories);
+        self::assertSame('Bateaux', $categories[0]->name);
+        self::assertSame(ProcessingMode::Individual, $categories[0]->processingMode);
+    }
+
+    public function testItOffersTheThreeProcessingModesInFrench(): void
+    {
+        $crawler = $this->client->request('GET', $this->url('/categories/new'));
+
+        self::assertSame(
+            ['Quantité', 'Unités identifiées', 'Pièce unique'],
+            $crawler->filter('#category_processingMode label')->each(static fn ($label): string => $label->text()),
+        );
+    }
+
+    public function testItRejectsAnEmptyNameAndAMissingProcessingMode(): void
+    {
+        $this->client->request('GET', $this->url('/categories/new'));
+        $this->client->submitForm('Enregistrer', ['category[name]' => '  ']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Cette valeur ne doit pas être vide.');
+        self::assertSelectorTextContains('body', 'Choisissez un mode de traitement des matériels.');
+        self::assertSame([], $this->categories()->listByAssociation($this->association->id));
+    }
+
+    public function testItRejectsTheNameOfAnotherCategoryOfTheAssociationWithoutRegardToCase(): void
+    {
+        $this->category('Bateaux');
+
+        $this->client->request('GET', $this->url('/categories/new'));
+        $this->client->submitForm('Enregistrer', [
+            'category[name]' => 'BATEAUX',
+            'category[processingMode]' => 'quantity',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Une catégorie de l’association porte déjà ce nom.');
+        self::assertCount(1, $this->categories()->listByAssociation($this->association->id));
+    }
+
+    public function testItAcceptsTheNameOfACategoryOfAnotherAssociation(): void
+    {
+        CategoryFactory::createOne(['association' => AssociationFactory::createOne(), 'name' => 'Bateaux']);
+
+        $this->client->request('GET', $this->url('/categories/new'));
+        $this->client->submitForm('Enregistrer', [
+            'category[name]' => 'Bateaux',
+            'category[processingMode]' => 'individual',
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertCount(1, $this->categories()->listByAssociation($this->association->id));
+    }
+
+    public function testItShowsACategory(): void
+    {
+        $category = $this->category('Gilets', ProcessingMode::Pooled, 'Gilets numérotés');
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Gilets');
+        self::assertSelectorTextContains('dl', 'Unités identifiées');
+        self::assertSelectorTextContains('dl', 'Gilets numérotés');
+    }
+
+    public function testItUpdatesACategory(): void
+    {
+        $category = $this->category('Gilets', ProcessingMode::Quantity, 'Gilets de sauvetage');
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id.'/edit'));
+        $this->client->submitForm('Enregistrer', [
+            'category[name]' => 'Gilets de sauvetage',
+            'category[processingMode]' => 'pooled',
+            'category[description]' => '',
+        ]);
+
+        self::assertResponseRedirects($this->url('/categories/'.$category->id));
+        $this->em->clear();
+        $updated = $this->categories()->get($this->association->id, $category->id);
+        self::assertSame('Gilets de sauvetage', $updated->name);
+        self::assertSame(ProcessingMode::Pooled, $updated->processingMode);
+        self::assertNull($updated->description);
+    }
+
+    public function testItKeepsTheNameOfTheEditedCategory(): void
+    {
+        $category = $this->category('Gilets');
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id.'/edit'));
+        $this->client->submitForm('Enregistrer', ['category[name]' => 'GILETS']);
+
+        self::assertResponseRedirects();
+    }
+
+    public function testItDeletesACategory(): void
+    {
+        $category = $this->category('Gilets');
+        $kept = $this->category('Bateaux');
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id));
+        $this->client->submitForm('Supprimer');
+
+        self::assertResponseRedirects($this->url('/categories'));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'La catégorie a été supprimée.');
+        self::assertSame([$kept->name], array_map(
+            static fn (Category $category): string => $category->name,
+            $this->categories()->listByAssociation($this->association->id),
+        ));
+    }
+
+    public function testItRefusesToDeleteWithoutAValidCsrfToken(): void
+    {
+        $category = $this->category('Gilets');
+
+        $this->client->request('POST', $this->url('/categories/'.$category->id.'/delete'), ['_token' => 'csrf-token']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertCount(1, $this->categories()->listByAssociation($this->association->id));
+    }
+
+    public function testACategoryOfAnotherAssociationIsNotFound(): void
+    {
+        $other = CategoryFactory::createOne(['association' => AssociationFactory::createOne(), 'name' => 'Balles']);
+        $path = $this->url('/categories/'.$other->id);
+
+        $this->client->request('GET', $path);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', $path.'/edit');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', $this->url('/categories'));
+        $this->client->request('POST', $path.'/delete', ['_token' => 'csrf-token']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertCount(1, $this->categories()->listByAssociation($other->associationId));
+    }
+
+    private function category(string $name, ProcessingMode $processingMode = ProcessingMode::Quantity, ?string $description = null): Category
+    {
+        return CategoryFactory::createOne([
+            'association' => $this->association,
+            'name' => $name,
+            'processingMode' => $processingMode,
+            'description' => $description,
+        ]);
+    }
+
+    private function categories(): CategoryRepository
+    {
+        return self::getContainer()->get(CategoryRepository::class);
+    }
+
+    private function url(string $path): string
+    {
+        return '/'.$this->association->slug->value.$path;
+    }
+}

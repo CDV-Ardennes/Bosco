@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\DataFixtures;
 
+use App\Domain\Model\ProcessingMode;
 use App\Domain\ValueObject\Email;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
+use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
@@ -33,6 +35,23 @@ final class AppStory extends Story
                 'email' => new Email(\sprintf('admin@%s.test', $association->slug->value)),
             ]);
             UserFactory::createMany(3, ['association' => $association]);
+
+            CategoryFactory::createOne([
+                'association' => $association,
+                'name' => 'Plots d’entraînement',
+                'processingMode' => ProcessingMode::Quantity,
+            ]);
+            CategoryFactory::createOne([
+                'association' => $association,
+                'name' => 'Gilets de sauvetage',
+                'processingMode' => ProcessingMode::Pooled,
+                'description' => 'Gilets numérotés, toutes tailles.',
+            ]);
+            CategoryFactory::createOne([
+                'association' => $association,
+                'name' => 'Minibus',
+                'processingMode' => ProcessingMode::Individual,
+            ]);
         }
     }
 }

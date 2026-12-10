@@ -3,11 +3,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Slug;
 
-use App\Domain\Model\Association;
+use App\Domain\Repository\AssociationRepository;
 use App\Domain\ValueObject\Slug;
 use App\Infrastructure\Slug\AsciiSlugGenerator;
-use App\Tests\Double\InMemoryAssociationRepository;
-use App\Tests\Double\StubSlugGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -16,13 +14,16 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 #[CoversClass(AsciiSlugGenerator::class)]
 final class AsciiSlugGeneratorTest extends TestCase
 {
-    private InMemoryAssociationRepository $associations;
     private AsciiSlugGenerator $generator;
+
+    /** @var list<string> */
+    private array $usedSlugs = [];
 
     protected function setUp(): void
     {
-        $this->associations = new InMemoryAssociationRepository();
-        $this->generator = new AsciiSlugGenerator($this->associations, new AsciiSlugger());
+        $associations = self::createStub(AssociationRepository::class);
+        $associations->method('slugExists')->willReturnCallback(fn (Slug $slug): bool => \in_array($slug->value, $this->usedSlugs, true));
+        $this->generator = new AsciiSlugGenerator($associations, new AsciiSlugger());
     }
 
     #[TestWith(['Club de voile', 'club-de-voile'])]
@@ -35,8 +36,7 @@ final class AsciiSlugGeneratorTest extends TestCase
 
     public function testItAddsASuffixWhenTheSlugIsUsed(): void
     {
-        $this->associations->save(Association::register('Club', new StubSlugGenerator('club')));
-        $this->associations->save(Association::register('Club', new StubSlugGenerator('club-2')));
+        $this->usedSlugs = ['club', 'club-2'];
 
         self::assertSame('club-3', $this->generator->generate('Club')->value);
     }

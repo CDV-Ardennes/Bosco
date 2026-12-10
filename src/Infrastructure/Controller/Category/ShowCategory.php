@@ -1,0 +1,43 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Controller\Category;
+
+use App\Domain\Exception\CategoryException;
+use App\Domain\Model\Association;
+use App\Domain\Repository\CategoryRepository;
+use App\Domain\ValueObject\Id\CategoryId;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
+use Twig\Environment;
+
+#[Route(
+    '/{slug}/categories/{id}',
+    name: 'category_show',
+    requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID],
+    methods: ['GET'],
+)]
+final readonly class ShowCategory
+{
+    public function __construct(
+        private CategoryRepository $categories,
+        private Environment $twig,
+    ) {
+    }
+
+    public function __invoke(Association $association, string $id): Response
+    {
+        try {
+            $category = $this->categories->get($association->id, new CategoryId($id));
+        } catch (CategoryException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        }
+
+        return new Response($this->twig->render('category/show.html.twig', [
+            'association' => $association,
+            'category' => $category,
+        ]));
+    }
+}

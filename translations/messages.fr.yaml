@@ -1,0 +1,32 @@
+processing_mode:
+    quantity: Quantité
+    pooled: Unités identifiées
+    individual: Pièce unique
+
+category:
+    field:
+        name: Nom
+        processing_mode: Mode de traitement des matériels
+        description: Description
+        created_at: Créée le
+        updated_at: Modifiée le
+    action:
+        new: Nouvelle catégorie
+        edit: Modifier
+        delete: Supprimer
+        save: Enregistrer
+        back: Retour aux catégories
+        cancel: Annuler
+    index:
+        title: Catégories de matériel
+        empty: Aucune catégorie pour le moment.
+    show:
+        no_description: Aucune description
+    new:
+        title: Nouvelle catégorie
+    edit:
+        title: Modifier la catégorie « %name% »
+    flash:
+        created: La catégorie a été créée.
+        updated: La catégorie a été modifiée.
+        deleted: La catégorie a été supprimée.
