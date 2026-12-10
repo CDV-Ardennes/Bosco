@@ -5,10 +5,11 @@ namespace App\Tests\Unit\Domain\Model;
 
 use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
+use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
-use App\Tests\Double\StubSlugGenerator;
+use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -21,18 +22,21 @@ final class AssociationTest extends TestCase
 
     public function testItIsRegisteredWithASlugGeneratedFromItsName(): void
     {
-        $slugGenerator = new StubSlugGenerator('club-de-voile');
+        $slugGenerator = $this->createMock(SlugGenerator::class);
+        $slugGenerator->expects($this->once())
+            ->method('generate')
+            ->with('Club de voile')
+            ->willReturn(new Slug('club-de-voile'));
 
         $association = Association::register('  Club de voile  ', $slugGenerator);
 
         self::assertSame('Club de voile', $association->name);
         self::assertSame('club-de-voile', $association->slug->value);
-        self::assertSame(['Club de voile'], $slugGenerator->names);
     }
 
     public function testItIsRegisteredWithoutOptionalIdentifiersAndHost(): void
     {
-        $association = Association::register('Club', new StubSlugGenerator());
+        $association = Association::register('Club', self::slugGenerator());
 
         self::assertNull($association->rna);
         self::assertNull($association->siret);
@@ -43,7 +47,7 @@ final class AssociationTest extends TestCase
     {
         $association = Association::register(
             'Club',
-            new StubSlugGenerator(),
+            self::slugGenerator(),
             new Rna('W751234567'),
             new Siret('73282932000074'),
             new Host('club.fr'),
@@ -56,8 +60,8 @@ final class AssociationTest extends TestCase
 
     public function testEachAssociationGetsADistinctIdentity(): void
     {
-        $first = Association::register('Club', new StubSlugGenerator());
-        $second = Association::register('Club', new StubSlugGenerator());
+        $first = Association::register('Club', self::slugGenerator());
+        $second = Association::register('Club', self::slugGenerator());
 
         self::assertNotEquals((string) $first->id, (string) $second->id);
     }
@@ -68,14 +72,14 @@ final class AssociationTest extends TestCase
     {
         $this->expectException(AssociationException::class);
 
-        Association::register($name, new StubSlugGenerator());
+        Association::register($name, self::slugGenerator());
     }
 
     public function testItIsTimestampedOnRegistration(): void
     {
         self::mockTime('2026-12-10 10:00:00');
 
-        $association = Association::register('Club', new StubSlugGenerator());
+        $association = Association::register('Club', self::slugGenerator());
 
         self::assertEquals(new \DateTimeImmutable('2026-12-10 10:00:00'), $association->createdAt);
         self::assertEquals(new \DateTimeImmutable('2026-12-10 10:00:00'), $association->updatedAt);
@@ -84,7 +88,7 @@ final class AssociationTest extends TestCase
     public function testRenamingKeepsTheSlugAndUpdatesTheTimestamp(): void
     {
         $clock = self::mockTime('2026-12-10 10:00:00');
-        $association = Association::register('Club', new StubSlugGenerator('club'));
+        $association = Association::register('Club', self::slugGenerator('club'));
         $clock->sleep(3600);
 
         $association->rename('Club nautique');
@@ -97,7 +101,7 @@ final class AssociationTest extends TestCase
 
     public function testRenamingRejectsAnEmptyName(): void
     {
-        $association = Association::register('Club', new StubSlugGenerator());
+        $association = Association::register('Club', self::slugGenerator());
 
         $this->expectException(AssociationException::class);
 
@@ -107,7 +111,7 @@ final class AssociationTest extends TestCase
     public function testItChangesItsLegalIdentifiers(): void
     {
         $clock = self::mockTime('2026-12-10 10:00:00');
-        $association = Association::register('Club', new StubSlugGenerator(), new Rna('W751234567'));
+        $association = Association::register('Club', self::slugGenerator(), new Rna('W751234567'));
         $clock->sleep(3600);
 
         $association->changeLegalIdentifiers(null, new Siret('73282932000074'));
@@ -120,7 +124,7 @@ final class AssociationTest extends TestCase
     public function testItChangesItsHost(): void
     {
         $clock = self::mockTime('2026-12-10 10:00:00');
-        $association = Association::register('Club', new StubSlugGenerator());
+        $association = Association::register('Club', self::slugGenerator());
         $clock->sleep(3600);
 
         $association->changeHost(new Host('club.fr'));
@@ -131,5 +135,13 @@ final class AssociationTest extends TestCase
         $association->changeHost(null);
 
         self::assertNull($association->host);
+    }
+
+    private static function slugGenerator(string $slug = 'stub'): SlugGenerator
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug($slug));
+
+        return $slugGenerator;
     }
 }

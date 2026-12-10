@@ -7,8 +7,9 @@ use App\Domain\Exception\UserException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Role;
 use App\Domain\Model\User;
+use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
-use App\Tests\Double\StubSlugGenerator;
+use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -21,7 +22,7 @@ final class UserTest extends TestCase
 
     public function testAMemberBelongsToItsAssociation(): void
     {
-        $association = Association::register('Club', new StubSlugGenerator());
+        $association = Association::register('Club', self::slugGenerator());
 
         $user = User::forAssociation($association, new Email('john@example.com'), ' John ', ' Doe ', 'hash');
 
@@ -166,11 +167,19 @@ final class UserTest extends TestCase
 
     private function association(): Association
     {
-        return Association::register('Club', new StubSlugGenerator());
+        return Association::register('Club', self::slugGenerator());
     }
 
     private function member(): User
     {
         return User::forAssociation($this->association(), new Email('john@example.com'), 'John', 'Doe', 'hash');
+    }
+
+    private static function slugGenerator(string $slug = 'stub'): SlugGenerator
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug($slug));
+
+        return $slugGenerator;
     }
 }

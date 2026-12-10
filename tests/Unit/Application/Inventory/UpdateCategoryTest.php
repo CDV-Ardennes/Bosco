@@ -8,8 +8,10 @@ use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
-use App\Tests\Double\InMemoryCategoryRepository;
-use App\Tests\Double\StubSlugGenerator;
+use App\Domain\Repository\CategoryRepository;
+use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -19,45 +21,42 @@ final class UpdateCategoryTest extends TestCase
 {
     use ClockSensitiveTrait;
 
-    private InMemoryCategoryRepository $categories;
-    private UpdateCategory $updateCategory;
-    private Association $association;
-
-    protected function setUp(): void
-    {
-        $this->categories = new InMemoryCategoryRepository();
-        $this->updateCategory = new UpdateCategory($this->categories);
-        $this->association = Association::register('Club de voile', new StubSlugGenerator());
-    }
-
     public function testItUpdatesTheCategory(): void
     {
         $clock = self::mockTime('2026-12-10 10:00:00');
-        $category = new Category($this->association, 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
-        $this->categories->save($category);
+        $category = new Category(self::association(), 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
         $clock->sleep(3600);
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->expects($this->once())->method('get')->with($category->associationId, $category->id)->willReturn($category);
+        $categories->expects($this->once())->method('save')->with($category);
 
-        $updated = ($this->updateCategory)($this->association->id, $category->id, 'Gilets', ProcessingMode::Pooled, null);
+        $updated = new UpdateCategory($categories)($category->associationId, $category->id, 'Gilets', ProcessingMode::Pooled, null);
 
         self::assertSame($category, $updated);
         self::assertSame('Gilets', $category->name);
         self::assertSame(ProcessingMode::Pooled, $category->processingMode);
         self::assertNull($category->description);
         self::assertEquals(new \DateTimeImmutable('2026-12-10 11:00:00'), $category->updatedAt);
-        self::assertSame(2, $this->categories->saves);
     }
 
-    public function testItCannotUpdateACategoryOfAnotherAssociation(): void
+    public function testItDoesNotSaveACategoryThatIsNotFound(): void
     {
-        $category = new Category($this->association, 'Bateaux', ProcessingMode::Individual);
-        $this->categories->save($category);
-        $other = Association::register('Club de tennis', new StubSlugGenerator());
+        $category = new Category(self::association(), 'Bateaux', ProcessingMode::Individual);
+        $otherAssociationId = AssociationId::create();
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->method('get')->willThrowException(CategoryException::notFound($otherAssociationId, $category->id));
+        $categories->expects($this->never())->method('save');
 
-        try {
-            ($this->updateCategory)($other->id, $category->id, 'Balles', ProcessingMode::Quantity, null);
-            self::fail('CategoryException was not thrown');
-        } catch (CategoryException) {
-            self::assertSame('Bateaux', $category->name);
-        }
+        $this->expectException(CategoryException::class);
+
+        new UpdateCategory($categories)($otherAssociationId, $category->id, 'Balles', ProcessingMode::Quantity, null);
+    }
+
+    private static function association(): Association
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
+
+        return Association::register('Club de voile', $slugGenerator);
     }
 }

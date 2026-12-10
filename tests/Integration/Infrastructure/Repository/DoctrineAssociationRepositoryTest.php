@@ -12,7 +12,6 @@ use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
 use App\Domain\ValueObject\Slug;
-use App\Tests\Double\StubSlugGenerator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -109,11 +108,11 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
 
     public function testTheSlugIsUniqueInTheDatabase(): void
     {
-        $this->repository->save(Association::register('Club', new StubSlugGenerator('club')));
+        $this->repository->save(Association::register('Club', self::stubSlugGenerator('club')));
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        $this->repository->save(Association::register('Club', new StubSlugGenerator('club')));
+        $this->repository->save(Association::register('Club', self::stubSlugGenerator('club')));
     }
 
     public function testTheSiretIsUniqueInTheDatabase(): void
@@ -124,5 +123,13 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
         $this->expectException(UniqueConstraintViolationException::class);
 
         $this->repository->save(Association::register('Other club', $this->slugGenerator, siret: $siret));
+    }
+
+    private static function stubSlugGenerator(string $slug = 'stub'): SlugGenerator
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug($slug));
+
+        return $slugGenerator;
     }
 }

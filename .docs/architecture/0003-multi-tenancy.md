@@ -31,8 +31,7 @@ are small.
   for example `UserRepository::get(AssociationId, UserId)`. The query filters on
   this id. A record of another association is reported as not found.
 - No implicit global filter (Doctrine SQL filter, listener) adds the tenant
-  condition. The scope is visible in the signature of each method, and the
-  in-memory doubles apply the same rule.
+  condition. The scope is visible in the signature of each method.
 - A method searches across associations only when the business rule needs it,
   and its docblock says so. Example: `UserRepository::findByEmail()`, because
   the email is unique on the whole platform and the login form doesn't know the

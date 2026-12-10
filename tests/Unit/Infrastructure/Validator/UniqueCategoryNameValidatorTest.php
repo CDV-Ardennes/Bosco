@@ -3,14 +3,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Validator;
 
-use App\Domain\Model\Association;
-use App\Domain\Model\Category;
-use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\CategoryRepository;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Id\CategoryId;
 use App\Infrastructure\Form\CategoryData;
 use App\Infrastructure\Validator\UniqueCategoryName;
 use App\Infrastructure\Validator\UniqueCategoryNameValidator;
-use App\Tests\Double\InMemoryCategoryRepository;
-use App\Tests\Double\StubSlugGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Validator\Exception\UnexpectedValueException;
@@ -23,16 +21,11 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 #[CoversClass(UniqueCategoryNameValidator::class)]
 final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
 {
-    private InMemoryCategoryRepository $categories;
-    private Association $association;
-    private Category $boats;
+    private CategoryRepository $categories;
 
     protected function setUp(): void
     {
-        $this->categories = new InMemoryCategoryRepository();
-        $this->association = Association::register('Club de voile', new StubSlugGenerator());
-        $this->boats = new Category($this->association, 'Bateaux', ProcessingMode::Individual);
-        $this->categories->save($this->boats);
+        $this->categories = self::createStub(CategoryRepository::class);
 
         parent::setUp();
     }
@@ -42,38 +35,45 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
         return new UniqueCategoryNameValidator($this->categories);
     }
 
-    #[TestWith(['Bateaux'])]
-    #[TestWith([' bateaux '])]
-    public function testItReportsANameThatAnotherCategoryHas(string $name): void
+    public function testItReportsANameThatAnotherCategoryHas(): void
     {
-        $this->validator->validate($this->data($name), new UniqueCategoryName());
+        $this->categories = self::createStub(CategoryRepository::class);
+        $this->categories->method('nameExists')->willReturn(true);
+        $this->validator = $this->createValidator();
+
+        $this->validate($this->data('Bateaux'), new UniqueCategoryName());
 
         $this->buildViolation('A category of the association already has this name.')
             ->atPath('property.path.name')
-            ->setInvalidValue($name)
+            ->setInvalidValue('Bateaux')
             ->setCode(UniqueCategoryName::NOT_UNIQUE_ERROR)
             ->assertRaised();
     }
 
-    public function testItAcceptsANewName(): void
+    public function testItAcceptsANameThatNoOtherCategoryHas(): void
     {
-        $this->validator->validate($this->data('Gilets'), new UniqueCategoryName());
+        $this->categories = self::createStub(CategoryRepository::class);
+        $this->categories->method('nameExists')->willReturn(false);
+        $this->validator = $this->createValidator();
+
+        $this->validate($this->data('Gilets'), new UniqueCategoryName());
 
         $this->assertNoViolation();
     }
 
-    public function testItAcceptsTheNameOfACategoryOfAnotherAssociation(): void
+    public function testItLeavesOutTheEditedCategory(): void
     {
-        $other = Association::register('Club de tennis', new StubSlugGenerator());
+        $associationId = AssociationId::create();
+        $categoryId = CategoryId::create();
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->expects($this->once())
+            ->method('nameExists')
+            ->with($associationId, 'Bateaux', $categoryId)
+            ->willReturn(false);
+        $this->categories = $categories;
+        $this->validator = $this->createValidator();
 
-        $this->validator->validate($this->data('Bateaux', new CategoryData($other->id)), new UniqueCategoryName());
-
-        $this->assertNoViolation();
-    }
-
-    public function testItAcceptsTheCurrentNameOfTheEditedCategory(): void
-    {
-        $this->validator->validate(CategoryData::fromCategory($this->boats), new UniqueCategoryName());
+        $this->validate($this->data('Bateaux', new CategoryData($associationId, $categoryId)), new UniqueCategoryName());
 
         $this->assertNoViolation();
     }
@@ -82,7 +82,12 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
     #[TestWith(['  '])]
     public function testItIgnoresAnEmptyName(?string $name): void
     {
-        $this->validator->validate($this->data($name), new UniqueCategoryName());
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->expects($this->never())->method('nameExists');
+        $this->categories = $categories;
+        $this->validator = $this->createValidator();
+
+        $this->validate($this->data($name), new UniqueCategoryName());
 
         $this->assertNoViolation();
     }
@@ -91,12 +96,12 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
     {
         $this->expectException(UnexpectedValueException::class);
 
-        $this->validator->validate('Bateaux', new UniqueCategoryName());
+        $this->validate('Bateaux', new UniqueCategoryName());
     }
 
     private function data(?string $name, ?CategoryData $data = null): CategoryData
     {
-        $data ??= new CategoryData($this->association->id);
+        $data ??= new CategoryData(AssociationId::create());
         $data->name = $name;
 
         return $data;

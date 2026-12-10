@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Tenant;
 
+use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Model\User;
+use App\Domain\Repository\AssociationRepository;
+use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Slug;
 use App\Infrastructure\Tenant\AssociationValueResolver;
-use App\Tests\Double\InMemoryAssociationRepository;
-use App\Tests\Double\StubSlugGenerator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -23,9 +25,16 @@ final class AssociationValueResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $associations = new InMemoryAssociationRepository();
-        $this->association = Association::register('Club de voile', new StubSlugGenerator('club-de-voile'));
-        $associations->save($this->association);
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
+        $this->association = Association::register('Club de voile', $slugGenerator);
+
+        $associations = self::createStub(AssociationRepository::class);
+        $associations->method('getBySlug')->willReturnCallback(
+            fn (Slug $slug): Association => 'club-de-voile' === $slug->value
+                ? $this->association
+                : throw AssociationException::notFoundBySlug($slug),
+        );
         $this->resolver = new AssociationValueResolver($associations);
     }
 

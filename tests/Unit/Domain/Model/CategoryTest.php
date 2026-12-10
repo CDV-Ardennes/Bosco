@@ -7,7 +7,8 @@ use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
-use App\Tests\Double\StubSlugGenerator;
+use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +23,7 @@ final class CategoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->association = Association::register('Club de voile', new StubSlugGenerator());
+        $this->association = Association::register('Club de voile', self::slugGenerator());
     }
 
     public function testItIsCreatedInAnAssociation(): void
@@ -129,5 +130,13 @@ final class CategoryTest extends TestCase
         $category->describe('');
 
         self::assertNull($category->description);
+    }
+
+    private static function slugGenerator(string $slug = 'stub'): SlugGenerator
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug($slug));
+
+        return $slugGenerator;
     }
 }
