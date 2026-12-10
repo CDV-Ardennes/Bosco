@@ -15,6 +15,7 @@ supersedes the old one, and set the status of the old one to
 | 0004 | [Domain modelling conventions](0004-domain-modelling-conventions.md) | Accepted |
 | 0005 | [Forms and validation](0005-forms-and-validation.md)         | Accepted |
 | 0006 | [Continuous integration](0006-continuous-integration.md)     | Accepted |
+| 0007 | [Tenant resolution](0007-tenant-resolution.md)               | Accepted |
 
 ## Format
 
