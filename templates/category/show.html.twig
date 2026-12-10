@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ category.name }} | {{ association.name }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a></p>
+
+    <h1>{{ category.name }}</h1>
+
+    <dl>
+        <dt>{{ 'category.field.processing_mode'|trans }}</dt>
+        <dd>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</dd>
+        <dt>{{ 'category.field.description'|trans }}</dt>
+        <dd>{{ category.description ?? 'category.show.no_description'|trans }}</dd>
+        <dt>{{ 'category.field.created_at'|trans }}</dt>
+        <dd>{{ category.createdAt|date('d/m/Y H:i') }}</dd>
+        <dt>{{ 'category.field.updated_at'|trans }}</dt>
+        <dd>{{ category.updatedAt|date('d/m/Y H:i') }}</dd>
+    </dl>
+
+    <p><a href="{{ path('category_edit', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.edit'|trans }}</a></p>
+
+    <form method="post" action="{{ path('category_delete', {slug: association.slug.value, id: category.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <button type="submit">{{ 'category.action.delete'|trans }}</button>
+    </form>
+{% endblock %}

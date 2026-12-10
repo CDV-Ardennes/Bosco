@@ -17,6 +17,7 @@ supersedes the old one, and set the status of the old one to
 | 0006 | [Continuous integration](0006-continuous-integration.md)     | Accepted |
 | 0007 | [Tenant resolution](0007-tenant-resolution.md)               | Accepted |
 | 0008 | [Translations](0008-translations.md)                         | Accepted |
+| 0009 | [Uniqueness checks and reads](0009-uniqueness-checks-and-reads.md) | Accepted |
 
 ## Format
 

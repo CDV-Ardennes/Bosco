@@ -51,4 +51,18 @@ final class AppStoryTest extends KernelTestCase
             $connection->fetchAllAssociative('SELECT role, COUNT(*) AS count FROM app_user WHERE association_id IS NOT NULL GROUP BY role ORDER BY role'),
         );
     }
+
+    public function testItLoadsACategoryOfEachProcessingModeInEachAssociation(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [
+                ['processing_mode' => 'individual', 'count' => 2],
+                ['processing_mode' => 'pooled', 'count' => 2],
+                ['processing_mode' => 'quantity', 'count' => 2],
+            ],
+            $this->em->getConnection()->fetchAllAssociative('SELECT processing_mode, COUNT(DISTINCT association_id) AS count FROM category GROUP BY processing_mode ORDER BY processing_mode'),
+        );
+    }
 }

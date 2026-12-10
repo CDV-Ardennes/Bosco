@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Doctrine;
 
 use App\Domain\Model\Association;
+use App\Domain\Model\Category;
 use App\Domain\Model\User;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
+use App\Infrastructure\Doctrine\Type\CategoryIdType;
 use App\Infrastructure\Doctrine\Type\EmailType;
 use App\Infrastructure\Doctrine\Type\HostType;
 use App\Infrastructure\Doctrine\Type\RnaType;
@@ -25,6 +27,7 @@ final class MappingTest extends KernelTestCase
      */
     #[TestWith([AssociationIdType::NAME, AssociationIdType::class])]
     #[TestWith([UserIdType::NAME, UserIdType::class])]
+    #[TestWith([CategoryIdType::NAME, CategoryIdType::class])]
     #[TestWith([EmailType::NAME, EmailType::class])]
     #[TestWith([SlugType::NAME, SlugType::class])]
     #[TestWith([RnaType::NAME, RnaType::class])]
@@ -47,6 +50,7 @@ final class MappingTest extends KernelTestCase
      */
     #[TestWith([Association::class])]
     #[TestWith([User::class])]
+    #[TestWith([Category::class])]
     public function testEntitiesAreMappedWithoutErrors(string $class): void
     {
         self::bootKernel();
