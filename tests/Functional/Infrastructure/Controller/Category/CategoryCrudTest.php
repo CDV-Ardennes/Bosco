@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Tests\Functional\Infrastructure\Controller;
+namespace App\Tests\Functional\Infrastructure\Controller\Category;
 
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-final class CategoryControllerTest extends WebTestCase
+final class CategoryCrudTest extends WebTestCase
 {
     private KernelBrowser $client;
     private EntityManagerInterface $em;

@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Controller\Category;
+
+use App\Application\Inventory\UpdateCategory;
+use App\Domain\Exception\CategoryException;
+use App\Domain\Model\Association;
+use App\Domain\Repository\CategoryRepository;
+use App\Domain\ValueObject\Id\CategoryId;
+use App\Infrastructure\Form\CategoryData;
+use App\Infrastructure\Form\CategoryType;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\Requirement\Requirement;
+use Twig\Environment;
+
+#[Route(
+    '/{slug}/categories/{id}/edit',
+    name: 'category_edit',
+    requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID],
+    methods: ['GET', 'POST'],
+)]
+final readonly class EditCategory
+{
+    public function __construct(
+        private CategoryRepository $categories,
+        private UpdateCategory $updateCategory,
+        private FormFactoryInterface $forms,
+        private UrlGeneratorInterface $urls,
+        private Environment $twig,
+    ) {
+    }
+
+    public function __invoke(Association $association, string $id, Request $request): Response
+    {
+        try {
+            $category = $this->categories->get($association->id, new CategoryId($id));
+        } catch (CategoryException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        }
+
+        $data = CategoryData::fromCategory($category);
+        $form = $this->forms->create(CategoryType::class, $data)->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            \assert(null !== $data->name && null !== $data->processingMode);
+            ($this->updateCategory)($association->id, $category->id, $data->name, $data->processingMode, $data->description);
+
+            $session = $request->getSession();
+            \assert($session instanceof FlashBagAwareSessionInterface);
+            $session->getFlashBag()->add('success', 'category.flash.updated');
+
+            return new RedirectResponse(
+                $this->urls->generate('category_show', ['slug' => $association->slug->value, 'id' => (string) $category->id]),
+                Response::HTTP_SEE_OTHER,
+            );
+        }
+
+        return new Response(
+            $this->twig->render('category/edit.html.twig', [
+                'association' => $association,
+                'category' => $category,
+                'form' => $form->createView(),
+            ]),
+            $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
+        );
+    }
+}
