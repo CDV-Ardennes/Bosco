@@ -29,6 +29,8 @@ Key ADRs:
 - `0001-layered-ddd-architecture.md`: the `Domain` / `Application` /
   `Infrastructure` layers, where each kind of class goes, and the test layout.
 - `0002-docker-compose-and-makefile.md`: the Docker and Makefile environment.
+- `0005-forms-and-validation.md`: forms bind to data objects, never to
+  aggregates, and `#[ValidValueObject]` checks value objects during validation.
 
 ## Data model
 
