@@ -170,25 +170,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         marshaller?: scalar|Param|null, // The marshaller service to use for this pool. // Resolved at compile time
  *     }>,
  * }
- * @psalm-type AssetConfig = bool|array{
- *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     strict_mode?: bool|Param, // Throw an exception if an entry is missing from the manifest.json. // Resolved at compile time // Default: false
- *     version_strategy?: scalar|Param|null, // Resolved at compile time // Default: null
- *     version?: scalar|Param|null, // Default: null
- *     version_format?: scalar|Param|null, // Default: "%%s?%%s"
- *     json_manifest_path?: scalar|Param|null, // Default: null
- *     base_path?: scalar|Param|null, // Default: ""
- *     base_urls?: Param|string|list<scalar|Param|null>,
- *     packages?: array<array{ // Default: []
- *         strict_mode?: bool|Param, // Throw an exception if an entry is missing from the manifest.json. // Resolved at compile time // Default: false
- *         version_strategy?: scalar|Param|null, // Resolved at compile time // Default: null
- *         version?: scalar|Param|null,
- *         version_format?: scalar|Param|null, // Default: null
- *         json_manifest_path?: scalar|Param|null, // Default: null
- *         base_path?: scalar|Param|null, // Default: ""
- *         base_urls?: Param|string|list<scalar|Param|null>,
- *     }>,
- * }
  * @psalm-type ValidationConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     enable_attributes?: bool|Param, // Resolved at compile time // Default: true
@@ -581,7 +562,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     workflows?: mixed,
  *     router?: RouterConfig,
- *     assets?: AssetConfig,
+ *     assets?: mixed,
  *     asset_mapper?: AssetMapperConfig,
  *     translator?: mixed,
  *     validation?: ValidationConfig,
@@ -1570,16 +1551,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ...<string, mixed>
  *     },
  * }
- * @psalm-type WebpackEncoreConfig = array{
- *     output_path?: scalar|Param|null, // The path where Encore is building the assets - i.e. Encore.setOutputPath()
- *     crossorigin?: false|"anonymous"|"use-credentials"|Param, // crossorigin value when Encore.enableIntegrityHashes() is used, can be false (default), anonymous or use-credentials // Default: false
- *     preload?: bool|Param, // preload all rendered script and link tags automatically via the http2 Link header. // Default: false
- *     cache?: bool|Param, // Enable caching of the entry point file(s) // Default: false
- *     strict_mode?: bool|Param, // Throw an exception if the entrypoints.json file is missing or an entry is missing from the data // Default: true
- *     builds?: array<scalar|Param|null>,
- *     script_attributes?: array<scalar|Param|null>,
- *     link_attributes?: array<scalar|Param|null>,
- * }
  * @psalm-type WebProfilerConfig = array{
  *     toolbar?: bool|array{ // Profiler toolbar configuration
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
@@ -1795,7 +1766,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     services?: ServicesConfig,
  *     router?: RouterConfig,
  *     cache?: CacheConfig,
- *     asset?: AssetConfig,
  *     validation?: ValidationConfig,
  *     messenger?: MessengerConfig,
  *     type_info?: TypeInfoConfig,
@@ -1811,7 +1781,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     security?: SecurityConfig,
  *     twig?: TwigConfig,
  *     twig_extra?: TwigExtraConfig,
- *     webpack_encore?: WebpackEncoreConfig,
  *     monolog?: MonologConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
@@ -1819,7 +1788,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         services?: ServicesConfig,
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
- *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
@@ -1835,7 +1803,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         security?: SecurityConfig,
  *         twig?: TwigConfig,
  *         twig_extra?: TwigExtraConfig,
- *         webpack_encore?: WebpackEncoreConfig,
  *         web_profiler?: WebProfilerConfig,
  *         monolog?: MonologConfig,
  *         debug?: DebugConfig,
@@ -1847,7 +1814,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         services?: ServicesConfig,
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
- *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
@@ -1863,7 +1829,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         security?: SecurityConfig,
  *         twig?: TwigConfig,
  *         twig_extra?: TwigExtraConfig,
- *         webpack_encore?: WebpackEncoreConfig,
  *         monolog?: MonologConfig,
  *     },
  *     "when@test"?: array{
@@ -1872,7 +1837,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         services?: ServicesConfig,
  *         router?: RouterConfig,
  *         cache?: CacheConfig,
- *         asset?: AssetConfig,
  *         validation?: ValidationConfig,
  *         messenger?: MessengerConfig,
  *         type_info?: TypeInfoConfig,
@@ -1888,7 +1852,6 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         security?: SecurityConfig,
  *         twig?: TwigConfig,
  *         twig_extra?: TwigExtraConfig,
- *         webpack_encore?: WebpackEncoreConfig,
  *         web_profiler?: WebProfilerConfig,
  *         monolog?: MonologConfig,
  *         zenstruck_foundry?: ZenstruckFoundryConfig,
