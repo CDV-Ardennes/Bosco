@@ -1,0 +1,62 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = category ? 'equipment.index.title_category'|trans({'%category%': category.name}) : 'equipment.index.title'|trans %}
+
+{% block title %}{{ title }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    {% if category %}
+        <a class="back-link" href="{{ path('equipment_index', slug) }}">{{ 'equipment.index.all'|trans }}</a>
+    {% endif %}
+
+    <header class="page-header">
+        <h1>{{ title }}</h1>
+        <div class="actions">
+            {% if category %}
+                <a class="button" href="{{ path('equipment_create', slug|merge({categoryId: category.id})) }}">{{ 'equipment.action.new'|trans }}</a>
+            {% else %}
+                <a class="button" href="{{ path('equipment_new', slug) }}">{{ 'equipment.action.new'|trans }}</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if equipment_list is empty %}
+        <p class="empty">{{ 'equipment.index.empty'|trans }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'equipment.field.name'|trans }}</th>
+                    <th scope="col">{{ 'equipment.field.category'|trans }}</th>
+                    <th scope="col">{{ 'equipment.field.state'|trans }}</th>
+                    <th scope="col">{{ 'equipment.field.quantity'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for equipment in equipment_list %}
+                    <tr>
+                        <td><a href="{{ path('equipment_show', slug|merge({id: equipment.id})) }}">{{ equipment.name }}</a></td>
+                        <td>{{ equipment.category.name }}</td>
+                        {% if equipment.processingMode.value == 'pooled' %}
+                            {% set units = equipment.units %}
+                            {% set counts = {} %}
+                            {% for unit in units %}
+                                {% set counts = counts|merge({(unit.state.value): (counts[unit.state.value] ?? 0) + 1}) %}
+                            {% endfor %}
+                            <td>
+                                {% for value, count in counts %}
+                                    {{ include('equipment/_state.html.twig', {value: value, count: count}) }}
+                                {% endfor %}
+                            </td>
+                            <td>{{ 'equipment.index.units'|trans({'%count%': units|length}) }}</td>
+                        {% else %}
+                            <td>{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</td>
+                            <td>{{ equipment.quantity ?? 1 }}</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,240 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Infrastructure\Repository;
+
+use App\Domain\Exception\EquipmentException;
+use App\Domain\Model\Association;
+use App\Domain\Model\Category;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\AssociationRepository;
+use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\EquipmentDetails;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\ManufacturingYear;
+use Doctrine\ORM\EntityManagerInterface;
+use Finite\StateMachine;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class DoctrineEquipmentRepositoryTest extends KernelTestCase
+{
+    use ClockSensitiveTrait;
+
+    private EquipmentRepository $repository;
+    private CategoryRepository $categories;
+    private AssociationRepository $associations;
+    private SlugGenerator $slugGenerator;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->repository = self::getContainer()->get(EquipmentRepository::class);
+        $this->categories = self::getContainer()->get(CategoryRepository::class);
+        $this->associations = self::getContainer()->get(AssociationRepository::class);
+        $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testItRoundTripsAQuantityEquipment(): void
+    {
+        // The columns store whole seconds.
+        self::mockTime('2026-12-11 10:00:00');
+        $category = $this->category($this->association('Club de voile'), ProcessingMode::Quantity);
+        $equipment = Equipment::quantity(
+            $category,
+            new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990),
+            24,
+            EquipmentState::Planned,
+        );
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        $loaded = $this->repository->get(new AssociationId((string) $category->associationId), new EquipmentId((string) $equipment->id));
+
+        self::assertNotSame($equipment, $loaded);
+        self::assertEquals($equipment->id, $loaded->id);
+        self::assertSame((string) $category->id, (string) $loaded->categoryId);
+        self::assertSame((string) $category->associationId, (string) $loaded->associationId);
+        self::assertSame(ProcessingMode::Quantity, $loaded->processingMode);
+        self::assertSame('Plots', $loaded->name);
+        self::assertEquals(new \DateTimeImmutable('2024-03-15'), $loaded->inventoryEntryDate);
+        self::assertSame('2022', $loaded->manufacturingYear?->value);
+        self::assertSame('Orange', $loaded->notes);
+        self::assertSame('Hangar', $loaded->location);
+        self::assertSame('PLT-01', $loaded->internalReference);
+        self::assertSame(1990, $loaded->purchaseValue);
+        self::assertSame(24, $loaded->quantity);
+        self::assertSame(EquipmentState::Planned, $loaded->state);
+        self::assertEquals($equipment->createdAt, $loaded->createdAt);
+        self::assertEquals($equipment->updatedAt, $loaded->updatedAt);
+    }
+
+    public function testItRoundTripsAPooledEquipmentWithItsUnits(): void
+    {
+        $category = $this->category($this->association('Club de voile'), ProcessingMode::Pooled);
+        $equipment = Equipment::pooled($category, self::details('Gilets'));
+        $equipment->addUnit('M2', EquipmentState::InService);
+        $m1 = $equipment->addUnit('M1', EquipmentState::Planned);
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        $loaded = $this->repository->get($category->associationId, $equipment->id);
+
+        self::assertNull($loaded->state);
+        self::assertSame(['M1', 'M2'], array_map(static fn ($unit): string => $unit->label, $loaded->units()));
+        self::assertSame(EquipmentState::Planned, $loaded->unit($m1->id)->state);
+    }
+
+    public function testItSavesTheTransitionsOfAUnitAndItsRemoval(): void
+    {
+        $category = $this->category($this->association('Club de voile'), ProcessingMode::Pooled);
+        $equipment = Equipment::pooled($category, self::details('Gilets'));
+        $m1 = $equipment->addUnit('M1', EquipmentState::InService);
+        $m2 = $equipment->addUnit('M2', EquipmentState::InService);
+        $this->repository->save($equipment);
+
+        $equipment->applyUnitTransition(new StateMachine(), $m1->id, EquipmentState::PUT_OUT_OF_SERVICE);
+        $equipment->removeUnit($m2->id);
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        $loaded = $this->repository->get($category->associationId, $equipment->id);
+        self::assertSame(['M1'], array_map(static fn ($unit): string => $unit->label, $loaded->units()));
+        self::assertSame(EquipmentState::OutOfService, $loaded->unit($m1->id)->state);
+        self::assertSame(1, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM equipment_unit'));
+    }
+
+    public function testAnEquipmentOfAnotherAssociationIsNotFound(): void
+    {
+        $equipment = $this->equipment($this->category($this->association('Club de voile')), 'Plots');
+        $other = $this->association('Club de tennis');
+
+        $this->expectException(EquipmentException::class);
+
+        $this->repository->get($other->id, $equipment->id);
+    }
+
+    public function testItListsTheEquipmentOfOneAssociationSortedByName(): void
+    {
+        $association = $this->association('Club de voile');
+        $plots = $this->category($association, ProcessingMode::Quantity, 'Plots');
+        $boats = $this->category($association, ProcessingMode::Individual, 'Bateaux');
+        $this->equipment($plots, 'Plots orange');
+        $this->equipment($boats, 'Laser');
+        $this->equipment($plots, 'Cônes');
+        $this->equipment($this->category($this->association('Club de tennis')), 'Balles');
+
+        self::assertSame(['Cônes', 'Laser', 'Plots orange'], self::names($this->repository->listByAssociation($association->id)));
+        self::assertSame(['Cônes', 'Plots orange'], self::names($this->repository->listByAssociation($association->id, $plots->id)));
+    }
+
+    public function testACategoryOfAnotherAssociationFiltersNothingIn(): void
+    {
+        $association = $this->association('Club de voile');
+        $this->equipment($this->category($association), 'Plots');
+        $otherCategory = $this->category($this->association('Club de tennis'));
+        $this->equipment($otherCategory, 'Balles');
+
+        self::assertSame([], $this->repository->listByAssociation($association->id, $otherCategory->id));
+    }
+
+    public function testItTellsWhetherACategoryHasEquipment(): void
+    {
+        $association = $this->association('Club de voile');
+        $used = $this->category($association, ProcessingMode::Quantity, 'Plots');
+        $empty = $this->category($association, ProcessingMode::Quantity, 'Balles');
+        $this->equipment($used, 'Plots orange');
+
+        self::assertTrue($this->repository->existsInCategory($association->id, $used->id));
+        self::assertFalse($this->repository->existsInCategory($association->id, $empty->id));
+        self::assertFalse($this->repository->existsInCategory($this->association('Club de tennis')->id, $used->id));
+    }
+
+    public function testItRemovesAnEquipmentAndItsUnits(): void
+    {
+        $association = $this->association('Club de voile');
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), self::details('Gilets'));
+        $equipment->addUnit('M1', EquipmentState::InService);
+        $this->repository->save($equipment);
+        $kept = $this->equipment($this->category($association, ProcessingMode::Quantity, 'Plots'), 'Plots');
+
+        $this->repository->remove($equipment);
+
+        self::assertSame([$kept], $this->repository->listByAssociation($association->id));
+        self::assertSame(0, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM equipment_unit'));
+    }
+
+    public function testDeletingACategoryDeletesItsEquipmentAndTheirUnits(): void
+    {
+        $association = $this->association('Club de voile');
+        $category = $this->category($association, ProcessingMode::Pooled, 'Gilets');
+        $equipment = Equipment::pooled($category, self::details('Gilets'));
+        $equipment->addUnit('M1', EquipmentState::InService);
+        $this->repository->save($equipment);
+        $this->equipment($this->category($association, ProcessingMode::Quantity, 'Plots'), 'Plots');
+        $this->em->clear();
+
+        $this->categories->remove($this->categories->get($association->id, $category->id));
+
+        $connection = $this->em->getConnection();
+        self::assertSame(['Plots'], $connection->fetchFirstColumn('SELECT name FROM equipment'));
+        self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM equipment_unit'));
+    }
+
+    private function association(string $name): Association
+    {
+        $association = Association::register($name, $this->slugGenerator);
+        $this->associations->save($association);
+
+        return $association;
+    }
+
+    private function category(Association $association, ProcessingMode $processingMode = ProcessingMode::Quantity, string $name = 'Catégorie'): Category
+    {
+        $category = new Category($association, $name, $processingMode);
+        $this->categories->save($category);
+
+        return $category;
+    }
+
+    private function equipment(Category $category, string $name): Equipment
+    {
+        $equipment = match ($category->processingMode) {
+            ProcessingMode::Quantity => Equipment::quantity($category, self::details($name), 1, EquipmentState::InService),
+            ProcessingMode::Pooled => Equipment::pooled($category, self::details($name)),
+            ProcessingMode::Individual => Equipment::individual($category, self::details($name), null, EquipmentState::InService),
+        };
+        $this->repository->save($equipment);
+
+        return $equipment;
+    }
+
+    private static function details(string $name): EquipmentDetails
+    {
+        return new EquipmentDetails($name, new \DateTimeImmutable('2024-03-15'));
+    }
+
+    /**
+     * @param list<Equipment> $equipment
+     *
+     * @return list<string>
+     */
+    private static function names(array $equipment): array
+    {
+        return array_map(static fn (Equipment $item): string => $item->name, $equipment);
+    }
+}

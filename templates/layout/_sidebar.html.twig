@@ -15,6 +15,7 @@
     {% set items = [
         {label: 'navigation.dashboard', route: 'association_dashboard', params: slug},
         {label: 'navigation.inventory', children: [
+            {label: 'navigation.equipment', route: 'equipment_index', params: slug, routes: 'equipment_'},
             {label: 'navigation.categories', route: 'category_index', params: slug, routes: 'category_'},
         ]},
     ] %}

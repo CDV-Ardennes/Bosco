@@ -7,6 +7,7 @@ use App\Application\Inventory\UpdateCategory;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Infrastructure\Form\CategoryData;
 use App\Infrastructure\Form\CategoryType;
@@ -34,6 +35,7 @@ final readonly class EditCategory
 {
     public function __construct(
         private CategoryRepository $categories,
+        private EquipmentRepository $equipment,
         private UpdateCategory $updateCategory,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
@@ -50,7 +52,9 @@ final readonly class EditCategory
         }
 
         $data = CategoryData::fromCategory($category);
-        $form = $this->forms->create(CategoryType::class, $data)->handleRequest($request);
+        $form = $this->forms->create(CategoryType::class, $data, [
+            'processing_mode_locked' => $this->equipment->existsInCategory($association->id, $category->id),
+        ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->name && null !== $data->processingMode);

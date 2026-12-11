@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Form;
+
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\EquipmentUnit;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
+
+/**
+ * The data of the form that adds a unit to a pooled equipment. The equipment is not a form field:
+ * the controller sets it, and the uniqueness check of the label reads its units.
+ */
+final class EquipmentUnitData
+{
+    #[Assert\NotBlank(normalizer: 'trim')]
+    #[Assert\Length(max: EquipmentUnit::LABEL_MAX_LENGTH, normalizer: 'trim')]
+    public ?string $label = null;
+
+    #[Assert\NotNull(message: 'Choose a state.')]
+    public ?EquipmentState $state = EquipmentState::InService;
+
+    public function __construct(public readonly Equipment $equipment)
+    {
+    }
+
+    #[Assert\Callback]
+    public function validateUniqueLabel(ExecutionContextInterface $context): void
+    {
+        if (null !== $this->label && $this->equipment->hasUnitLabel($this->label)) {
+            $context->buildViolation('This equipment already has a unit with this identifier.')
+                ->atPath('label')
+                ->addViolation();
+        }
+    }
+}
