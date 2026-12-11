@@ -55,11 +55,11 @@ final class NavigationTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
         self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Tableau de bord');
-        self::assertNull($crawler->filter('.sidebar details')->attr('open'));
+        self::assertNull($crawler->filter('.sidebar .sidebar__group')->attr('open'));
 
         $crawler = $this->client->request('GET', '/club-de-voile/categories/new');
         self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Catégories');
-        self::assertNotNull($crawler->filter('.sidebar details')->attr('open'));
+        self::assertNotNull($crawler->filter('.sidebar .sidebar__group')->attr('open'));
     }
 
     public function testASuperAdminSeesThePlatformItems(): void
@@ -84,7 +84,7 @@ final class NavigationTest extends WebTestCase
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
         self::assertSelectorTextSame('.sidebar__footer .sidebar__user-name', 'Jeanne Martin');
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-email', 'jeanne@club-de-voile.test');
+        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-email', 'jeanne@example.com');
         self::assertSelectorTextSame('.sidebar__footer .sidebar__user-context', 'Club de voile');
         self::assertSelectorTextSame('.sidebar__footer form[method="post"][action="/logout"] button', 'Se déconnecter');
     }
@@ -104,7 +104,7 @@ final class NavigationTest extends WebTestCase
     {
         $this->client->loginUser(UserFactory::createOne([
             'association' => $this->association,
-            'email' => new Email('jeanne@club-de-voile.test'),
+            'email' => new Email('jeanne@example.com'),
             'firstName' => 'Jeanne',
             'lastName' => 'Martin',
         ]));

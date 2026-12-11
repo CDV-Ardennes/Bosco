@@ -37,7 +37,7 @@ final class AppStoryTest extends KernelTestCase
         self::assertNotNull($admin);
         self::assertSame(Role::SuperAdmin, $admin->role);
         self::assertNull($admin->associationId);
-        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, 'password'));
+        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, '!ChangeMe!'));
     }
 
     public function testItLoadsAssociationsWithTheirMembers(): void
@@ -45,10 +45,23 @@ final class AppStoryTest extends KernelTestCase
         AppStory::load();
         $connection = $this->em->getConnection();
 
-        self::assertSame(2, $connection->fetchOne('SELECT COUNT(*) FROM association'));
+        self::assertSame(
+            ['Club de Voile des Vieilles-Forges de Charleville-Mézières', 'Ski club de Lanildut'],
+            $connection->fetchFirstColumn('SELECT name FROM association ORDER BY name'),
+        );
         self::assertSame(
             [['role' => 'ROLE_ASSOCIATION_ADMIN', 'count' => 2], ['role' => 'ROLE_USER', 'count' => 6]],
             $connection->fetchAllAssociative('SELECT role, COUNT(*) AS count FROM app_user WHERE association_id IS NOT NULL GROUP BY role ORDER BY role'),
+        );
+    }
+
+    public function testEveryUserHasAnEmailOnExampleCom(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [],
+            $this->em->getConnection()->fetchFirstColumn("SELECT email FROM app_user WHERE email NOT LIKE '%@example.com'"),
         );
     }
 

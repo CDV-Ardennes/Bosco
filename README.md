@@ -35,13 +35,13 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 ### Se connecter
 
 `make reset` charge des comptes de démonstration. Leur mot de passe est
-`password`.
+`!ChangeMe!`.
 
-| Compte                                  | Rôle                                         |
-|-----------------------------------------|----------------------------------------------|
-| `admin@bosco.test`                      | Super administrateur de la plateforme        |
-| `admin@club-de-voile-des-ardennes.test` | Administrateur du Club de voile des Ardennes |
-| `admin@union-sportive-de-sedan.test`    | Administrateur de l'Union sportive de Sedan  |
+| Compte                     | Rôle                                                                                 |
+|----------------------------|--------------------------------------------------------------------------------------|
+| `admin@example.com`        | Super administrateur de la plateforme                                                |
+| `cvvfcm@example.com`       | Administrateur du Club de Voile des Vieilles-Forges de Charleville-Mézières (CVVFCM) |
+| `ski-lanildut@example.com` | Administrateur du Ski club de Lanildut                                               |
 
 ### Commandes utiles
 

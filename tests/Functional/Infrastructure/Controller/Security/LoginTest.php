@@ -48,7 +48,7 @@ final class LoginTest extends WebTestCase
     {
         $member = $this->member();
 
-        $this->logIn($member->email->value, 'password');
+        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
@@ -62,7 +62,7 @@ final class LoginTest extends WebTestCase
     {
         $superAdmin = UserFactory::new()->superAdmin()->create();
 
-        $this->logIn($superAdmin->email->value, 'password');
+        $this->logIn($superAdmin->email->value, UserFactory::DEFAULT_PASSWORD);
         $this->client->followRedirect();
 
         self::assertResponseRedirects('/admin');
@@ -99,7 +99,7 @@ final class LoginTest extends WebTestCase
         for ($attempt = 1; $attempt <= 5; ++$attempt) {
             $this->logIn($member->email->value, 'wrong password');
         }
-        $this->logIn($member->email->value, 'password');
+        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
         $this->client->followRedirect();
 
         self::assertSelectorTextContains('[role="alert"]', 'Plusieurs tentatives de connexion ont échoué');
@@ -113,7 +113,7 @@ final class LoginTest extends WebTestCase
         $this->client->request('GET', '/club-de-voile/categories');
         self::assertResponseRedirects('/login');
 
-        $this->logIn($member->email->value, 'password');
+        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
         self::assertResponseRedirects('http://localhost/club-de-voile/categories');
         $this->client->followRedirect();
         self::assertSelectorTextSame('h1', 'Catégories de matériel');

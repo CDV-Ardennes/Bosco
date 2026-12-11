@@ -12,12 +12,18 @@ use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
 /**
- * Every user has the password "password".
+ * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
 {
-    public const string SUPER_ADMIN_EMAIL = 'admin@bosco.test';
+    public const string SUPER_ADMIN_EMAIL = 'admin@example.com';
+
+    /** Association name => local part of the email of its admin. */
+    private const array ASSOCIATIONS = [
+        'Club de Voile des Vieilles-Forges de Charleville-Mézières' => 'cvvfcm',
+        'Ski club de Lanildut' => 'ski-lanildut',
+    ];
 
     public function build(): void
     {
@@ -27,12 +33,12 @@ final class AppStory extends Story
             'lastName' => 'Admin',
         ]);
 
-        foreach (['Club de voile des Ardennes', 'Union sportive de Sedan'] as $name) {
+        foreach (self::ASSOCIATIONS as $name => $adminLocalPart) {
             $association = AssociationFactory::createOne(['name' => $name]);
 
             UserFactory::new()->associationAdmin()->create([
                 'association' => $association,
-                'email' => new Email(\sprintf('admin@%s.test', $association->slug->value)),
+                'email' => new Email($adminLocalPart.'@example.com'),
             ]);
             UserFactory::createMany(3, ['association' => $association]);
 
