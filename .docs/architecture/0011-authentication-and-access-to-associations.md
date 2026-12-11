@@ -1,0 +1,70 @@
+# 0011. Authentication and access to associations
+
+- Status: Accepted
+- Date: 2026-12-10
+
+## Context
+
+Until now, Bosco had no login. Any visitor could open the pages of any
+association, because the tenant-scoped routes only resolve the association from
+the `/{slug}` prefix (ADR 0007). ADR 0003 says that a super admin gets access to
+an association only through explicit checks, but no check existed.
+
+The users need to log in with their email and password, and each user needs a
+home page: the dashboard of their association, or the platform pages for a super
+admin.
+
+## Decision
+
+### Login
+
+- The `main` firewall uses `form_login` on `/login`, and `logout` on `/logout`.
+  The login page is global, not under `/{slug}`: the email is unique on the
+  whole platform (ADR 0003), so the login form doesn't need the association.
+- The login form and the logout form are protected by the stateless CSRF tokens
+  `authenticate` and `logout`. A browser sends the `Sec-Fetch-Site` or `Origin`
+  header with a form POST, so the forms work without JavaScript.
+- The logout is a POST form, rendered with the `logout_button()` Twig function.
+- `login_throttling` limits the failed attempts for each email and IP address
+  (`symfony/rate-limiter`).
+- `access_control` gives public access to `/login` and requires `ROLE_USER` on
+  every other path.
+
+### Access to the pages
+
+- `/` redirects a member to the dashboard of their association
+  (`/{slug}/tableau-de-bord`), and a super admin to the platform dashboard
+  (`/admin`).
+- Each tenant-scoped controller has
+  `#[IsGranted(AssociationVoter::MEMBER, subject: 'association')]` on its class.
+  `Infrastructure/Security/AssociationVoter` grants access only to a member of
+  this association.
+- A super admin has no association, so the voter denies them access to the
+  tenant-scoped pages. A super admin manages the platform from `/admin`. A later
+  ADR can add an explicit way for a super admin to work in an association.
+- The platform controllers have `#[IsGranted('ROLE_SUPER_ADMIN')]` on their
+  class. `access_control` doesn't protect `^/admin` by path, because an
+  association with the slug `admin` would then be refused to its members.
+
+### Navigation
+
+- The layout has a left sidebar with two levels. The second level uses
+  `<details>`/`<summary>`, which needs no JavaScript. A footer at the bottom of
+  the sidebar shows the user and the logout button.
+- The items depend on the user: the pages of their association for a member,
+  the platform pages for a super admin. The template takes the association from
+  the user, because a member can only open the pages of their own association.
+- The links use the `/{slug}` prefix. The custom host of an association is
+  still not resolved (ADR 0007).
+
+## Consequences
+
+- A new tenant-scoped controller must have the `#[IsGranted]` attribute. Without
+  it, every logged-in user can open the page. The functional tests check the
+  403 for each tenant-scoped page.
+- A functional test logs in with `$client->loginUser()` before it requests a
+  protected page.
+- A person who is a member of two associations needs two accounts, as ADR 0003
+  already says.
+- When the custom host is added, the login and the session cookie must also work
+  on that host.

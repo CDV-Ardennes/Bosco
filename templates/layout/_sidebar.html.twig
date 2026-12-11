@@ -1,0 +1,61 @@
+{#
+ # The items depend on the user: a super admin manages the platform, and a member sees the pages of their association.
+ # An item matches the current page by its route, or by the "routes" prefix that its pages share.
+ #}
+{% set user = app.user %}
+{% if user.association is null %}
+    {% set items = [
+        {label: 'navigation.dashboard', route: 'admin_dashboard', params: {}},
+        {label: 'navigation.platform', children: [
+            {label: 'navigation.associations', route: 'admin_association_index', params: {}, routes: 'admin_association_'},
+        ]},
+    ] %}
+{% else %}
+    {% set slug = {slug: user.association.slug.value} %}
+    {% set items = [
+        {label: 'navigation.dashboard', route: 'association_dashboard', params: slug},
+        {label: 'navigation.inventory', children: [
+            {label: 'navigation.categories', route: 'category_index', params: slug, routes: 'category_'},
+        ]},
+    ] %}
+{% endif %}
+
+{% macro link(item) %}
+    {% set current = app.current_route == item.route or (item.routes is defined and app.current_route starts with item.routes) %}
+    <a class="sidebar__link" href="{{ path(item.route, item.params) }}"{% if current %} aria-current="page"{% endif %}>{{ item.label|trans }}</a>
+{% endmacro %}
+
+<aside class="sidebar">
+    <a class="sidebar__brand" href="{{ path('home') }}">Bosco</a>
+
+    <nav class="sidebar__nav" aria-label="{{ 'navigation.label'|trans }}">
+        <ul class="sidebar__list">
+            {% for item in items %}
+                <li>
+                    {% if item.children is defined %}
+                        {% set open = item.children|filter(child => app.current_route == child.route or (child.routes is defined and app.current_route starts with child.routes))|length > 0 %}
+                        <details class="sidebar__group"{% if open %} open{% endif %}>
+                            <summary class="sidebar__group-label">{{ item.label|trans }}</summary>
+                            <ul class="sidebar__list sidebar__list--nested">
+                                {% for child in item.children %}
+                                    <li>{{ _self.link(child) }}</li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                    {% else %}
+                        {{ _self.link(item) }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    <footer class="sidebar__footer">
+        <p class="sidebar__user">
+            <span class="sidebar__user-name">{{ user.firstName }} {{ user.lastName }}</span>
+            <span class="sidebar__user-email">{{ user.email.value }}</span>
+            <span class="sidebar__user-context">{{ user.association ? user.association.name : 'navigation.super_admin'|trans }}</span>
+        </p>
+        {{ logout_button('navigation.logout'|trans, attr: {class: 'sidebar__logout'}) }}
+    </footer>
+</aside>

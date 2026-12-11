@@ -1,0 +1,30 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.association.index.title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    <h1>{{ 'admin.association.index.title'|trans }}</h1>
+
+    {% if associations is empty %}
+        <p>{{ 'admin.association.index.empty'|trans }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.association.field.name'|trans }}</th>
+                    <th scope="col">{{ 'admin.association.field.slug'|trans }}</th>
+                    <th scope="col">{{ 'admin.association.field.created_at'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for association in associations %}
+                    <tr>
+                        <td>{{ association.name }}</td>
+                        <td>{{ association.slug.value }}</td>
+                        <td>{{ association.createdAt|date('d/m/Y') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

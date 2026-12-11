@@ -30,3 +30,38 @@ category:
         created: La catégorie a été créée.
         updated: La catégorie a été modifiée.
         deleted: La catégorie a été supprimée.
+
+login:
+    title: Connexion
+    email: Adresse e-mail
+    password: Mot de passe
+    submit: Se connecter
+
+navigation:
+    label: Navigation principale
+    dashboard: Tableau de bord
+    inventory: Inventaire
+    categories: Catégories
+    platform: Plateforme
+    associations: Associations
+    super_admin: Super administrateur
+    logout: Se déconnecter
+
+dashboard:
+    title: Tableau de bord
+    welcome: Bonjour %first_name%.
+    quick_links: Accès rapides
+    categories: Classer le matériel de l’association et choisir comment il est suivi.
+
+admin:
+    dashboard:
+        title: Administration de la plateforme
+        associations: Consulter les associations inscrites sur Bosco.
+    association:
+        field:
+            name: Nom
+            slug: Identifiant
+            created_at: Inscrite le
+        index:
+            title: Associations
+            empty: Aucune association pour le moment.

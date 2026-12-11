@@ -1,8 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}{{ 'category.edit.title'|trans({'%name%': category.name}) }} | {{ association.name }}{% endblock %}
 
-{% block body %}
+{% block content %}
     <p><a href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.cancel'|trans }}</a></p>
 
     <h1>{{ 'category.edit.title'|trans({'%name%': category.name}) }}</h1>

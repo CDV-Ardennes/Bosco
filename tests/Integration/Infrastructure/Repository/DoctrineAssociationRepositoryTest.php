@@ -106,6 +106,18 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
         self::assertNull($this->repository->findByHost(new Host('other.fr')));
     }
 
+    public function testItListsEveryAssociationByName(): void
+    {
+        foreach (['Union sportive de Sedan', 'Club de voile', 'Aviron ardennais'] as $name) {
+            $this->repository->save(Association::register($name, $this->slugGenerator));
+        }
+
+        self::assertSame(
+            ['Aviron ardennais', 'Club de voile', 'Union sportive de Sedan'],
+            array_map(static fn (Association $association): string => $association->name, $this->repository->listAll()),
+        );
+    }
+
     public function testTheSlugIsUniqueInTheDatabase(): void
     {
         $this->repository->save(Association::register('Club', self::stubSlugGenerator('club')));

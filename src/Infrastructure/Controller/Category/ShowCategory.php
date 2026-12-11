@@ -7,10 +7,12 @@ use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\ValueObject\Id\CategoryId;
+use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 #[Route(
@@ -19,6 +21,7 @@ use Twig\Environment;
     requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID],
     methods: ['GET'],
 )]
+#[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 final readonly class ShowCategory
 {
     public function __construct(

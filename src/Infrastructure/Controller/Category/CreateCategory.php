@@ -7,6 +7,7 @@ use App\Application\Inventory\CreateCategory as CreateCategoryUseCase;
 use App\Domain\Model\Association;
 use App\Infrastructure\Form\CategoryData;
 use App\Infrastructure\Form\CategoryType;
+use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,9 +16,11 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 #[Route('/{slug}/categories/new', name: 'category_new', requirements: ['slug' => Requirement::ASCII_SLUG], methods: ['GET', 'POST'])]
+#[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 final readonly class CreateCategory
 {
     public function __construct(

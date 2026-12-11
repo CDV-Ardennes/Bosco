@@ -23,6 +23,13 @@ interface AssociationRepository
 
     public function findByHost(Host $host): ?Association;
 
+    /**
+     * Lists every association of the platform, by name, for the super admins.
+     *
+     * @return list<Association>
+     */
+    public function listAll(): array;
+
     public function slugExists(Slug $slug): bool;
 
     public function save(Association $association): void;

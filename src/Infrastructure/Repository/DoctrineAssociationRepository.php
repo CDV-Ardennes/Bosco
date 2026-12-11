@@ -35,6 +35,11 @@ final readonly class DoctrineAssociationRepository implements AssociationReposit
         return $this->em->getRepository(Association::class)->findOneBy(['host' => $host]);
     }
 
+    public function listAll(): array
+    {
+        return $this->em->getRepository(Association::class)->findBy([], ['name' => 'ASC']);
+    }
+
     public function slugExists(Slug $slug): bool
     {
         return $this->em->getRepository(Association::class)->count(['slug' => $slug]) > 0;
