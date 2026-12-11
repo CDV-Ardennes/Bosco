@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Form;
+
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\ValueObject\EquipmentDetails;
+use App\Domain\ValueObject\ManufacturingYear;
+use App\Infrastructure\Validator\ValidValueObject;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * The data of the equipment form. The processing mode is not a form field: it comes from the category,
+ * and it selects the validation group of the fields of the mode (EquipmentType).
+ */
+final class EquipmentData
+{
+    #[Assert\NotBlank(normalizer: 'trim')]
+    #[Assert\Length(max: EquipmentDetails::NAME_MAX_LENGTH, normalizer: 'trim')]
+    public ?string $name = null;
+
+    #[Assert\NotNull(message: 'Enter the inventory entry date.')]
+    public ?\DateTimeImmutable $inventoryEntryDate = null;
+
+    #[ValidValueObject(ManufacturingYear::class)]
+    public ?string $manufacturingYear = null;
+
+    /** In euro cents. */
+    #[Assert\PositiveOrZero]
+    public ?int $purchaseValue = null;
+
+    #[Assert\Length(max: EquipmentDetails::LOCATION_MAX_LENGTH, normalizer: 'trim')]
+    public ?string $location = null;
+
+    #[Assert\Length(max: EquipmentDetails::INTERNAL_REFERENCE_MAX_LENGTH, normalizer: 'trim')]
+    public ?string $internalReference = null;
+
+    public ?string $notes = null;
+
+    #[Assert\NotNull(message: 'Enter the quantity.', groups: [EquipmentType::GROUP_QUANTITY])]
+    #[Assert\Positive(groups: [EquipmentType::GROUP_QUANTITY])]
+    public ?int $quantity = null;
+
+    #[Assert\Length(max: Equipment::SERIAL_NUMBER_MAX_LENGTH, normalizer: 'trim', groups: [EquipmentType::GROUP_INDIVIDUAL])]
+    public ?string $serialNumber = null;
+
+    #[Assert\NotNull(message: 'Choose a state.', groups: [EquipmentType::GROUP_INITIAL_STATE])]
+    public ?EquipmentState $state = EquipmentState::InService;
+
+    public function __construct(public readonly ProcessingMode $processingMode)
+    {
+    }
+
+    public static function fromEquipment(Equipment $equipment): self
+    {
+        $data = new self($equipment->processingMode);
+        $data->name = $equipment->name;
+        $data->inventoryEntryDate = $equipment->inventoryEntryDate;
+        $data->manufacturingYear = $equipment->manufacturingYear?->value;
+        $data->purchaseValue = $equipment->purchaseValue;
+        $data->location = $equipment->location;
+        $data->internalReference = $equipment->internalReference;
+        $data->notes = $equipment->notes;
+        $data->quantity = $equipment->quantity;
+        $data->serialNumber = $equipment->serialNumber;
+        $data->state = $equipment->state;
+
+        return $data;
+    }
+
+    /**
+     * Builds the details of the equipment from valid data.
+     */
+    public function details(): EquipmentDetails
+    {
+        \assert(null !== $this->name && null !== $this->inventoryEntryDate);
+
+        return new EquipmentDetails(
+            $this->name,
+            $this->inventoryEntryDate,
+            null === $this->manufacturingYear || '' === trim($this->manufacturingYear) ? null : new ManufacturingYear($this->manufacturingYear),
+            $this->notes,
+            $this->location,
+            $this->internalReference,
+            $this->purchaseValue,
+        );
+    }
+}

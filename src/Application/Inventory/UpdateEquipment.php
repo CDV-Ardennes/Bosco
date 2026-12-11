@@ -1,0 +1,43 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Application\Inventory;
+
+use App\Domain\Exception\EquipmentException;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\EquipmentRepository;
+use App\Domain\ValueObject\EquipmentDetails;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Id\EquipmentId;
+
+final readonly class UpdateEquipment
+{
+    public function __construct(private EquipmentRepository $equipment)
+    {
+    }
+
+    /**
+     * @param int|null    $quantity     required for the Quantity mode, ignored otherwise
+     * @param string|null $serialNumber used by the Individual mode only
+     */
+    public function __invoke(
+        AssociationId $associationId,
+        EquipmentId $id,
+        EquipmentDetails $details,
+        ?int $quantity = null,
+        ?string $serialNumber = null,
+    ): Equipment {
+        $equipment = $this->equipment->get($associationId, $id);
+        $equipment->describe($details);
+
+        match ($equipment->processingMode) {
+            ProcessingMode::Quantity => $equipment->changeQuantity($quantity ?? throw EquipmentException::invalidQuantity()),
+            ProcessingMode::Individual => $equipment->changeSerialNumber($serialNumber),
+            ProcessingMode::Pooled => null,
+        };
+        $this->equipment->save($equipment);
+
+        return $equipment;
+    }
+}

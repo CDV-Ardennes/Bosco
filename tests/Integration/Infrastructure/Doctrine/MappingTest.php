@@ -5,11 +5,16 @@ namespace App\Tests\Integration\Infrastructure\Doctrine;
 
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\User;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
 use App\Infrastructure\Doctrine\Type\EmailType;
+use App\Infrastructure\Doctrine\Type\EquipmentIdType;
+use App\Infrastructure\Doctrine\Type\EquipmentUnitIdType;
 use App\Infrastructure\Doctrine\Type\HostType;
+use App\Infrastructure\Doctrine\Type\ManufacturingYearType;
 use App\Infrastructure\Doctrine\Type\RnaType;
 use App\Infrastructure\Doctrine\Type\SiretType;
 use App\Infrastructure\Doctrine\Type\SlugType;
@@ -33,6 +38,9 @@ final class MappingTest extends KernelTestCase
     #[TestWith([RnaType::NAME, RnaType::class])]
     #[TestWith([SiretType::NAME, SiretType::class])]
     #[TestWith([HostType::NAME, HostType::class])]
+    #[TestWith([EquipmentIdType::NAME, EquipmentIdType::class])]
+    #[TestWith([EquipmentUnitIdType::NAME, EquipmentUnitIdType::class])]
+    #[TestWith([ManufacturingYearType::NAME, ManufacturingYearType::class])]
     public function testCustomTypesAreRegistered(string $name, string $class): void
     {
         self::bootKernel();
@@ -51,6 +59,8 @@ final class MappingTest extends KernelTestCase
     #[TestWith([Association::class])]
     #[TestWith([User::class])]
     #[TestWith([Category::class])]
+    #[TestWith([Equipment::class])]
+    #[TestWith([EquipmentUnit::class])]
     public function testEntitiesAreMappedWithoutErrors(string $class): void
     {
         self::bootKernel();

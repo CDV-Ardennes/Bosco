@@ -20,6 +20,7 @@ supersedes the old one, and set the status of the old one to
 | 0009 | [Uniqueness checks and reads](0009-uniqueness-checks-and-reads.md) | Accepted |
 | 0010 | [Controllers](0010-controllers.md)                           | Accepted |
 | 0011 | [Authentication and access to associations](0011-authentication-and-access-to-associations.md) | Accepted |
+| 0012 | [Equipment lifecycle and processing modes](0012-equipment-lifecycle-and-processing-modes.md) | Accepted |
 
 ## Format
 

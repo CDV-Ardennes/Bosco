@@ -9,6 +9,7 @@ use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Slug;
@@ -30,7 +31,10 @@ final class UpdateCategoryTest extends TestCase
         $categories->expects($this->once())->method('get')->with($category->associationId, $category->id)->willReturn($category);
         $categories->expects($this->once())->method('save')->with($category);
 
-        $updated = new UpdateCategory($categories)($category->associationId, $category->id, 'Gilets', ProcessingMode::Pooled, null);
+        $equipment = self::createStub(EquipmentRepository::class);
+        $equipment->method('existsInCategory')->willReturn(false);
+
+        $updated = new UpdateCategory($categories, $equipment)($category->associationId, $category->id, 'Gilets', ProcessingMode::Pooled, null);
 
         self::assertSame($category, $updated);
         self::assertSame('Gilets', $category->name);
@@ -49,7 +53,35 @@ final class UpdateCategoryTest extends TestCase
 
         $this->expectException(CategoryException::class);
 
-        new UpdateCategory($categories)($otherAssociationId, $category->id, 'Balles', ProcessingMode::Quantity, null);
+        new UpdateCategory($categories, self::createStub(EquipmentRepository::class))($otherAssociationId, $category->id, 'Balles', ProcessingMode::Quantity, null);
+    }
+
+    public function testItRefusesToChangeTheProcessingModeOfACategoryThatHasEquipment(): void
+    {
+        $category = new Category(self::association(), 'Gilets', ProcessingMode::Quantity);
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->method('get')->willReturn($category);
+        $categories->expects($this->never())->method('save');
+        $equipment = $this->createMock(EquipmentRepository::class);
+        $equipment->expects($this->once())->method('existsInCategory')->with($category->associationId, $category->id)->willReturn(true);
+
+        $this->expectExceptionObject(CategoryException::processingModeLocked());
+
+        new UpdateCategory($categories, $equipment)($category->associationId, $category->id, 'Gilets', ProcessingMode::Pooled, null);
+    }
+
+    public function testItUpdatesACategoryThatHasEquipmentWhenTheProcessingModeDoesNotChange(): void
+    {
+        $category = new Category(self::association(), 'Gilets', ProcessingMode::Quantity);
+        $categories = $this->createMock(CategoryRepository::class);
+        $categories->method('get')->willReturn($category);
+        $categories->expects($this->once())->method('save')->with($category);
+        $equipment = $this->createMock(EquipmentRepository::class);
+        $equipment->expects($this->never())->method('existsInCategory');
+
+        new UpdateCategory($categories, $equipment)($category->associationId, $category->id, 'Gilets de sauvetage', ProcessingMode::Quantity, null);
+
+        self::assertSame('Gilets de sauvetage', $category->name);
     }
 
     private static function association(): Association

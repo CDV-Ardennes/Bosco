@@ -1,0 +1,16 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'equipment.new.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('equipment_new', {slug: association.slug.value}) }}">{{ 'equipment.action.change_category'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'equipment.new.title'|trans }}</h1>
+            <p class="page-header__context">{{ category.name }} · {{ ('processing_mode.' ~ category.processingMode.value)|trans }}</p>
+        </div>
+    </header>
+
+    {{ include('equipment/_form.html.twig') }}
+{% endblock %}

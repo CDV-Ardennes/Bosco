@@ -43,7 +43,7 @@ final class NavigationTest extends WebTestCase
         self::assertSame(
             [
                 ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
-                ['Inventaire', [['Catégories', '/club-de-voile/categories']]],
+                ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories']]],
             ],
             $this->items($crawler),
         );
@@ -60,6 +60,9 @@ final class NavigationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/club-de-voile/categories/new');
         self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Catégories');
         self::assertNotNull($crawler->filter('.sidebar .sidebar__group')->attr('open'));
+
+        $this->client->request('GET', '/club-de-voile/materiel/new');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Matériel');
     }
 
     public function testASuperAdminSeesThePlatformItems(): void

@@ -1,0 +1,111 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ equipment.name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set params = {slug: association.slug.value, id: equipment.id} %}
+    {% set pooled = equipment.processingMode.value == 'pooled' %}
+    <a class="back-link" href="{{ path('equipment_index', {slug: association.slug.value}) }}">{{ 'equipment.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ equipment.name }}</h1>
+            <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.processingMode.value)|trans }}</p>
+        </div>
+        <div class="actions">
+            <a class="button button--secondary" href="{{ path('equipment_edit', params) }}">{{ 'equipment.action.edit'|trans }}</a>
+        </div>
+    </header>
+
+    {% if not pooled %}
+        <section class="section" aria-labelledby="state-title">
+            <h2 id="state-title">{{ 'equipment.show.state'|trans }}</h2>
+            <p>{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</p>
+            <div class="actions">
+                {{ include('equipment/_transitions.html.twig', {subject: equipment, route: 'equipment_transition', params: params}) }}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="section" aria-labelledby="details-title">
+        <h2 id="details-title">{{ 'equipment.show.details'|trans }}</h2>
+        <dl class="plate">
+            <dt>{{ 'equipment.field.category'|trans }}</dt>
+            <dd><a href="{{ path('category_show', {slug: association.slug.value, id: equipment.categoryId}) }}">{{ equipment.category.name }}</a></dd>
+            {% if equipment.processingMode.value == 'quantity' %}
+                <dt>{{ 'equipment.field.quantity'|trans }}</dt>
+                <dd>{{ equipment.quantity }}</dd>
+            {% elseif equipment.processingMode.value == 'individual' %}
+                <dt>{{ 'equipment.field.serial_number'|trans }}</dt>
+                <dd>{{ equipment.serialNumber ?? 'equipment.show.none'|trans }}</dd>
+            {% endif %}
+            <dt>{{ 'equipment.field.inventory_entry_date'|trans }}</dt>
+            <dd>{{ equipment.inventoryEntryDate|date('d/m/Y') }}</dd>
+            <dt>{{ 'equipment.field.manufacturing_year'|trans }}</dt>
+            <dd>{{ equipment.manufacturingYear.value ?? 'equipment.show.none'|trans }}</dd>
+            <dt>{{ 'equipment.field.purchase_value'|trans }}</dt>
+            <dd>{{ equipment.purchaseValue is null ? 'equipment.show.none'|trans : (equipment.purchaseValue / 100)|format_currency('EUR', locale: 'fr') }}</dd>
+            <dt>{{ 'equipment.field.location'|trans }}</dt>
+            <dd>{{ equipment.location ?? 'equipment.show.none'|trans }}</dd>
+            <dt>{{ 'equipment.field.internal_reference'|trans }}</dt>
+            <dd>{{ equipment.internalReference ?? 'equipment.show.none'|trans }}</dd>
+            <dt>{{ 'equipment.field.notes'|trans }}</dt>
+            <dd>{{ equipment.notes ?? 'equipment.show.none'|trans }}</dd>
+            <dt>{{ 'equipment.field.created_at'|trans }}</dt>
+            <dd>{{ equipment.createdAt|date('d/m/Y H:i') }}</dd>
+            <dt>{{ 'equipment.field.updated_at'|trans }}</dt>
+            <dd>{{ equipment.updatedAt|date('d/m/Y H:i') }}</dd>
+        </dl>
+    </section>
+
+    {% if pooled %}
+        <section class="section" aria-labelledby="units-title">
+            <h2 id="units-title">{{ 'equipment.show.units'|trans }}</h2>
+            {% if equipment.units is empty %}
+                <p class="empty">{{ 'equipment.show.no_unit'|trans }}</p>
+            {% else %}
+                <table class="units">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'equipment.unit.field.label'|trans }}</th>
+                            <th scope="col">{{ 'equipment.field.state'|trans }}</th>
+                            <th scope="col">{{ 'equipment.show.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for unit in equipment.units %}
+                            {% set unit_params = params|merge({unitId: unit.id}) %}
+                            <tr>
+                                <td class="units__label">{{ unit.label }}</td>
+                                <td>{{ include('equipment/_state.html.twig', {value: unit.state.value}) }}</td>
+                                <td>
+                                    <div class="actions units__actions">
+                                        {{ include('equipment/_transitions.html.twig', {subject: unit, route: 'equipment_unit_transition', params: unit_params, unit_label: unit.label}) }}
+                                        <form method="post" action="{{ path('equipment_unit_remove', unit_params) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                            <button class="button button--secondary" type="submit" aria-label="{{ 'equipment.action.remove_unit_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.remove_unit'|trans }}</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </section>
+
+        <section class="section" aria-labelledby="add-unit-title">
+            <h2 id="add-unit-title">{{ 'equipment.show.add_unit'|trans }}</h2>
+            {{ form_start(unit_form, {attr: {class: 'plate'}}) }}
+                {{ form_widget(unit_form) }}
+                <button class="button" type="submit">{{ 'equipment.action.add_unit'|trans }}</button>
+            {{ form_end(unit_form) }}
+        </section>
+    {% endif %}
+
+    <form class="danger-zone" method="post" action="{{ path('equipment_delete', params) }}">
+        <p>{{ 'equipment.show.delete_help'|trans }}</p>
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <button class="button button--danger" type="submit">{{ 'equipment.action.delete'|trans }}</button>
+    </form>
+{% endblock %}

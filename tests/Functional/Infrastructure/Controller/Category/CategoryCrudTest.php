@@ -9,6 +9,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -170,6 +171,41 @@ final class CategoryCrudTest extends WebTestCase
         self::assertSame('Gilets de sauvetage', $updated->name);
         self::assertSame(ProcessingMode::Pooled, $updated->processingMode);
         self::assertNull($updated->description);
+    }
+
+    public function testTheProcessingModeOfACategoryThatHasEquipmentCannotChange(): void
+    {
+        $category = $this->category('Gilets', ProcessingMode::Quantity);
+        EquipmentFactory::createOne(['category' => $category]);
+
+        $crawler = $this->client->request('GET', $this->url('/categories/'.$category->id.'/edit'));
+        self::assertCount(3, $crawler->filter('#category_processingMode input[disabled]'));
+        self::assertSelectorTextContains('body', 'Le mode ne peut plus changer : la catégorie contient du matériel.');
+
+        $form = $crawler->selectButton('Enregistrer')->form();
+        // A browser doesn't send a disabled field. This request sends it anyway, as a forged request would.
+        $this->client->request('POST', $form->getUri(), array_replace_recursive($form->getPhpValues(), [
+            'category' => ['name' => 'Gilets de sauvetage', 'processingMode' => 'pooled'],
+        ]));
+
+        self::assertResponseRedirects();
+        $this->em->clear();
+        $updated = $this->categories()->get($this->association->id, $category->id);
+        self::assertSame('Gilets de sauvetage', $updated->name);
+        self::assertSame(ProcessingMode::Quantity, $updated->processingMode);
+    }
+
+    public function testDeletingACategoryDeletesItsEquipment(): void
+    {
+        $category = $this->category('Gilets');
+        EquipmentFactory::createOne(['category' => $category]);
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id));
+        self::assertSelectorTextContains('.danger-zone', 'elle supprime aussi le matériel de la catégorie');
+        $this->client->submitForm('Supprimer');
+
+        self::assertResponseRedirects($this->url('/categories'));
+        self::assertSame(0, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM equipment'));
     }
 
     public function testItKeepsTheNameOfTheEditedCategory(): void

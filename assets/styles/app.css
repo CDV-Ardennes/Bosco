@@ -120,3 +120,22 @@
     display: grid;
     gap: var(--space-3);
 }
+
+/* Equipment: the identified units of a pooled equipment */
+
+.units__label {
+    font-family: var(--font-number);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.units__actions {
+    gap: var(--space-2);
+}
+
+.units__actions .button {
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+}

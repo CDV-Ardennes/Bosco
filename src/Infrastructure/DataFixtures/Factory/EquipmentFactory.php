@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\DataFixtures\Factory;
+
+use App\Domain\Model\Category;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\ValueObject\EquipmentDetails;
+use App\Domain\ValueObject\ManufacturingYear;
+use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+/**
+ * Creates an equipment with the named constructor of the processing mode of its category. quantity(), pooled() and
+ * individual() give a category of that mode. "quantity" is used by the Quantity mode, "serialNumber" by the
+ * Individual mode, "unitLabels" by the Pooled mode, and "state" by the modes that have a state on the equipment.
+ *
+ * @extends PersistentObjectFactory<Equipment>
+ */
+final class EquipmentFactory extends PersistentObjectFactory
+{
+    public static function class(): string
+    {
+        return Equipment::class;
+    }
+
+    public function quantity(): static
+    {
+        return $this->withMode(ProcessingMode::Quantity);
+    }
+
+    public function pooled(): static
+    {
+        return $this->withMode(ProcessingMode::Pooled);
+    }
+
+    public function individual(): static
+    {
+        return $this->withMode(ProcessingMode::Individual);
+    }
+
+    protected function defaults(): array
+    {
+        return [
+            'category' => CategoryFactory::new(),
+            'name' => self::faker()->words(2, true),
+            'inventoryEntryDate' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeBetween('-10 years', '-1 day')),
+            'manufacturingYear' => null,
+            'notes' => null,
+            'location' => null,
+            'internalReference' => null,
+            'purchaseValue' => null,
+            'state' => EquipmentState::InService,
+            'quantity' => 10,
+            'serialNumber' => null,
+            'unitLabels' => [],
+        ];
+    }
+
+    protected function initialize(): static
+    {
+        return $this->instantiateWith(static function (array $attributes): Equipment {
+            \assert($attributes['category'] instanceof Category);
+            \assert(\is_string($attributes['name']));
+            \assert($attributes['inventoryEntryDate'] instanceof \DateTimeImmutable);
+            \assert(null === $attributes['manufacturingYear'] || \is_string($attributes['manufacturingYear']));
+            \assert(null === $attributes['notes'] || \is_string($attributes['notes']));
+            \assert(null === $attributes['location'] || \is_string($attributes['location']));
+            \assert(null === $attributes['internalReference'] || \is_string($attributes['internalReference']));
+            \assert(null === $attributes['purchaseValue'] || \is_int($attributes['purchaseValue']));
+            \assert($attributes['state'] instanceof EquipmentState);
+            \assert(\is_int($attributes['quantity']));
+            \assert(null === $attributes['serialNumber'] || \is_string($attributes['serialNumber']));
+            \assert(\is_array($attributes['unitLabels']));
+
+            $details = new EquipmentDetails(
+                $attributes['name'],
+                $attributes['inventoryEntryDate'],
+                null === $attributes['manufacturingYear'] ? null : new ManufacturingYear($attributes['manufacturingYear']),
+                $attributes['notes'],
+                $attributes['location'],
+                $attributes['internalReference'],
+                $attributes['purchaseValue'],
+            );
+            $category = $attributes['category'];
+
+            $equipment = match ($category->processingMode) {
+                ProcessingMode::Quantity => Equipment::quantity($category, $details, $attributes['quantity'], $attributes['state']),
+                ProcessingMode::Pooled => Equipment::pooled($category, $details),
+                ProcessingMode::Individual => Equipment::individual($category, $details, $attributes['serialNumber'], $attributes['state']),
+            };
+
+            foreach ($attributes['unitLabels'] as $label) {
+                \assert(\is_string($label));
+                $equipment->addUnit($label, EquipmentState::InService);
+            }
+
+            return $equipment;
+        });
+    }
+
+    private function withMode(ProcessingMode $processingMode): static
+    {
+        return $this->with(['category' => CategoryFactory::new(['processingMode' => $processingMode])]);
+    }
+}

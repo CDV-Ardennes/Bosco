@@ -21,3 +21,10 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # The services of Finite\Extension\Symfony\Bundle\FiniteBundle. The bundle is not registered, because
+    # FiniteBundle::registerCommands() of yohang/finite 2.0.0 calls Console\Application::add(), which Symfony 8
+    # removed. Register the bundle and remove these definitions when a release fixes it.
+    Finite\StateMachine: ~
+    Finite\Extension\Twig\FiniteExtension: ~
+    Finite\Extension\Symfony\Command\DumpStateMachineCommand: ~

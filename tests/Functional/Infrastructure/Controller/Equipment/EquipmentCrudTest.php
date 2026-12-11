@@ -1,0 +1,432 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Infrastructure\Controller\Equipment;
+
+use App\Domain\Model\Association;
+use App\Domain\Model\Category;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\EquipmentRepository;
+use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
+use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
+
+final class EquipmentCrudTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private Association $association;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        // One kernel for the whole test, so that the requests run in the transaction of the test.
+        $this->client->disableReboot();
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+        $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
+        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testItListsTheEquipmentOfTheAssociationOnly(): void
+    {
+        $this->equipment($this->category('Plots', ProcessingMode::Quantity), 'Plots orange', ['quantity' => 24]);
+        $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets 50 N', ['unitLabels' => ['M1', 'M2']]);
+        $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+        EquipmentFactory::createOne(['category' => CategoryFactory::new(['association' => AssociationFactory::new()]), 'name' => 'Balles']);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Matériel');
+        self::assertSame(
+            [
+                ['Gilets 50 N', 'Gilets', 'En service (2)', '2 unités'],
+                ['Minibus', 'Minibus', 'Prévu', '1'],
+                ['Plots orange', 'Plots', 'En service', '24'],
+            ],
+            $crawler->filter('tbody tr')->each(static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text())),
+        );
+    }
+
+    public function testItListsTheEquipmentOfOneCategory(): void
+    {
+        $plots = $this->category('Plots', ProcessingMode::Quantity);
+        $this->equipment($plots, 'Plots orange');
+        $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus');
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/categorie/'.$plots->id));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Matériel : Plots');
+        self::assertSame(['Plots orange'], $crawler->filter('tbody tr td:first-child')->each(static fn ($cell): string => $cell->text()));
+
+        $other = CategoryFactory::createOne(['association' => AssociationFactory::createOne()]);
+        $this->client->request('GET', $this->url('/materiel/categorie/'.$other->id));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testItSaysWhenTheAssociationHasNoEquipment(): void
+    {
+        $this->client->request('GET', $this->url('/materiel'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.empty', 'Aucun matériel pour le moment.');
+    }
+
+    public function testTheCreationStartsWithTheChoiceOfTheCategory(): void
+    {
+        $this->category('Plots', ProcessingMode::Quantity);
+        CategoryFactory::createOne(['association' => AssociationFactory::createOne(), 'name' => 'Balles']);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/new'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([['Plots', 'Quantité']], $crawler->filter('tbody tr')->each(
+            static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text()),
+        ));
+        $this->client->clickLink('Plots');
+        self::assertSelectorTextSame('h1', 'Nouveau matériel');
+    }
+
+    public function testItCreatesAQuantityEquipment(): void
+    {
+        self::mockTime('2026-12-11 10:00:00');
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
+        self::assertSame('2026-12-11', $crawler->filter('#equipment_inventoryEntryDate')->attr('value'));
+        self::assertSame(['Prévu', 'En service'], $crawler->filter('#equipment_state label')->each(static fn ($label): string => $label->text()));
+        self::assertCount(0, $crawler->filter('#equipment_serialNumber'));
+
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => ' Plots orange ',
+            'equipment[inventoryEntryDate]' => '2024-03-15',
+            'equipment[quantity]' => '24',
+            'equipment[state]' => 'planned',
+            'equipment[manufacturingYear]' => '2022',
+            'equipment[purchaseValue]' => '19,90',
+            'equipment[location]' => 'Hangar',
+            'equipment[internalReference]' => 'PLT-01',
+            'equipment[notes]' => 'Orange fluo',
+        ]);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('h1', 'Plots orange');
+        self::assertSelectorTextContains('.flash-success', 'Le matériel a été créé.');
+        self::assertSelectorTextContains('.state', 'Prévu');
+        self::assertSelectorTextContains('dl', '24');
+        self::assertSelectorTextContains('dl', '19,90');
+
+        $equipment = $this->onlyEquipment();
+        self::assertSame('Plots orange', $equipment->name);
+        self::assertEquals(new \DateTimeImmutable('2024-03-15'), $equipment->inventoryEntryDate);
+        self::assertSame(24, $equipment->quantity);
+        self::assertSame(EquipmentState::Planned, $equipment->state);
+        self::assertSame('2022', $equipment->manufacturingYear?->value);
+        self::assertSame(1990, $equipment->purchaseValue);
+        self::assertSame('Hangar', $equipment->location);
+        self::assertSame('PLT-01', $equipment->internalReference);
+        self::assertSame('Orange fluo', $equipment->notes);
+    }
+
+    public function testItCreatesAPooledEquipmentWithoutState(): void
+    {
+        $category = $this->category('Gilets', ProcessingMode::Pooled);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
+        self::assertCount(0, $crawler->filter('#equipment_state'));
+        self::assertCount(0, $crawler->filter('#equipment_quantity'));
+
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => 'Gilets 50 N',
+            'equipment[inventoryEntryDate]' => '2024-03-15',
+        ]);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Aucune unité pour le moment.');
+        self::assertNull($this->onlyEquipment()->state);
+    }
+
+    public function testItCreatesAnIndividualEquipmentWithASerialNumber(): void
+    {
+        $category = $this->category('Minibus', ProcessingMode::Individual);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
+        self::assertCount(0, $crawler->filter('#equipment_quantity'));
+
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => 'Minibus 9 places',
+            'equipment[inventoryEntryDate]' => '2024-03-15',
+            'equipment[serialNumber]' => 'AB-123-CD',
+        ]);
+
+        self::assertResponseRedirects();
+        $equipment = $this->onlyEquipment();
+        self::assertSame('AB-123-CD', $equipment->serialNumber);
+        self::assertSame(EquipmentState::InService, $equipment->state);
+    }
+
+    public function testItRejectsAnInvalidForm(): void
+    {
+        self::mockTime('2026-12-11 10:00:00');
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+
+        $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => ' ',
+            'equipment[inventoryEntryDate]' => '',
+            'equipment[quantity]' => '0',
+            'equipment[manufacturingYear]' => '2030',
+            'equipment[purchaseValue]' => '-5',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Cette valeur ne doit pas être vide.');
+        self::assertSelectorTextContains('body', 'Saisissez la date d’entrée à l’inventaire.');
+        self::assertSelectorTextContains('body', 'Année de fabrication invalide.');
+        self::assertSelectorTextContains('body', 'Cette valeur doit être strictement positive.');
+        self::assertSelectorTextContains('body', 'Cette valeur doit être supérieure ou égale à zéro.');
+        self::assertSame([], $this->repository()->listByAssociation($this->association->id));
+    }
+
+    public function testACategoryOfAnotherAssociationCannotReceiveEquipment(): void
+    {
+        $other = CategoryFactory::createOne(['association' => AssociationFactory::createOne()]);
+
+        $this->client->request('GET', $this->url('/materiel/new/'.$other->id));
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testItUpdatesAQuantityEquipment(): void
+    {
+        $equipment = $this->equipment($this->category('Plots', ProcessingMode::Quantity), 'Plots', ['quantity' => 24]);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/edit'));
+        self::assertCount(0, $crawler->filter('#equipment_state'), 'The state changes with a transition, not with the form.');
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => 'Plots orange',
+            'equipment[quantity]' => '30',
+            'equipment[location]' => '',
+        ]);
+
+        self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
+        $this->em->clear();
+        $updated = $this->repository()->get($this->association->id, $equipment->id);
+        self::assertSame('Plots orange', $updated->name);
+        self::assertSame(30, $updated->quantity);
+        self::assertSame(EquipmentState::InService, $updated->state);
+    }
+
+    public function testItUpdatesTheSerialNumberOfAnIndividualEquipment(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['serialNumber' => 'AB-123-CD']);
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/edit'));
+        $this->client->submitForm('Enregistrer', ['equipment[serialNumber]' => 'EF-456-GH']);
+
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertSame('EF-456-GH', $this->repository()->get($this->association->id, $equipment->id)->serialNumber);
+    }
+
+    public function testItDeletesAnEquipment(): void
+    {
+        $equipment = $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1']]);
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        $this->client->submitForm('Supprimer');
+
+        self::assertResponseRedirects($this->url('/materiel'));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'Le matériel a été supprimé.');
+        self::assertSame([], $this->repository()->listByAssociation($this->association->id));
+    }
+
+    public function testItAppliesTheTransitionsOfTheLifecycle(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        self::assertSame(['Mettre en service', 'Décommissionner'], $this->transitionButtons($crawler));
+
+        $this->client->submitForm('Mettre en service');
+        self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'L’état du matériel a été modifié.');
+        self::assertSelectorTextSame('#state-title + p .state', 'En service');
+        self::assertSame(['Mettre hors-service', 'Envoyer en maintenance', 'Décommissionner'], $this->transitionButtons($crawler));
+
+        $this->client->submitForm('Décommissionner');
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('#state-title + p .state', 'Décommissionné');
+        self::assertSelectorTextContains('body', 'Aucun changement d’état possible.');
+    }
+
+    public function testItRefusesATransitionThatTheStateDoesNotAllow(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+
+        foreach (['return_to_service', 'unknown'] as $transition) {
+            $this->client->request('POST', $this->url('/materiel/'.$equipment->id.'/transitions/'.$transition), ['_token' => 'csrf-token']);
+
+            self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('.flash-error', 'Ce changement d’état n’est pas possible depuis l’état actuel.');
+        }
+        $this->em->clear();
+        self::assertSame(EquipmentState::Planned, $this->repository()->get($this->association->id, $equipment->id)->state);
+    }
+
+    public function testItRefusesATransitionWithoutAValidCsrfToken(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+
+        $this->client->request('POST', $this->url('/materiel/'.$equipment->id.'/transitions/commission'), ['_token' => 'csrf-token']);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testItManagesTheUnitsOfAPooledEquipment(): void
+    {
+        $equipment = $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets');
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => ' M2 ']);
+        self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'L’unité a été ajoutée.');
+
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'M1', 'equipment_unit[state]' => 'planned']);
+        $crawler = $this->client->followRedirect();
+        self::assertSame(
+            [['M1', 'Prévu'], ['M2', 'En service']],
+            $crawler->filter('table.units tbody tr')->each(static fn ($row): array => [$row->filter('td')->eq(0)->text(), $row->filter('td')->eq(1)->text()]),
+        );
+
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'm2']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Ce matériel a déjà une unité avec cet identifiant.');
+
+        $this->em->clear();
+        $m2 = $this->repository()->get($this->association->id, $equipment->id)->units()[1];
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        $this->client->submit($crawler->filter('form[action$="/units/'.$m2->id.'/transitions/put_out_of_service"]')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'L’état de l’unité a été modifié.');
+        self::assertSame('Hors-service', $crawler->filter('table.units tbody tr')->eq(1)->filter('td')->eq(1)->text());
+
+        $this->client->submit($crawler->filter('form[action$="/units/'.$m2->id.'/delete"]')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'L’unité a été retirée.');
+        self::assertSame(['M1'], $crawler->filter('table.units tbody tr td:first-child')->each(static fn ($cell): string => $cell->text()));
+    }
+
+    public function testOnlyAPooledEquipmentHasUnits(): void
+    {
+        $equipment = $this->equipment($this->category('Plots', ProcessingMode::Quantity), 'Plots');
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        self::assertCount(0, $crawler->filter('#equipment_unit_label'));
+
+        $this->client->request('POST', $this->url('/materiel/'.$equipment->id.'/units'), ['equipment_unit' => ['label' => 'M1']]);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAnEquipmentOfAnotherAssociationIsNotFound(): void
+    {
+        $other = EquipmentFactory::createOne([
+            'category' => CategoryFactory::new(['association' => AssociationFactory::new(), 'processingMode' => ProcessingMode::Pooled]),
+            'unitLabels' => ['M1'],
+        ]);
+        $unitId = $other->units()[0]->id;
+        $path = $this->url('/materiel/'.$other->id);
+
+        $this->client->request('GET', $path);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', $path.'/edit');
+        self::assertResponseStatusCodeSame(404);
+
+        // A page of the association gives the session that the stateless CSRF check needs.
+        $this->client->request('GET', $this->url('/materiel'));
+        foreach (['/delete', '/transitions/decommission', '/units/'.$unitId.'/delete', '/units/'.$unitId.'/transitions/decommission'] as $action) {
+            $this->client->request('POST', $path.$action, ['_token' => 'csrf-token']);
+            self::assertResponseStatusCodeSame(404, $action);
+        }
+        $this->client->request('POST', $path.'/units', ['equipment_unit' => ['label' => 'M2']]);
+        self::assertResponseStatusCodeSame(404);
+
+        self::assertCount(1, $this->repository()->listByAssociation($other->associationId));
+    }
+
+    public function testTheCategoryPageLinksToItsEquipment(): void
+    {
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+
+        $this->client->request('GET', $this->url('/categories/'.$category->id));
+
+        self::assertSelectorExists('a[href="'.$this->url('/materiel/categorie/'.$category->id).'"]');
+        self::assertSelectorExists('a[href="'.$this->url('/materiel/new/'.$category->id).'"]');
+    }
+
+    private function category(string $name, ProcessingMode $processingMode): Category
+    {
+        return CategoryFactory::createOne(['association' => $this->association, 'name' => $name, 'processingMode' => $processingMode]);
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private function equipment(Category $category, string $name, array $attributes = []): Equipment
+    {
+        return EquipmentFactory::createOne(['category' => $category, 'name' => $name] + $attributes);
+    }
+
+    private function onlyEquipment(): Equipment
+    {
+        $this->em->clear();
+        $equipment = $this->repository()->listByAssociation($this->association->id);
+        self::assertCount(1, $equipment);
+
+        return $equipment[0];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function transitionButtons(Crawler $crawler): array
+    {
+        return $crawler->filter('form[action*="/transitions/"] button')->each(static fn ($button): string => $button->text());
+    }
+
+    private function repository(): EquipmentRepository
+    {
+        return self::getContainer()->get(EquipmentRepository::class);
+    }
+
+    private function url(string $path): string
+    {
+        return '/'.$this->association->slug->value.$path;
+    }
+}
