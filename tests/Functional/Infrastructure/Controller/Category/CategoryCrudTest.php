@@ -9,6 +9,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -27,6 +28,7 @@ final class CategoryCrudTest extends WebTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
         $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
+        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
     }
 
     protected function tearDown(): void

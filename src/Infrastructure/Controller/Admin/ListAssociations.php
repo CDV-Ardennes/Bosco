@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Controller\Admin;
+
+use App\Domain\Repository\AssociationRepository;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Twig\Environment;
+
+#[Route('/admin/associations', name: 'admin_association_index', methods: ['GET'])]
+#[IsGranted('ROLE_SUPER_ADMIN')]
+final readonly class ListAssociations
+{
+    public function __construct(
+        private AssociationRepository $associations,
+        private Environment $twig,
+    ) {
+    }
+
+    public function __invoke(): Response
+    {
+        return new Response($this->twig->render('admin/association/index.html.twig', [
+            'associations' => $this->associations->listAll(),
+        ]));
+    }
+}

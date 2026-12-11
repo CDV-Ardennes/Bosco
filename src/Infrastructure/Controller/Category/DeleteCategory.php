@@ -7,6 +7,7 @@ use App\Application\Inventory\DeleteCategory as DeleteCategoryUseCase;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\ValueObject\Id\CategoryId;
+use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 // The forms use the stateless token "submit" (config/packages/form.yaml), and so does this action.
 #[Route(
@@ -24,6 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
     requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID],
     methods: ['POST'],
 )]
+#[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 #[IsCsrfTokenValid('submit')]
 final readonly class DeleteCategory
 {

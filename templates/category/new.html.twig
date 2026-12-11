@@ -1,8 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}{{ 'category.new.title'|trans }} | {{ association.name }}{% endblock %}
 
-{% block body %}
+{% block content %}
     <p><a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a></p>
 
     <h1>{{ 'category.new.title'|trans }}</h1>

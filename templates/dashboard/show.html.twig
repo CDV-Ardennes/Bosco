@@ -1,0 +1,19 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'dashboard.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ association.name }}</h1>
+
+    <p>{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
+
+    <section aria-labelledby="quick-links">
+        <h2 id="quick-links">{{ 'dashboard.quick_links'|trans }}</h2>
+        <ul class="quick-links">
+            <li>
+                <a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.index.title'|trans }}</a>
+                <p>{{ 'dashboard.categories'|trans }}</p>
+            </li>
+        </ul>
+    </section>
+{% endblock %}
