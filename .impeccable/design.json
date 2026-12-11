@@ -1,0 +1,661 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T08:26:08+00:00",
+  "title": "Design System: Bosco",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Race-day Ground",
+        "canonical": "#f1f2ef",
+        "cssVariable": "--color-ground",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#61615f",
+          "#828380",
+          "#a5a5a3",
+          "#c9c9c8",
+          "#eeeeee"
+        ],
+        "dark": "#1c1f1c"
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Plate White",
+        "canonical": "#fff",
+        "cssVariable": "--color-plate",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "dark": "#272a27"
+      },
+      "sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Grey",
+        "canonical": "#e6e8e3",
+        "cssVariable": "--color-sunk",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#414240",
+          "#60625e",
+          "#81837f",
+          "#a4a5a2",
+          "#c8c9c7",
+          "#eeefed"
+        ],
+        "dark": "#212421"
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#111311",
+        "cssVariable": "--color-ink",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414241",
+          "#606260",
+          "#818381",
+          "#a4a6a4",
+          "#c8c9c8",
+          "#eeefee"
+        ],
+        "dark": "#f0f1ee"
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#3a3e3b",
+        "cssVariable": "--color-ink-soft",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242624",
+          "#404341",
+          "#5e625f",
+          "#7f8380",
+          "#a3a6a3",
+          "#c7cac8",
+          "#edefee"
+        ],
+        "dark": "#cfd2ce"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#5c615d",
+        "cssVariable": "--color-muted",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242624",
+          "#404340",
+          "#5e635f",
+          "#7f8480",
+          "#a2a6a3",
+          "#c7cac8",
+          "#edefee"
+        ],
+        "dark": "#a7aca8"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#d9dbd5",
+        "cssVariable": "--color-line",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#41423f",
+          "#60625d",
+          "#81837e",
+          "#a4a6a2",
+          "#c8c9c7",
+          "#eeefed"
+        ],
+        "dark": "#353935"
+      },
+      "on-ink": {
+        "role": "neutral",
+        "displayName": "On Ink",
+        "canonical": "#fff",
+        "cssVariable": "--color-on-ink",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "dark": "#111311"
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "#111311",
+        "cssVariable": "--color-rail",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414241",
+          "#606260",
+          "#818381",
+          "#a4a6a4",
+          "#c8c9c8",
+          "#eeefee"
+        ],
+        "dark": "#0b0c0b"
+      },
+      "rail-text": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "canonical": "#e8e9e6",
+        "cssVariable": "--color-rail-text",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#61615f",
+          "#828380",
+          "#a5a5a3",
+          "#c9c9c8",
+          "#eeeeee"
+        ]
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Rail Muted",
+        "canonical": "#a3a8a4",
+        "cssVariable": "--color-rail-muted",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242624",
+          "#404340",
+          "#5e625f",
+          "#7f8480",
+          "#a3a6a3",
+          "#c7cac8",
+          "#edefee"
+        ]
+      },
+      "rail-hover": {
+        "role": "neutral",
+        "displayName": "Rail Hover",
+        "canonical": "#232623",
+        "cssVariable": "--color-rail-hover",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#404340",
+          "#5f625f",
+          "#808380",
+          "#a3a6a3",
+          "#c8cac8",
+          "#eeefee"
+        ],
+        "dark": "#1d201d"
+      },
+      "rail-line": {
+        "role": "neutral",
+        "displayName": "Rail Line",
+        "canonical": "#2e322e",
+        "cssVariable": "--color-rail-line",
+        "tonalRamp": [
+          "#0a0b0a",
+          "#242624",
+          "#404340",
+          "#5e625e",
+          "#7f847f",
+          "#a3a6a3",
+          "#c7cac7",
+          "#edefed"
+        ],
+        "dark": "#262926"
+      },
+      "rail-current": {
+        "role": "neutral",
+        "displayName": "Rail Current",
+        "canonical": "#fff",
+        "cssVariable": "--color-rail-current",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rail-current-text": {
+        "role": "neutral",
+        "displayName": "Rail Current Text",
+        "canonical": "#111311",
+        "cssVariable": "--color-rail-current-text",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414241",
+          "#606260",
+          "#818381",
+          "#a4a6a4",
+          "#c8c9c8",
+          "#eeefee"
+        ]
+      },
+      "bosco-red": {
+        "role": "primary",
+        "displayName": "Bosco Red",
+        "canonical": "#e4002b",
+        "cssVariable": "--color-red (alias --color-repair)",
+        "tonalRamp": [
+          "#200001",
+          "#4e0006",
+          "#83000f",
+          "#bb001b",
+          "#e5363f",
+          "#fa7772",
+          "#ffaca5",
+          "#ffdfda"
+        ],
+        "dark": "#ff4d63"
+      },
+      "bosco-red-tint": {
+        "role": "primary",
+        "displayName": "Bosco Red Tint",
+        "canonical": "#fde6ea",
+        "cssVariable": "--color-red-tint (alias --color-repair-tint)",
+        "tonalRamp": [
+          "#0e0a0b",
+          "#2b2324",
+          "#4b3e40",
+          "#6d5c5f",
+          "#8f7d80",
+          "#b0a1a3",
+          "#d1c6c8",
+          "#f3edee"
+        ],
+        "dark": "#3a1d22"
+      },
+      "on-red": {
+        "role": "primary",
+        "displayName": "On Red",
+        "canonical": "#fff",
+        "cssVariable": "--color-on-red",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "dark": "#111311"
+      },
+      "available-green": {
+        "role": "secondary",
+        "displayName": "Available Green",
+        "canonical": "#18804a",
+        "cssVariable": "--color-available",
+        "tonalRamp": [
+          "#010f05",
+          "#062d17",
+          "#104f2d",
+          "#1b7344",
+          "#449664",
+          "#79b58d",
+          "#acd5b8",
+          "#def6e5"
+        ],
+        "dark": "#46c47f"
+      },
+      "available-tint": {
+        "role": "secondary",
+        "displayName": "Available Tint",
+        "canonical": "#e2f2e8",
+        "cssVariable": "--color-available-tint",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3c443f",
+          "#58655d",
+          "#79867e",
+          "#9ea8a2",
+          "#c4cbc7",
+          "#ebf0ed"
+        ],
+        "dark": "#193225"
+      },
+      "out-blue": {
+        "role": "secondary",
+        "displayName": "Out Blue",
+        "canonical": "#1f4fa3",
+        "cssVariable": "--color-out",
+        "tonalRamp": [
+          "#030b1c",
+          "#102447",
+          "#214077",
+          "#335faa",
+          "#5381d0",
+          "#81a6e4",
+          "#afcaf8",
+          "#e0f0ff"
+        ],
+        "dark": "#7aa3f0"
+      },
+      "out-tint": {
+        "role": "secondary",
+        "displayName": "Out Tint",
+        "canonical": "#e4ebf7",
+        "cssVariable": "--color-out-tint",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232529",
+          "#3e4249",
+          "#5c616b",
+          "#7d838c",
+          "#a1a5ad",
+          "#c6c9cf",
+          "#edeef2"
+        ],
+        "dark": "#1b2740"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Bosco. mark on the login page only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The h1 of each page."
+      },
+      "section-label": {
+        "displayName": "Section label",
+        "purpose": "The h2 that names a section, uppercase. Never above the h1.",
+        "textTransform": "uppercase"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, small meta, the rail club name."
+      },
+      "number-lg": {
+        "displayName": "Number large",
+        "purpose": "A single featured count on a bib (bib--large)."
+      },
+      "number-md": {
+        "displayName": "Number medium",
+        "purpose": "The number on a bib."
+      },
+      "bib-title": {
+        "displayName": "Bib title",
+        "purpose": "The name under the number on a bib."
+      },
+      "band-word": {
+        "displayName": "Band word",
+        "purpose": "A word printed in the band of a banded bib, such as the tracking mode of a category.",
+        "textTransform": "uppercase"
+      }
+    },
+    "textScale": {
+      "xs": "0.8125rem",
+      "sm": "0.875rem",
+      "md": "1rem",
+      "lg": "1.25rem",
+      "xl": "1.75rem",
+      "2xl": "2.25rem"
+    },
+    "fonts": [
+      {
+        "family": "Archivo",
+        "weights": "400 800",
+        "files": [
+          "assets/fonts/archivo-latin.woff2",
+          "assets/fonts/archivo-latin-ext.woff2"
+        ]
+      },
+      {
+        "family": "Archivo Narrow",
+        "weights": "600 700",
+        "files": [
+          "assets/fonts/archivo-narrow-latin.woff2",
+          "assets/fonts/archivo-narrow-latin-ext.woff2"
+        ]
+      }
+    ],
+    "colorScheme": {
+      "mode": "prefers-color-scheme",
+      "toggle": false,
+      "note": "Light and dark follow the device setting."
+    },
+    "shadows": [
+      {
+        "name": "shadow-plate",
+        "value": "0 1px 2px rgb(17 19 17 / 0.12)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.5)",
+        "purpose": "Every plate, bib, table and results list."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 6px 14px rgb(17 19 17 / 0.14)",
+        "dark": "0 6px 14px rgb(0 0 0 / 0.55)",
+        "purpose": "Hover of a bib that is a link, with translateY(-2px); no movement with reduced motion."
+      },
+      {
+        "name": "input-focus-ring",
+        "value": "0 0 0 2px var(--color-plate), 0 0 0 4px var(--color-ink)",
+        "purpose": "Focus of inputs, selects and textareas."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-outline",
+        "value": "2px solid var(--color-ink), offset 2px",
+        "purpose": "Default focus; white inside the rail."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration",
+        "value": "160ms",
+        "purpose": "The one duration for everything that moves."
+      },
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing curve."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce cuts transitions to 0.01ms and removes the bib lift",
+        "purpose": "Nothing moves for people who ask for less motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "page-header-stack",
+        "value": "40rem"
+      },
+      {
+        "name": "rail-to-top-bar",
+        "value": "48rem",
+        "note": "Compact top bar with a Menu toggle when JavaScript runs (.has-menu-toggle, .sidebar.is-open); expanded rail without JavaScript."
+      },
+      {
+        "name": "dashboard-one-column",
+        "value": "64rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action of a page: ink, never red.",
+      "html": "<button class=\"ds-btn\">Nouvelle catégorie</button>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.5rem;border:2px solid var(--color-ink);border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font:inherit;font-weight:700;cursor:pointer;transition:background-color var(--duration) var(--ease),color var(--duration) var(--ease)} .ds-btn:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px} .ds-btn:active{transform:translateY(1px)} .ds-btn:hover{background:var(--color-ink-soft);border-color:var(--color-ink-soft)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: outlined in ink.",
+      "html": "<button class=\"ds-btn ds-btn--secondary\">Modifier</button>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.5rem;border:2px solid var(--color-ink);border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font:inherit;font-weight:700;cursor:pointer;transition:background-color var(--duration) var(--ease),color var(--duration) var(--ease)} .ds-btn:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px} .ds-btn:active{transform:translateY(1px)} .ds-btn--secondary{background:transparent;color:var(--color-ink)} .ds-btn--secondary:hover{background:var(--color-sunk)}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "A destructive action, alone in a danger zone: outlined in red, filled red on hover.",
+      "html": "<button class=\"ds-btn ds-btn--danger\">Supprimer</button>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.5rem;border:2px solid var(--color-ink);border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font:inherit;font-weight:700;cursor:pointer;transition:background-color var(--duration) var(--ease),color var(--duration) var(--ease)} .ds-btn:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px} .ds-btn:active{transform:translateY(1px)} .ds-btn--danger{border-color:var(--color-red);background:transparent;color:var(--color-red)} .ds-btn--danger:hover{background:var(--color-red);color:var(--color-on-red)} .ds-btn--danger:focus-visible{outline-color:var(--color-red)}"
+    },
+    {
+      "name": "Bib",
+      "kind": "card",
+      "refersTo": "bib",
+      "description": "Signature component: a white plate with two pin holes and a 10px top band; the band colour is the equipment state, ink when there is none.",
+      "html": "<div style=\"display:flex;gap:1rem;flex-wrap:wrap;padding:1rem;background:#f1f2ef\"><div class=\"ds-bib\"><span class=\"ds-bib__number\">12</span><span class=\"ds-bib__meta\">Sans état</span></div><div class=\"ds-bib ds-bib--available\"><span class=\"ds-bib__number\">07</span><span class=\"ds-bib__meta\">Disponible</span></div><div class=\"ds-bib ds-bib--out\"><span class=\"ds-bib__number\">23</span><span class=\"ds-bib__meta\">Sorti</span></div><div class=\"ds-bib ds-bib--repair\"><span class=\"ds-bib__number\">31</span><span class=\"ds-bib__meta\">À réparer</span></div><div class=\"ds-bib ds-bib--retired\"><span class=\"ds-bib__number\">04</span><span class=\"ds-bib__meta\">Hors service</span></div></div>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-bib{--bib-band:var(--color-ink);position:relative;display:grid;gap:0.25rem;width:12rem;padding:calc(var(--band) + 1rem) 1rem 1rem;border-radius:var(--radius-plate);background-color:var(--color-plate);background-image:linear-gradient(var(--bib-band),var(--bib-band));background-repeat:no-repeat;background-size:100% var(--band);box-shadow:var(--shadow-plate);color:var(--color-ink)} .ds-bib::before,.ds-bib::after{content:\"\";position:absolute;top:calc(var(--band) + 0.5rem);width:0.45rem;height:0.45rem;border-radius:50%;background:var(--color-ground);box-shadow:inset 0 0 0 1px var(--color-line)} .ds-bib::before{left:0.5rem} .ds-bib::after{right:0.5rem} .ds-bib__number{font-family:\"Archivo Narrow\",Archivo,sans-serif;font-size:2.75rem;font-weight:700;line-height:1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums} .ds-bib__meta{font-size:0.875rem;color:var(--color-muted)} .ds-bib__title{font-size:1.25rem;font-weight:700;line-height:1.2} .ds-bib--available{--bib-band:var(--color-available)} .ds-bib--out{--bib-band:var(--color-out)} .ds-bib--repair{--bib-band:var(--color-red)} .ds-bib--retired{--bib-band:var(--color-ink)}"
+    },
+    {
+      "name": "Banded Bib Link",
+      "kind": "card",
+      "refersTo": "bib-band",
+      "description": "A banded bib that is a link, as on the dashboard: the tracking mode printed in an ink band, the position as the number, the name under it. Lifts 2px on hover (not with reduced motion), ink outline on focus.",
+      "html": "<div style=\"padding:1rem;background:#f1f2ef\"><div class=\"ds-bib ds-bib--banded ds-bib--link\"><span class=\"ds-bib__band\">Unités identifiées</span><span class=\"ds-bib__number\">1</span><a class=\"ds-bib__name\" href=\"#\"><span class=\"ds-bib__title\">Gilets de sauvetage</span></a></div></div>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-bib{--bib-band:var(--color-ink);position:relative;display:grid;gap:0.25rem;width:12rem;padding:calc(var(--band) + 1rem) 1rem 1rem;border-radius:var(--radius-plate);background-color:var(--color-plate);background-image:linear-gradient(var(--bib-band),var(--bib-band));background-repeat:no-repeat;background-size:100% var(--band);box-shadow:var(--shadow-plate);color:var(--color-ink)} .ds-bib::before,.ds-bib::after{content:\"\";position:absolute;top:calc(var(--band) + 0.5rem);width:0.45rem;height:0.45rem;border-radius:50%;background:var(--color-ground);box-shadow:inset 0 0 0 1px var(--color-line)} .ds-bib::before{left:0.5rem} .ds-bib::after{right:0.5rem} .ds-bib__number{font-family:\"Archivo Narrow\",Archivo,sans-serif;font-size:2.75rem;font-weight:700;line-height:1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums} .ds-bib__meta{font-size:0.875rem;color:var(--color-muted)} .ds-bib__title{font-size:1.25rem;font-weight:700;line-height:1.2} .ds-bib--banded{padding-top:calc(var(--band-text) + 1.5rem);background-image:none} .ds-bib__band{position:absolute;inset:0 0 auto;display:flex;align-items:center;height:var(--band-text);padding:0 1rem;border-radius:var(--radius-plate) var(--radius-plate) 0 0;background:var(--bib-band);color:var(--color-plate);font-size:0.8125rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase} .ds-bib--banded::before,.ds-bib--banded::after{top:calc(var(--band-text) + 0.5rem)} .ds-bib__name{color:inherit;text-decoration:none} .ds-bib__name::after{content:\"\";position:absolute;inset:0;border-radius:var(--radius-plate)} .ds-bib--link{transition:transform var(--duration) var(--ease),box-shadow var(--duration) var(--ease)} .ds-bib--link:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift)} @media (prefers-reduced-motion:reduce){.ds-bib--link{transition:none} .ds-bib--link:hover{transform:none}} .ds-bib--link:focus-within{outline:2px solid var(--color-ink);outline-offset:2px} .ds-bib__name:focus-visible{outline:0} .ds-bib--link:active{transform:none}"
+    },
+    {
+      "name": "State Tag",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "The band of a bib at text size, for tables and lists.",
+      "html": "<span class=\"ds-state\" style=\"--state-color:#18804a\">Disponible</span> <span class=\"ds-state\" style=\"--state-color:#1f4fa3\">Sorti</span> <span class=\"ds-state ds-state--repair\" style=\"--state-color:#e4002b\">À réparer</span>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-state{display:inline-flex;align-items:center;gap:0.5rem;margin-right:1rem;font-weight:600;white-space:nowrap} .ds-state::before{content:\"\";width:1.1rem;height:0.8rem;border-radius:2px;background:linear-gradient(var(--state-color) 0 40%,var(--color-plate) 40%);box-shadow:inset 0 0 0 1px var(--color-line)} .ds-state--repair{color:var(--color-red)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Plate input with an ink-soft border and an ink focus ring.",
+      "html": "<label class=\"ds-label\" for=\"ds-name\">Nom</label><input class=\"ds-input\" id=\"ds-name\" value=\"Minibus\">",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-label{display:block;margin-bottom:0.5rem;font-weight:600;font-size:0.875rem} .ds-input{width:100%;max-width:32rem;box-sizing:border-box;padding:0.75rem;border:1px solid var(--color-ink-soft);border-radius:var(--radius-control);background:var(--color-plate);color:var(--color-ink);font:inherit;transition:box-shadow var(--duration) var(--ease)} .ds-input:hover{border-color:var(--color-ink)} .ds-input:focus-visible{outline:0;box-shadow:0 0 0 2px var(--color-plate),0 0 0 4px var(--color-ink)} .ds-input:active{border-color:var(--color-ink)}"
+    },
+    {
+      "name": "Navigation Rail",
+      "kind": "nav",
+      "refersTo": "rail-link",
+      "description": "Ink rail with the Bosco. mark, the club badge and links; the current page is a white plate.",
+      "html": "<nav class=\"ds-rail\" style=\"border-inline-end:1px solid #2e322e\"><a class=\"ds-rail__brand\" href=\"#\">Bosco<span>.</span></a><div class=\"ds-rail__club\"><span class=\"ds-badge\">CVV</span><span>Club de Voile des Vieilles-Forges</span></div><a class=\"ds-rail__link\" aria-current=\"page\" href=\"#\">Tableau de bord</a><a class=\"ds-rail__link\" href=\"#\">Inventaire</a></nav>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-rail{display:flex;flex-direction:column;gap:2px;width:15rem;padding:1.5rem 1rem;background:#111311;color:#e8e9e6} .ds-rail__brand{margin:0 0.5rem 1.5rem;font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;color:#fff;text-decoration:none} .ds-rail__brand span{color:var(--color-red)} .ds-rail__club{display:flex;align-items:center;gap:0.75rem;margin-bottom:1.5rem;padding:0.75rem;border:1px solid #2e322e;border-radius:var(--radius-plate);font-size:0.875rem;font-weight:600;color:#fff} .ds-badge{display:grid;flex:none;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;background:#fff;color:#111311;font-family:\"Archivo Narrow\",Archivo,sans-serif;font-weight:700;font-size:0.875rem} .ds-rail__link{display:flex;align-items:center;min-height:2.5rem;padding:0.5rem 0.75rem;border-radius:var(--radius-control);color:inherit;font-weight:600;text-decoration:none;transition:background-color var(--duration) var(--ease)} .ds-rail__link:hover{background:#232623} .ds-rail__link:focus-visible{outline:2px solid #fff;outline-offset:2px} .ds-rail__link:active{background:#2e322e} .ds-rail__link[aria-current=\"page\"]{background:#fff;color:#111311}"
+    },
+    {
+      "name": "Results List",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "A list ranked like a race result: rank, name and a narrow numeric value; late values in red.",
+      "html": "<ol class=\"ds-results\"><li><span><b>Gilet 12</b><small>Camille D.</small></span><span class=\"ds-results__value ds-late\">3 j</span></li><li><span><b>Dériveur 4</b><small>Hugo P.</small></span><span class=\"ds-results__value\">1 j</span></li></ol>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-results{margin:0;padding:0;list-style:none;border-radius:var(--radius-plate);background:var(--color-plate);box-shadow:var(--shadow-plate);counter-reset:r} .ds-results li{display:grid;grid-template-columns:2rem 1fr auto;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border-top:1px solid var(--color-line);counter-increment:r} .ds-results li:first-child{border-top:0} .ds-results li::before{content:counter(r);font-family:\"Archivo Narrow\",Archivo,sans-serif;font-size:1.25rem;font-weight:700;color:var(--color-muted)} .ds-results b{font-weight:600} .ds-results small{display:block;font-size:0.875rem;color:var(--color-muted)} .ds-results__value{font-family:\"Archivo Narrow\",Archivo,sans-serif;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums} .ds-late{color:var(--color-red)}"
+    },
+    {
+      "name": "Plain Results List",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Facts, not a ranking: no positions, a name and a narrow value per row; a name can be a link.",
+      "html": "<ul class=\"ds-results ds-results--plain\"><li><span><b>4 membres</b></span><span class=\"ds-results__value\">4</span></li><li><span><a href=\"#\">Catégories de matériel</a></span><span class=\"ds-results__value\">3</span></li></ul>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-results{margin:0;padding:0;list-style:none;border-radius:var(--radius-plate);background:var(--color-plate);box-shadow:var(--shadow-plate)} .ds-results li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border-top:1px solid var(--color-line)} .ds-results li:first-child{border-top:0} .ds-results b,.ds-results a{font-weight:600;color:inherit;text-decoration:none} .ds-results a:hover{text-decoration:underline} .ds-results a:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px} .ds-results a:active{color:var(--color-ink-soft)} .ds-results__value{font-family:\"Archivo Narrow\",Archivo,sans-serif;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Danger Zone",
+      "kind": "custom",
+      "refersTo": "button-danger",
+      "description": "A destructive action alone at the end of a page, under a hairline, with a muted explanation.",
+      "html": "<div class=\"ds-danger\"><p>La suppression est définitive.</p><button class=\"ds-btn ds-btn--danger\">Supprimer</button></div>",
+      "css": ":host{--color-ground:#f1f2ef;--color-plate:#fff;--color-sunk:#e6e8e3;--color-ink:#111311;--color-ink-soft:#3a3e3b;--color-muted:#5c615d;--color-line:#d9dbd5;--color-on-ink:#fff;--color-red:#e4002b;--color-on-red:#fff;--shadow-lift:0 6px 14px rgb(17 19 17 / 0.14);--band-text:1.5rem;--color-available:#18804a;--color-out:#1f4fa3;--radius-plate:6px;--radius-control:4px;--band:10px;--shadow-plate:0 1px 2px rgb(17 19 17 / 0.12);--duration:160ms;--ease:cubic-bezier(0.16,1,0.3,1);font-family:Archivo,system-ui,sans-serif;color:var(--color-ink)} .ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0.5rem 1.5rem;border:2px solid var(--color-ink);border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font:inherit;font-weight:700;cursor:pointer;transition:background-color var(--duration) var(--ease),color var(--duration) var(--ease)} .ds-btn:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px} .ds-btn:active{transform:translateY(1px)} .ds-danger{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding-top:1.5rem;border-top:1px solid var(--color-line);color:var(--color-muted);font-size:0.875rem} .ds-danger p{margin:0} .ds-btn--danger{border-color:var(--color-red);background:transparent;color:var(--color-red)} .ds-btn--danger:hover{background:var(--color-red);color:var(--color-on-red)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Race Bib",
+    "overview": "**Creative North Star: \"The Race Bib\"**\n\nEvery piece of equipment wears its number like a race bib or a sail number: big, black, unmissable, with a coloured band on top that says its state. The interface is race-day material: an ink-black rail on the left, a pale grey ground, and white plates pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.\n\nThe system refuses the category default of a SaaS admin: grey KPI tiles, a blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state, and the only other colour is Bosco's red. Black carries the weight: the rail, the primary action, the numbers.\n\nLight and dark follow the device setting (`prefers-color-scheme`). There is no toggle. In dark mode the ground and plates become dark greys, ink becomes off-white, and the rail stays the darkest surface, set off from the page by a 1px rail line.",
+    "keyCharacteristics": [
+      "White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.",
+      "Archivo for text, Archivo Narrow for numbers only.",
+      "Black for primary actions, red for Bosco's mark and for what needs attention.",
+      "One motion duration and one easing.",
+      "Flat, with one soft plate shadow; no gradients, no decorative imagery."
+    ],
+    "rules": [
+      {
+        "name": "The State Band Rule",
+        "body": "A state colour (green, blue, red, ink) appears only as the state of a piece of equipment: the top band of a bib or the small band of a state tag. A plate with no state keeps an ink band, and so does a banded bib that prints a word that is not a state.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Red Rule",
+        "body": "Red is Bosco's mark and the signal \"look at this\": to repair, delete, error, late, a count to handle. It is never used for decoration or for a positive action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black Action Rule",
+        "body": "The primary action is an ink button. There is at most one primary action per page header; other actions are secondary (outlined in ink).",
+        "section": "colors"
+      },
+      {
+        "name": "The Narrow Number Rule",
+        "body": "Numbers that identify or count equipment are set in Archivo Narrow 700 with tabular figures. Running text never uses Archivo Narrow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pinned Plate Rule",
+        "body": "A plate lifts only when the whole plate is a link and the pointer is on it. Nothing else floats.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show a piece of equipment as a bib, with its number in Archivo Narrow and its state as the band colour (`bib--available`, `bib--out`, `bib--repair`, `bib--retired`).",
+      "**Do** keep the band ink (`--color-ink`) when the bib has no state.",
+      "**Do** use the ink button (`.button`) for the one primary action of a page, and `.button--secondary` for the others.",
+      "**Do** put a destructive action alone in a `.danger-zone`, as a `.button--danger` outlined in red.",
+      "**Do** animate with `var(--duration)` (160ms) and `var(--ease)` (`cubic-bezier(0.16, 1, 0.3, 1)`), and only `background-color`, `color`, `box-shadow` and `transform`. Under `prefers-reduced-motion: reduce`, transitions are cut and nothing moves.",
+      "**Do** put text on a red fill in `var(--color-on-red)`, never a fixed white.",
+      "**Do** make the number the focal element of a bib; the title sits under it in Archivo.",
+      "**Do** take every colour, size and space from the tokens in `assets/styles/tokens.css`, so that dark mode follows.",
+      "**Do** show the club with its logo, or with the white initials badge until logos exist.",
+      "**Do** write interface text in French through `translations/messages.fr.yaml`. The style guide (`templates/design/system.html.twig`) is the exception: it documents the system for the team.",
+      "**Do** follow the writing rules of AGENTS.md (section Writing) in this file, in comments and in docs: plain, factual English, one idea per sentence, and no em-dashes."
+    ],
+    "donts": [
+      "**Don't** use green, blue or red for decoration, links, charts or headings; they are equipment states.",
+      "**Don't** use red for a positive or primary action.",
+      "**Don't** add a second accent colour, a gradient card or a grey KPI tile.",
+      "**Don't** add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.",
+      "**Don't** use icon fonts or glyph icons; draw the few marks (chevrons, pin holes) with CSS borders.",
+      "**Don't** show a club colour or theme: club identity is the logo only.",
+      "**Don't** add a theme toggle; light and dark follow the device setting.",
+      "**Don't** add a second duration or easing curve.",
+      "**Don't** add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.",
+      "**Don't** colour the printed band of a banded bib unless the word is an equipment state."
+    ]
+  }
+}

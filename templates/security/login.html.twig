@@ -4,9 +4,12 @@
 
 {% block body %}
     <main class="login">
-        <h1 class="login__brand">Bosco</h1>
+        <div>
+            <h1 class="login__brand">Bosco<span class="brand-dot">.</span></h1>
+            <p class="login__tagline">{{ 'login.tagline'|trans }}</p>
+        </div>
 
-        <form class="login__form" method="post" action="{{ path('login') }}">
+        <form class="bib login__form" method="post" action="{{ path('login') }}">
             <h2>{{ 'login.title'|trans }}</h2>
 
             {% if error %}
@@ -21,7 +24,7 @@
 
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-            <button type="submit">{{ 'login.submit'|trans }}</button>
+            <button class="button" type="submit">{{ 'login.submit'|trans }}</button>
         </form>
     </main>
 {% endblock %}

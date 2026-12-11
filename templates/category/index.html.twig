@@ -3,12 +3,15 @@
 {% block title %}{{ 'category.index.title'|trans }} | {{ association.name }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'category.index.title'|trans }}</h1>
-
-    <p><a href="{{ path('category_new', {slug: association.slug.value}) }}">{{ 'category.action.new'|trans }}</a></p>
+    <header class="page-header">
+        <h1>{{ 'category.index.title'|trans }}</h1>
+        <div class="actions">
+            <a class="button" href="{{ path('category_new', {slug: association.slug.value}) }}">{{ 'category.action.new'|trans }}</a>
+        </div>
+    </header>
 
     {% if categories is empty %}
-        <p>{{ 'category.index.empty'|trans }}</p>
+        <p class="empty">{{ 'category.index.empty'|trans }}</p>
     {% else %}
         <table>
             <thead>

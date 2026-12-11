@@ -3,10 +3,12 @@
 {% block title %}{{ 'admin.association.index.title'|trans }} | Bosco{% endblock %}
 
 {% block content %}
-    <h1>{{ 'admin.association.index.title'|trans }}</h1>
+    <header class="page-header">
+        <h1>{{ 'admin.association.index.title'|trans }}</h1>
+    </header>
 
     {% if associations is empty %}
-        <p>{{ 'admin.association.index.empty'|trans }}</p>
+        <p class="empty">{{ 'admin.association.index.empty'|trans }}</p>
     {% else %}
         <table>
             <thead>

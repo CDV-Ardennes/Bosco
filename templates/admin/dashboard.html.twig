@@ -3,16 +3,21 @@
 {% block title %}{{ 'admin.dashboard.title'|trans }} | Bosco{% endblock %}
 
 {% block content %}
-    <h1>{{ 'admin.dashboard.title'|trans }}</h1>
+    <header class="page-header">
+        <div>
+            <h1>{{ 'admin.dashboard.title'|trans }}</h1>
+            <p class="page-header__context">{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
+        </div>
+    </header>
 
-    <p>{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
-
-    <section aria-labelledby="quick-links">
+    <section class="section" aria-labelledby="quick-links">
         <h2 id="quick-links">{{ 'dashboard.quick_links'|trans }}</h2>
-        <ul class="quick-links">
+        <ul class="results results--plain quick-links">
             <li>
-                <a href="{{ path('admin_association_index') }}">{{ 'admin.association.index.title'|trans }}</a>
-                <p>{{ 'admin.dashboard.associations'|trans }}</p>
+                <span>
+                    <a class="results__name" href="{{ path('admin_association_index') }}">{{ 'admin.association.index.title'|trans }}</a>
+                    <span class="results__detail">{{ 'admin.dashboard.associations'|trans }}</span>
+                </span>
             </li>
         </ul>
     </section>

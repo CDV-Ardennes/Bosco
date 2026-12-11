@@ -3,7 +3,7 @@
 {% block title %}{{ 'category.new.title'|trans }} | {{ association.name }}{% endblock %}
 
 {% block content %}
-    <p><a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a></p>
+    <a class="back-link" href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a>
 
     <h1>{{ 'category.new.title'|trans }}</h1>
 

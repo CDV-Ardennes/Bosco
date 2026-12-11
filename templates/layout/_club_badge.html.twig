@@ -1,0 +1,6 @@
+{#
+ # The initials of the association, until associations can upload a logo.
+ # Short words ("de", "des"...) are skipped: "Ski club de Lanildut" gives "SCL".
+ #}
+{% set words = association.name|replace({'-': ' '})|split(' ')|filter(word => word|length > 0 and word|lower not in ['de', 'des', 'du', 'la', 'le', 'les', 'et', 'd’', 'l’']) %}
+<span class="club-badge" aria-hidden="true">{{ words|slice(0, 3)|map(word => word|first|upper)|join }}</span>

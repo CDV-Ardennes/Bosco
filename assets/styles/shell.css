@@ -1,0 +1,292 @@
+/* App shell: the black rail on the left, the page on the right. */
+
+.app {
+    display: grid;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    min-height: 100vh;
+    /* The rail colour runs down the whole page, while the rail itself stays in view. */
+    background: linear-gradient(to right, var(--color-rail) var(--rail-width), transparent var(--rail-width));
+}
+
+/* Anything the page adds below the app (the debug toolbar's spacer, for example) keeps the rail colour. */
+html:has(> body > .app) {
+    background: linear-gradient(to right, var(--color-rail) var(--rail-width), var(--color-ground) var(--rail-width));
+}
+
+.app__main {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: 80rem;
+    padding: var(--space-6) var(--space-7) var(--space-8);
+}
+
+/* Rail. It is a flex column, so that the footer stays at the bottom. */
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    height: 100vh;
+    padding: var(--space-5) var(--space-4);
+    border-inline-end: 1px solid var(--color-rail-line);
+    background-color: var(--color-rail);
+    color: var(--color-rail-text);
+}
+
+/* The menu button exists only on narrow screens, and only when JavaScript runs (app.js). */
+.sidebar__toggle {
+    display: none;
+}
+
+.sidebar__brand {
+    padding: 0 var(--space-2);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-decoration: none;
+}
+
+.brand-dot {
+    color: var(--color-red);
+}
+
+.sidebar__club {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-rail-line);
+    border-radius: var(--radius-plate);
+}
+
+.sidebar__club-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.club-badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background-color: #fff;
+    color: #111311;
+    font-family: var(--font-number);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.sidebar__nav {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.sidebar__list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sidebar__list--nested {
+    margin: 2px 0 var(--space-2);
+}
+
+.sidebar__list--nested .sidebar__link {
+    padding-left: var(--space-6);
+    font-weight: 400;
+}
+
+.sidebar__link,
+.sidebar__group-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.5rem;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--duration) var(--ease);
+}
+
+.sidebar__link:hover,
+.sidebar__group-label:hover {
+    background-color: var(--color-rail-hover);
+}
+
+.sidebar__link[aria-current="page"] {
+    background-color: var(--color-rail-current);
+    color: var(--color-rail-current-text);
+}
+
+.sidebar :focus-visible {
+    outline-color: #fff;
+}
+
+.sidebar__group-label {
+    list-style: none;
+}
+
+.sidebar__group-label::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar__group-label::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(-45deg);
+    transition: transform var(--duration) var(--ease);
+}
+
+.sidebar__group[open] > .sidebar__group-label::after {
+    transform: rotate(45deg);
+}
+
+.sidebar__footer {
+    display: grid;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-rail-line);
+}
+
+.sidebar__user {
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--space-2);
+    overflow-wrap: anywhere;
+}
+
+.sidebar__user-name {
+    font-weight: 600;
+    color: #fff;
+}
+
+/* The club block already names the association. */
+.sidebar__club ~ .sidebar__footer .sidebar__user-context {
+    display: none;
+}
+
+.sidebar__user-email,
+.sidebar__user-context {
+    font-size: var(--text-xs);
+    color: var(--color-rail-muted);
+}
+
+.sidebar__logout {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-rail-line);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    transition: background-color var(--duration) var(--ease);
+}
+
+.sidebar__logout:hover {
+    background-color: var(--color-rail-hover);
+}
+
+/* On a narrow screen, the rail becomes a block above the page. */
+
+@media (max-width: 48rem) {
+    .app,
+    html:has(> body > .app) {
+        grid-template-columns: minmax(0, 1fr);
+        background: var(--color-ground);
+    }
+
+    .sidebar {
+        position: static;
+        flex-flow: row wrap;
+        align-items: center;
+        height: auto;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        border-inline-end: 0;
+    }
+
+    .sidebar__brand {
+        padding: 0;
+    }
+
+    .sidebar__club {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .sidebar__club .club-badge {
+        width: 2rem;
+        height: 2rem;
+        font-size: var(--text-xs);
+    }
+
+    .sidebar__club-name {
+        overflow: hidden;
+        font-size: var(--text-xs);
+        font-weight: 400;
+        color: var(--color-rail-muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .has-menu-toggle .sidebar__toggle {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.5rem;
+        margin-left: auto;
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--color-rail-line);
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: #fff;
+        font-weight: 700;
+    }
+
+    .sidebar__nav,
+    .sidebar__footer {
+        flex-basis: 100%;
+    }
+
+    .has-menu-toggle .sidebar:not(.is-open) :is(.sidebar__nav, .sidebar__footer) {
+        display: none;
+    }
+
+    .sidebar__nav {
+        overflow: visible;
+    }
+
+    .sidebar__footer {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+    }
+
+    .sidebar__logout {
+        width: auto;
+    }
+
+    .app__main {
+        gap: var(--space-5);
+        padding: var(--space-5) var(--space-4) var(--space-7);
+    }
+}

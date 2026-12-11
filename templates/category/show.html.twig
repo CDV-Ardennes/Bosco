@@ -3,11 +3,16 @@
 {% block title %}{{ category.name }} | {{ association.name }}{% endblock %}
 
 {% block content %}
-    <p><a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a></p>
+    <a class="back-link" href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.action.back'|trans }}</a>
 
-    <h1>{{ category.name }}</h1>
+    <header class="page-header">
+        <h1>{{ category.name }}</h1>
+        <div class="actions">
+            <a class="button button--secondary" href="{{ path('category_edit', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.edit'|trans }}</a>
+        </div>
+    </header>
 
-    <dl>
+    <dl class="plate">
         <dt>{{ 'category.field.processing_mode'|trans }}</dt>
         <dd>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</dd>
         <dt>{{ 'category.field.description'|trans }}</dt>
@@ -18,10 +23,9 @@
         <dd>{{ category.updatedAt|date('d/m/Y H:i') }}</dd>
     </dl>
 
-    <p><a href="{{ path('category_edit', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.edit'|trans }}</a></p>
-
-    <form method="post" action="{{ path('category_delete', {slug: association.slug.value, id: category.id}) }}">
+    <form class="danger-zone" method="post" action="{{ path('category_delete', {slug: association.slug.value, id: category.id}) }}">
+        <p>{{ 'category.show.delete_help'|trans }}</p>
         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
-        <button type="submit">{{ 'category.action.delete'|trans }}</button>
+        <button class="button button--danger" type="submit">{{ 'category.action.delete'|trans }}</button>
     </form>
 {% endblock %}

@@ -3,17 +3,51 @@
 {% block title %}{{ 'dashboard.title'|trans }} | {{ association.name }}{% endblock %}
 
 {% block content %}
-    <h1>{{ association.name }}</h1>
+    {% set slug = {slug: association.slug.value} %}
+    <div class="dashboard">
+        <header class="page-header">
+            <div>
+                {# A compound name ("Vieilles-Forges") never breaks at its hyphen: the line breaks between words. #}
+                <h1>{% for word in association.name|split(' ') %}{% if '-' in word %}<span class="nowrap">{{ word }}</span>{% else %}{{ word }}{% endif %}{{ loop.last ? '' : ' ' }}{% endfor %}</h1>
+                <p class="page-header__context">{{ today|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} · {{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
+            </div>
+            <div class="actions">
+                <a class="button" href="{{ path('category_new', slug) }}">{{ 'category.action.new'|trans }}</a>
+            </div>
+        </header>
 
-    <p>{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
+        <div class="dashboard__columns">
+            <section class="section" aria-labelledby="categories-title">
+                <h2 id="categories-title">{{ 'category.index.title'|trans }}</h2>
+                <ul class="bib-grid category-bibs">
+                    {% for category in categories %}
+                        <li class="bib bib--banded">
+                            <span class="bib__band">{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</span>
+                            <span class="bib__number">{{ loop.index }}</span>
+                            <a class="bib__name" href="{{ path('category_show', slug|merge({id: category.id})) }}"><span class="bib__title">{{ category.name }}</span></a>
+                        </li>
+                    {% else %}
+                        <li class="bib bib--empty">
+                            <p class="bib__meta">{{ 'category.index.empty'|trans }}</p>
+                            <a class="bib__label" href="{{ path('category_new', slug) }}">{{ 'dashboard.first_category'|trans }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
 
-    <section aria-labelledby="quick-links">
-        <h2 id="quick-links">{{ 'dashboard.quick_links'|trans }}</h2>
-        <ul class="quick-links">
-            <li>
-                <a href="{{ path('category_index', {slug: association.slug.value}) }}">{{ 'category.index.title'|trans }}</a>
-                <p>{{ 'dashboard.categories'|trans }}</p>
-            </li>
-        </ul>
-    </section>
+            <section class="section" aria-labelledby="association-title">
+                <h2 id="association-title">{{ 'dashboard.association'|trans }}</h2>
+                <ul class="results results--plain quick-links">
+                    <li class="member-count">
+                        <span class="results__name">{{ 'dashboard.members'|trans({'%count%': member_count})|capitalize }}</span>
+                        <span class="results__value">{{ member_count }}</span>
+                    </li>
+                    <li>
+                        <a class="results__name" href="{{ path('category_index', slug) }}">{{ 'category.index.title'|trans }}</a>
+                        <span class="results__value">{{ categories|length }}</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
 {% endblock %}

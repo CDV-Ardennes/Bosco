@@ -1,0 +1,156 @@
+{% extends 'layout.html.twig' %}
+
+{#
+ # The style guide of Bosco, in dev and test only. The text is not translated: it documents the system for the team.
+ # Every value below is sample data. The components marked "Exemple" belong to features that are not built yet.
+ #}
+
+{% block title %}Système de design | Bosco{% endblock %}
+
+{% block content %}
+    <div class="guide">
+        <header class="page-header">
+            <div>
+                <h1>Système de design</h1>
+                <p class="page-header__context">Les dossards de course : chaque matériel porte son numéro en grand, et la bande du haut dit son état. Toutes les données de cette page sont des exemples.</p>
+            </div>
+        </header>
+
+        <section class="section" aria-labelledby="guide-colors">
+            <h2 id="guide-colors">Couleurs</h2>
+            <ul class="guide__swatches">
+                {% for swatch in [
+                    {name: 'Fond', token: '--color-ground'},
+                    {name: 'Plaque', token: '--color-plate'},
+                    {name: 'Encre', token: '--color-ink'},
+                    {name: 'Texte secondaire', token: '--color-muted'},
+                    {name: 'Filet', token: '--color-line'},
+                    {name: 'Rail', token: '--color-rail'},
+                    {name: 'Rouge Bosco', token: '--color-red'},
+                    {name: 'Disponible', token: '--color-available'},
+                    {name: 'Sorti ou réservé', token: '--color-out'},
+                    {name: 'À réparer', token: '--color-repair'},
+                    {name: 'Hors service', token: '--color-retired'},
+                ] %}
+                    <li class="guide__swatch" style="--swatch: var({{ swatch.token }})">{{ swatch.name }}<code>{{ swatch.token }}</code></li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="section" aria-labelledby="guide-type">
+            <h2 id="guide-type">Typographie</h2>
+            <div class="guide__type plate">
+                <p style="font-size: var(--text-2xl); font-weight: 800; letter-spacing: -0.02em">Titre de page, Archivo 800</p>
+                <p class="bib__title">Nom sur un dossard, Archivo 700</p>
+                <p class="bib__number">14 · 86 · R2</p>
+                <p>Texte courant, Archivo 400. Les volontaires ouvrent Bosco une fois par mois : chaque phrase dit une chose, en français simple.</p>
+                <p class="bib__meta">Texte secondaire, 14 px</p>
+                <h2>Titre de section, 13 px en capitales</h2>
+            </div>
+        </section>
+
+        <section class="section" aria-labelledby="guide-bibs">
+            <h2 id="guide-bibs">Dossards <span class="guide__sample">Exemple</span></h2>
+            <p class="bib__meta">La bande porte l’état du matériel. Sans état, elle reste à l’encre.</p>
+            <ul class="bib-grid">
+                <li class="bib bib--available"><span class="bib__number">86</span><span class="bib__label">Disponible</span><span class="bib__meta">Lasers, gilets, combinaisons</span></li>
+                <li class="bib bib--out"><span class="bib__number">14</span><span class="bib__label">Sorti ou réservé</span><span class="bib__meta">Optimist n°3, Laser n°7</span></li>
+                <li class="bib bib--repair"><span class="bib__number">5</span><span class="bib__label">À réparer</span><span class="bib__meta">Gilet n°14, voile de 420</span></li>
+                <li class="bib bib--retired"><span class="bib__number">2</span><span class="bib__label">Hors service</span><span class="bib__meta">Zodiac Mk2, VHF n°2</span></li>
+            </ul>
+            <ul class="bib-grid">
+                <li class="bib bib--banded"><span class="bib__band">Unités identifiées</span><span class="bib__number">1</span><a class="bib__name" href="#guide-bibs"><span class="bib__title">Gilets de sauvetage</span></a></li>
+                <li class="bib bib--large bib--out"><span class="bib__number">7</span><span class="bib__label">Laser</span><span class="bib__meta">Hugo Petit · retour le 13 déc.</span></li>
+                <li class="bib bib--empty"><p class="bib__meta">Aucune catégorie pour le moment.</p><a class="bib__label" href="#guide-bibs">Créer la première catégorie</a></li>
+            </ul>
+        </section>
+
+        <section class="section" aria-labelledby="guide-states">
+            <h2 id="guide-states">États dans un tableau <span class="guide__sample">Exemple</span></h2>
+            <table>
+                <thead>
+                    <tr><th scope="col">Matériel</th><th scope="col">État</th><th scope="col">Emprunteur</th><th scope="col">Retour prévu</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Laser n°7</td><td><span class="state state--out">Sorti</span></td><td>Hugo Petit</td><td>13 déc.</td></tr>
+                    <tr><td>Gilet de sauvetage n°14</td><td><span class="state state--repair">À réparer</span></td><td></td><td></td></tr>
+                    <tr><td>Optimist n°2</td><td><span class="state state--available">Disponible</span></td><td></td><td></td></tr>
+                    <tr><td>VHF n°2</td><td><span class="state state--retired">Hors service</span></td><td></td><td></td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section" aria-labelledby="guide-results">
+            <h2 id="guide-results">Classement des retours <span class="guide__sample">Exemple</span></h2>
+            <ol class="results">
+                <li><span><span class="results__name">Combinaison 4/3 taille M</span><span class="results__detail">Inès Lambert</span></span><span class="results__value results__value--late">−3 j</span></li>
+                <li><span><span class="results__name">Laser n°7</span><span class="results__detail">Hugo Petit</span></span><span class="results__value">2 j</span></li>
+                <li><span><span class="results__name">Remorque route</span><span class="results__detail">Marc Delattre</span></span><span class="results__value">5 j</span></li>
+            </ol>
+            <ul class="results results--plain">
+                <li><span class="results__name">Membres</span><span class="results__value">42</span></li>
+                <li><a class="results__name" href="#guide-results">Catégories de matériel</a><span class="results__value">3</span></li>
+            </ul>
+        </section>
+
+        <section class="section" aria-labelledby="guide-buttons">
+            <h2 id="guide-buttons">Boutons</h2>
+            <div class="guide__row">
+                <button class="button" type="button">Enregistrer</button>
+                <button class="button button--secondary" type="button">Modifier</button>
+                <button class="button button--danger" type="button">Supprimer</button>
+                <button class="button" type="button" disabled>Indisponible</button>
+            </div>
+            <div class="danger-zone">
+                <p>Une action destructive reste seule, séparée des autres actions.</p>
+                <button class="button button--danger" type="button">Supprimer</button>
+            </div>
+        </section>
+
+        <section class="section" aria-labelledby="guide-messages">
+            <h2 id="guide-messages">Messages</h2>
+            <p class="flash flash-success" role="status">La catégorie a été créée.</p>
+            <p class="flash flash-error" role="status">Identifiants invalides.</p>
+            <p class="empty">Aucune catégorie pour le moment.</p>
+        </section>
+
+        <section class="section" aria-labelledby="guide-form">
+            <h2 id="guide-form">Formulaire <span class="guide__sample">Exemple</span></h2>
+            <form class="plate" action="#guide-form" onsubmit="return false">
+                <div>
+                    <div>
+                        <label for="guide-name">Nom</label>
+                        <input id="guide-name" type="text" value="Gilets de sauvetage">
+                    </div>
+                    <div>
+                        <label for="guide-siret">SIRET</label>
+                        <input id="guide-siret" type="text" value="123" aria-invalid="true" aria-describedby="guide-siret-error">
+                        <ul id="guide-siret-error"><li>Numéro SIRET invalide.</li></ul>
+                    </div>
+                    <div>
+                        <label>Mode de traitement des matériels</label>
+                        <div>
+                            <input type="radio" id="guide-mode-1" name="guide-mode" checked><label for="guide-mode-1">Quantité</label>
+                            <input type="radio" id="guide-mode-2" name="guide-mode"><label for="guide-mode-2">Unités identifiées</label>
+                            <input type="radio" id="guide-mode-3" name="guide-mode"><label for="guide-mode-3">Pièce unique</label>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="guide-description">Description</label>
+                        <textarea id="guide-description">Gilets numérotés, toutes tailles.</textarea>
+                    </div>
+                </div>
+                <button class="button" type="submit">Enregistrer</button>
+            </form>
+        </section>
+
+        <section class="section" aria-labelledby="guide-details">
+            <h2 id="guide-details">Détails <span class="guide__sample">Exemple</span></h2>
+            <dl class="plate">
+                <dt>Mode de traitement des matériels</dt><dd>Unités identifiées</dd>
+                <dt>Description</dt><dd>Gilets numérotés, toutes tailles.</dd>
+                <dt>Créée le</dt><dd>11/12/2026 09:30</dd>
+            </dl>
+        </section>
+    </div>
+{% endblock %}

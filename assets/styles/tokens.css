@@ -1,0 +1,140 @@
+/*
+ * Design tokens of Bosco. DESIGN.md explains the system.
+ * The fonts are variable: one file per subset serves every weight.
+ */
+
+@font-face {
+    font-family: "Archivo";
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../fonts/archivo-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Archivo";
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../fonts/archivo-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Archivo Narrow";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/archivo-narrow-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Archivo Narrow";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/archivo-narrow-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    color-scheme: light dark;
+
+    /* Ground and plates */
+    --color-ground: #f1f2ef;
+    --color-plate: #fff;
+    --color-sunk: #e6e8e3;
+    --color-ink: #111311;
+    --color-ink-soft: #3a3e3b;
+    --color-muted: #5c615d;
+    --color-line: #d9dbd5;
+    --color-on-ink: #fff;
+
+    /* Rail */
+    --color-rail: #111311;
+    --color-rail-text: #e8e9e6;
+    --color-rail-muted: #a3a8a4;
+    --color-rail-hover: #232623;
+    --color-rail-line: #2e322e;
+    --color-rail-current: #fff;
+    --color-rail-current-text: #111311;
+
+    /* Brand mark and danger */
+    --color-red: #e4002b;
+    --color-red-tint: #fde6ea;
+    --color-on-red: #fff;
+
+    /* Equipment states: the top band of a bib */
+    --color-available: #18804a;
+    --color-available-tint: #e2f2e8;
+    --color-out: #1f4fa3;
+    --color-out-tint: #e4ebf7;
+    --color-repair: var(--color-red);
+    --color-repair-tint: var(--color-red-tint);
+    --color-retired: var(--color-ink);
+
+    /* Type */
+    --font-text: "Archivo", system-ui, sans-serif;
+    --font-number: "Archivo Narrow", "Archivo", system-ui, sans-serif;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.75rem;
+    --text-2xl: 2.25rem;
+    --number-md: 2.75rem;
+    --number-lg: 3.75rem;
+
+    /* Space: one 4 px step scale */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+
+    /* Shapes */
+    --radius-plate: 6px;
+    --radius-control: 4px;
+    --band: 10px;
+    --rail-width: 15rem;
+    --shadow-plate: 0 1px 2px rgb(17 19 17 / 0.12);
+    --shadow-lift: 0 6px 14px rgb(17 19 17 / 0.14);
+    --band-text: 1.5rem;
+
+    /* Motion: one duration for everything that moves */
+    --duration: 160ms;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-ground: #1c1f1c;
+        --color-plate: #272a27;
+        --color-sunk: #212421;
+        --color-ink: #f0f1ee;
+        --color-ink-soft: #cfd2ce;
+        --color-muted: #a7aca8;
+        --color-line: #353935;
+        --color-on-ink: #111311;
+
+        --color-rail: #0b0c0b;
+        --color-rail-hover: #1d201d;
+        --color-rail-line: #262926;
+
+        --color-red: #ff4d63;
+        --color-red-tint: #3a1d22;
+        --color-on-red: #111311;
+        --color-available: #46c47f;
+        --color-available-tint: #193225;
+        --color-out: #7aa3f0;
+        --color-out-tint: #1b2740;
+
+        --shadow-plate: 0 1px 2px rgb(0 0 0 / 0.5);
+        --shadow-lift: 0 6px 14px rgb(0 0 0 / 0.55);
+    }
+}

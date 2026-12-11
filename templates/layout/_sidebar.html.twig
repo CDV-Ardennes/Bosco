@@ -26,9 +26,18 @@
 {% endmacro %}
 
 <aside class="sidebar">
-    <a class="sidebar__brand" href="{{ path('home') }}">Bosco</a>
+    <a class="sidebar__brand" href="{{ path('home') }}">Bosco<span class="brand-dot">.</span></a>
 
-    <nav class="sidebar__nav" aria-label="{{ 'navigation.label'|trans }}">
+    {% if user.association is not null %}
+        <div class="sidebar__club">
+            {{ include('layout/_club_badge.html.twig', {association: user.association}) }}
+            <span class="sidebar__club-name">{{ user.association.name }}</span>
+        </div>
+    {% endif %}
+
+    <button class="sidebar__toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav">{{ 'navigation.menu'|trans }}</button>
+
+    <nav class="sidebar__nav" id="sidebar-nav" aria-label="{{ 'navigation.label'|trans }}">
         <ul class="sidebar__list">
             {% for item in items %}
                 <li>

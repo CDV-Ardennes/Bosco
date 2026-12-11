@@ -22,6 +22,7 @@ category:
         empty: Aucune catégorie pour le moment.
     show:
         no_description: Aucune description
+        delete_help: La suppression est définitive.
     new:
         title: Nouvelle catégorie
     edit:
@@ -36,6 +37,7 @@ login:
     email: Adresse e-mail
     password: Mot de passe
     submit: Se connecter
+    tagline: Gestion du matériel des associations.
 
 navigation:
     label: Navigation principale
@@ -46,12 +48,16 @@ navigation:
     associations: Associations
     super_admin: Super administrateur
     logout: Se déconnecter
+    menu: Menu
 
 dashboard:
     title: Tableau de bord
     welcome: Bonjour %first_name%.
     quick_links: Accès rapides
     categories: Classer le matériel de l’association et choisir comment il est suivi.
+    first_category: Créer la première catégorie
+    association: L’association
+    members: '{0}membre|{1}membre|]1,Inf[membres'
 
 admin:
     dashboard:
