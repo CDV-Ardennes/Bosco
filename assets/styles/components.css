@@ -321,6 +321,8 @@
 .state--available { --state-color: var(--color-available); }
 .state--out { --state-color: var(--color-out); }
 .state--repair { --state-color: var(--color-repair); color: var(--color-repair); }
+/* A missing unit needs attention, like a unit to repair: same colour, no new hue (DESIGN.md). */
+.state--missing { --state-color: var(--color-repair); color: var(--color-repair); }
 .state--retired { --state-color: var(--color-retired); }
 
 /* Results: a list ranked like a race result, the position in the first column. */
@@ -450,4 +452,21 @@ form.plate {
     border-radius: var(--radius-plate);
     color: var(--color-muted);
     text-align: center;
+}
+
+/* The remaining units of an inventory, as a row of buttons. */
+
+.unit-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The photo of an inventory sheet, inside a plate. */
+
+.inventory-photo {
+    display: block;
+    max-width: 100%;
+    max-height: 24rem;
+    height: auto;
 }

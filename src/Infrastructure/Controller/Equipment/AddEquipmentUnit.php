@@ -6,8 +6,10 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Application\Inventory\AddEquipmentUnit as AddEquipmentUnitUseCase;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Inventory;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\InventoryRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Infrastructure\Form\EquipmentUnitData;
 use App\Infrastructure\Form\EquipmentUnitType;
@@ -38,6 +40,7 @@ final readonly class AddEquipmentUnit
 {
     public function __construct(
         private EquipmentRepository $equipmentRepository,
+        private InventoryRepository $inventoryRepository,
         private AddEquipmentUnitUseCase $addUnit,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
@@ -78,6 +81,8 @@ final readonly class AddEquipmentUnit
                 'association' => $association,
                 'equipment' => $equipment,
                 'unit_form' => $form->createView(),
+                'inventories' => $this->inventoryRepository->listByEquipment($association->id, $equipment->id),
+                'can_start_inventory' => Inventory::canStart($equipment),
             ]),
             Response::HTTP_UNPROCESSABLE_ENTITY,
         );

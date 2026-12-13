@@ -355,6 +355,76 @@ final class EquipmentTest extends TestCase
         $equipment->applyUnitTransition($this->stateMachine, $unit->id, EquipmentState::RETURN_TO_SERVICE);
     }
 
+    public function testItIsBroughtToATargetStateWithTheTransitionThatLeadsToIt(): void
+    {
+        $clock = self::mockTime('2026-12-11 10:00:00');
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService);
+        $clock->sleep(60);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::Missing);
+
+        self::assertSame(EquipmentState::Missing, $equipment->state);
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $equipment->updatedAt);
+    }
+
+    public function testItDoesNothingWhenTheTargetStateIsTheCurrentState(): void
+    {
+        $clock = self::mockTime('2026-12-11 10:00:00');
+        $equipment = Equipment::quantity($this->category(ProcessingMode::Quantity), self::details(), 24, EquipmentState::InService);
+        $clock->sleep(60);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::InService);
+
+        self::assertSame(EquipmentState::InService, $equipment->state);
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:00:00'), $equipment->updatedAt);
+    }
+
+    public function testItRejectsATargetStateThatNoTransitionReaches(): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::Planned);
+
+        $this->expectException(EquipmentException::class);
+        $this->expectExceptionMessage('No transition leads from the state "planned" to the state "out_of_service".');
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::OutOfService);
+    }
+
+    public function testAPooledEquipmentHasNoTargetState(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+
+        $this->expectException(EquipmentException::class);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::InService);
+    }
+
+    public function testAUnitIsBroughtToATargetState(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $equipment->applyUnitTransition($this->stateMachine, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService);
+        self::assertSame(EquipmentState::OutOfService, $unit->state);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService);
+        self::assertSame(EquipmentState::OutOfService, $unit->state);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::Missing);
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::InService);
+        self::assertSame(EquipmentState::InService, $unit->state);
+    }
+
+    public function testAUnitRejectsATargetStateThatNoTransitionReaches(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $unit = $equipment->addUnit('M1', EquipmentState::Planned);
+
+        $this->expectException(EquipmentException::class);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService);
+    }
+
     private function category(ProcessingMode $processingMode): Category
     {
         return new Category($this->association, 'Catégorie', $processingMode);

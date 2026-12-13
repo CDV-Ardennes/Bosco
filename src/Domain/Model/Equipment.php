@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping\OneToMany;
 use Doctrine\ORM\Mapping\Table;
 use Finite\Exception\TransitionNotReachableException;
 use Finite\StateMachine;
+use Finite\Transition\TransitionInterface;
 use Symfony\Component\Clock\Clock;
 
 /**
@@ -173,6 +174,24 @@ class Equipment
     }
 
     /**
+     * Brings a quantity or individual equipment to the target state with the transition that leads to it. Does
+     * nothing when the equipment is already in the target state.
+     *
+     * @throws EquipmentException when no transition leads from the current state to the target
+     */
+    public function changeStateTo(StateMachine $stateMachine, EquipmentState $target): void
+    {
+        if (ProcessingMode::Pooled === $this->category->processingMode) {
+            throw EquipmentException::wrongProcessingMode($this->category->processingMode, 'a state on the equipment');
+        }
+        if ($target === $this->state) {
+            return;
+        }
+
+        $this->applyTransition($stateMachine, self::transitionTo($stateMachine, $this, $this->state, $target));
+    }
+
+    /**
      * @return list<EquipmentUnit> sorted by label
      */
     public function units(): array
@@ -223,6 +242,22 @@ class Equipment
     }
 
     /**
+     * Brings a unit to the target state with the transition that leads to it. Does nothing when the unit is already
+     * in the target state.
+     *
+     * @throws EquipmentException when the unit is not found, or no transition leads from its state to the target
+     */
+    public function changeUnitStateTo(StateMachine $stateMachine, EquipmentUnitId $unitId, EquipmentState $target): void
+    {
+        $unit = $this->unit($unitId);
+        if ($target === $unit->state) {
+            return;
+        }
+
+        $this->applyUnitTransition($stateMachine, $unitId, self::transitionTo($stateMachine, $unit, $unit->state, $target));
+    }
+
+    /**
      * @throws EquipmentException when the unit doesn't belong to this equipment
      */
     public function unit(EquipmentUnitId $unitId): EquipmentUnit
@@ -249,6 +284,18 @@ class Equipment
         if ($this->category->processingMode !== $expected) {
             throw EquipmentException::wrongProcessingMode($this->category->processingMode, $operation);
         }
+    }
+
+    private static function transitionTo(StateMachine $stateMachine, object $subject, ?EquipmentState $from, EquipmentState $target): string
+    {
+        foreach ($stateMachine->getReachablesTransitions($subject) as $transition) {
+            \assert($transition instanceof TransitionInterface);
+            if ($target === $transition->getTargetState()) {
+                return $transition->getName();
+            }
+        }
+
+        throw EquipmentException::stateNotReachable($target, $from);
     }
 
     private function touch(): void

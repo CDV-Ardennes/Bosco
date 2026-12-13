@@ -15,6 +15,12 @@ use App\Domain\Event\EquipmentDeleted;
 use App\Domain\Event\EquipmentUnitChanged;
 use App\Domain\Event\EquipmentUnitCreated;
 use App\Domain\Event\EquipmentUnitDeleted;
+use App\Domain\Event\InventoryChanged;
+use App\Domain\Event\InventoryCreated;
+use App\Domain\Event\InventoryDeleted;
+use App\Domain\Event\InventorySheetChanged;
+use App\Domain\Event\InventorySheetCreated;
+use App\Domain\Event\InventorySheetDeleted;
 use App\Domain\Event\LifecycleEvent;
 use App\Domain\Event\UserChanged;
 use App\Domain\Event\UserCreated;
@@ -23,6 +29,8 @@ use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
+use App\Domain\Model\Inventory;
+use App\Domain\Model\InventorySheet;
 use App\Domain\Model\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
@@ -111,6 +119,16 @@ final readonly class LifecycleEventListener
                 $entity->equipment->association,
                 (string) $entity->id,
             ],
+            $entity instanceof Inventory => [
+                ['created' => InventoryCreated::class, 'changed' => InventoryChanged::class, 'deleted' => InventoryDeleted::class],
+                $entity->association,
+                (string) $entity->id,
+            ],
+            $entity instanceof InventorySheet => [
+                ['created' => InventorySheetCreated::class, 'changed' => InventorySheetChanged::class, 'deleted' => InventorySheetDeleted::class],
+                $entity->inventory->association,
+                (string) $entity->id,
+            ],
             default => null,
         };
     }
@@ -124,6 +142,8 @@ final readonly class LifecycleEventListener
             $entity instanceof Association, $entity instanceof Category, $entity instanceof Equipment => $entity->name,
             $entity instanceof User => $entity->email->value,
             $entity instanceof EquipmentUnit => $entity->label,
+            $entity instanceof Inventory => $entity->equipment->name,
+            $entity instanceof InventorySheet => $entity->unit->label ?? $entity->inventory->equipment->name,
             default => null,
         };
     }

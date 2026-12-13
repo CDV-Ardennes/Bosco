@@ -8,6 +8,7 @@ equipment_state:
     in_service: En service
     out_of_service: Hors-service
     in_maintenance: En maintenance
+    missing: Manquante
     decommissioned: Décommissionné
 
 equipment_transition:
@@ -15,6 +16,8 @@ equipment_transition:
     put_out_of_service: Mettre hors-service
     send_to_maintenance: Envoyer en maintenance
     return_to_service: Remettre en service
+    declare_missing: Déclarer manquante
+    find: Retrouvée
     decommission: Décommissionner
 
 category:
@@ -115,6 +118,82 @@ equipment:
         transition_not_allowed: Ce changement d’état n’est pas possible depuis l’état actuel.
         unit_added: L’unité a été ajoutée.
         unit_removed: L’unité a été retirée.
+
+inventory_status:
+    in_progress: En cours
+    closed: Validé
+
+inventory_sheet_status:
+    draft: Brouillon
+    validated: Validée
+
+inventory:
+    field:
+        started_at: Commencé le
+        closed_at: Validé le
+        status: Statut
+        sheets: Fiches
+    action:
+        start: Commencer un inventaire
+        resume: Reprendre l’inventaire
+        new_sheet: Nouvelle fiche
+        close: Valider l’inventaire
+        back: Retour à « %name% »
+        back_to_session: Retour à l’inventaire
+    history:
+        title: Inventaires
+        empty: Aucun inventaire pour le moment.
+    show:
+        title: Inventaire du %date%
+        session: Session
+        remaining_units: Unités à inventorier
+        no_remaining_unit: Toutes les unités ont une fiche.
+        sheets: Fiches
+        no_sheet: Aucune fiche pour le moment.
+        close: Validation
+        close_help: La validation clôt l’inventaire. Ses fiches ne pourront plus changer.
+        close_missing: '{1}La validation clôt l’inventaire, et l’unité sans fiche passera à l’état « Manquante ».|]1,Inf[La validation clôt l’inventaire, et les %count% unités sans fiche passeront à l’état « Manquante ».'
+        close_drafts: L’inventaire contient des brouillons. Validez-les ou supprimez-les avant de valider l’inventaire.
+    sheet:
+        title: Fiche « %item% »
+        new_title: Nouvelle fiche
+        current_state: 'État actuel :'
+        delete_help: La suppression du brouillon est définitive.
+        photo_alt: Photo de la fiche « %item% »
+        field:
+            item: Matériel ou unité
+            result: Résultat
+            status: Statut
+            actor: Saisie par
+            unit: Unité
+            unit_help: Vous pouvez choisir une autre unité avant d’enregistrer.
+            unit_result: Résultat
+            quantity: Quantité comptée
+            quantity_help: 'Quantité possédée actuellement : %quantity%.'
+            state: État constaté
+            notes: Notes
+            comment: Commentaire
+            photo: Photo
+            photo_help: JPEG, PNG, WebP ou HEIC, 10 Mo au plus.
+        unit_result:
+            present: Présente
+            out_of_service: Hors-service
+        action:
+            draft: Enregistrer en brouillon
+            validate: Enregistrer et valider
+            delete: Supprimer le brouillon
+            photo: Voir la photo
+            current_photo: Voir la photo enregistrée
+    flash:
+        cannot_start: Ce matériel n’a rien à inventorier.
+        sheet_saved: La fiche a été enregistrée en brouillon.
+        sheet_validated: La fiche a été validée.
+        sheet_refused: La fiche n’a pas pu être enregistrée. Ce changement d’état n’est pas possible depuis l’état actuel, ou l’élément a déjà une fiche.
+        sheet_deleted: Le brouillon a été supprimé.
+        sheet_not_deleted: Seul un brouillon d’un inventaire en cours peut être supprimé.
+        closed: L’inventaire a été validé.
+        drafts_remain: L’inventaire contient des brouillons. Validez-les ou supprimez-les d’abord.
+        already_closed: L’inventaire est déjà validé.
 
 login:
     title: Connexion

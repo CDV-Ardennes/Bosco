@@ -1,0 +1,6 @@
+{# The result of a sheet: the counted quantity, or the state found. #}
+{% if sheet.quantity is not null %}
+    {{ sheet.quantity }}
+{% elseif sheet.state %}
+    {{ include('equipment/_state.html.twig', {value: sheet.state.value}) }}
+{% endif %}

@@ -5,8 +5,10 @@ namespace App\Infrastructure\Controller\Equipment;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Inventory;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\InventoryRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Infrastructure\Form\EquipmentUnitData;
 use App\Infrastructure\Form\EquipmentUnitType;
@@ -31,6 +33,7 @@ final readonly class ShowEquipment
 {
     public function __construct(
         private EquipmentRepository $equipmentRepository,
+        private InventoryRepository $inventoryRepository,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -56,6 +59,8 @@ final readonly class ShowEquipment
             'association' => $association,
             'equipment' => $equipment,
             'unit_form' => $unitForm,
+            'inventories' => $this->inventoryRepository->listByEquipment($association->id, $equipment->id),
+            'can_start_inventory' => Inventory::canStart($equipment),
         ]));
     }
 }
