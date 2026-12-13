@@ -63,8 +63,11 @@ created, changed or deleted, and what changed.
 - `DoctrineAuditLogRepository::add()` persists the entry and computes its change
   set, as Doctrine asks for an entity persisted during `onFlush`. The entry is
   written in the same transaction as the change: both are saved, or neither.
-- `AuditLog` is a `readOnly` entity with no method that changes it, and the
-  repository has no method to remove an entry. It has no `updatedAt`, unlike
+- `AuditLog` is a `final readonly` class, mapped as a `readOnly` entity, and the
+  repository has no method to remove an entry. ADR 0001 asks for `private(set)`
+  properties, because the other entities change: an entry never changes, so its
+  properties are `readonly`. Doctrine can still make a lazy object of a `final`
+  class, because the native lazy objects of PHP 8.4 are enabled. It has no `updatedAt`, unlike
   the rule of ADR 0004, because an entry never changes.
 - `audit_log.association_id` has a foreign key with `ON DELETE CASCADE`, like
   every tenant table (ADR 0003). `actor_id` has a foreign key with

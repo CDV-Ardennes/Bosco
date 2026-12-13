@@ -21,55 +21,71 @@ use Doctrine\ORM\Mapping\Table;
 #[Entity(readOnly: true)]
 #[Table(name: 'audit_log')]
 #[Index(name: 'audit_log_association', columns: ['association_id', 'occurred_at'])]
-class AuditLog
+final readonly class AuditLog
 {
     #[Id]
     #[Column(type: 'audit_log_id')]
-    public private(set) AuditLogId $id;
+    public AuditLogId $id;
 
     /** Null for a change at the level of the platform. */
     #[ManyToOne(targetEntity: Association::class)]
     #[JoinColumn(name: 'association_id', nullable: true, onDelete: 'CASCADE')]
-    public private(set) ?Association $association;
+    public ?Association $association;
 
     /** Null for a console command, a fixture or a worker, or after the user is deleted. */
     #[ManyToOne(targetEntity: User::class)]
     #[JoinColumn(name: 'actor_id', nullable: true, onDelete: 'SET NULL')]
-    public private(set) ?User $actor;
+    public ?User $actor;
 
     #[Column(length: 100)]
-    public private(set) string $action;
+    public string $action;
 
     #[Column(length: 50)]
-    public private(set) string $targetType;
+    public string $targetType;
 
     /** No foreign key: the target can be deleted, and its entries stay. */
     #[Column(type: 'guid')]
-    public private(set) string $targetId;
+    public string $targetId;
 
     /** @var array<string, mixed> */
     #[Column(type: 'json', options: ['jsonb' => true])]
-    public private(set) array $changes;
+    public array $changes;
 
     #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $occurredAt;
+    public \DateTimeImmutable $occurredAt;
 
-    private function __construct()
-    {
+    /**
+     * @param array<string, mixed> $changes
+     */
+    private function __construct(
+        ?Association $association,
+        ?User $actor,
+        string $action,
+        string $targetType,
+        string $targetId,
+        array $changes,
+        \DateTimeImmutable $occurredAt,
+    ) {
+        $this->id = AuditLogId::create();
+        $this->association = $association;
+        $this->actor = $actor;
+        $this->action = $action;
+        $this->targetType = $targetType;
+        $this->targetId = $targetId;
+        $this->changes = $changes;
+        $this->occurredAt = $occurredAt;
     }
 
     public static function record(LifecycleEvent $event): self
     {
-        $entry = new self();
-        $entry->id = AuditLogId::create();
-        $entry->association = $event->association;
-        $entry->actor = $event->actor;
-        $entry->action = $event->action();
-        $entry->targetType = $event->targetType();
-        $entry->targetId = $event->targetId;
-        $entry->changes = $event->changes;
-        $entry->occurredAt = $event->occurredAt;
-
-        return $entry;
+        return new self(
+            $event->association,
+            $event->actor,
+            $event->action(),
+            $event->targetType(),
+            $event->targetId,
+            $event->changes,
+            $event->occurredAt,
+        );
     }
 }
