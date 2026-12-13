@@ -55,10 +55,9 @@ uniqueness rules in the form validation, with no unique index.
   `decommissioned` is final.
 - The templates list the allowed transitions with the Twig function
   `finite_reachable_transitions()`.
-- `FiniteBundle` 2.0.0 calls `Console\Application::add()`, which Symfony 8
-  removed, so the bundle is not registered. `config/services.yaml` defines its
-  three services (the state machine, the Twig extension and the dump command).
-  Register the bundle and remove these definitions when a release fixes it.
+- `FiniteBundle` is registered for all environments. It needs
+  `yohang/finite` 2.0.2 or later, because 2.0.0 and 2.0.1 call
+  `Console\Application::add()`, which Symfony 8 removed.
 
 ### Rules between categories and equipment
 
