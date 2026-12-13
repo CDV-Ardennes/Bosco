@@ -2447,6 +2447,33 @@
                 },
                 "additionalProperties": false
             },
+            "endroid_qr_code": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "route_prefix": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "/qr-code"
+                    },
+                    "route_enabled": {
+                        "$ref": "#/$defs/types/boolean",
+                        "default": true
+                    },
+                    "route_priority": {
+                        "$ref": "#/$defs/types/integer",
+                        "default": 0
+                    },
+                    "builders": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/types/object_null_or_true",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/types/variable"
+                            }
+                        }
+                    }
+                },
+                "additionalProperties": false
+            },
             "flysystem": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -13317,6 +13344,9 @@
         "doctrine_migrations": {
             "$ref": "#/$defs/nodes/doctrine_migrations"
         },
+        "endroid_qr_code": {
+            "$ref": "#/$defs/nodes/endroid_qr_code"
+        },
         "flysystem": {
             "$ref": "#/$defs/nodes/flysystem"
         },
@@ -13385,6 +13415,9 @@
                 },
                 "doctrine_migrations": {
                     "$ref": "#/$defs/nodes/doctrine_migrations"
+                },
+                "endroid_qr_code": {
+                    "$ref": "#/$defs/nodes/endroid_qr_code"
                 },
                 "flysystem": {
                     "$ref": "#/$defs/nodes/flysystem"
@@ -13463,6 +13496,9 @@
                 },
                 "doctrine_migrations": {
                     "$ref": "#/$defs/nodes/doctrine_migrations"
+                },
+                "endroid_qr_code": {
+                    "$ref": "#/$defs/nodes/endroid_qr_code"
                 },
                 "flysystem": {
                     "$ref": "#/$defs/nodes/flysystem"
@@ -13543,6 +13579,9 @@
                 },
                 "doctrine_migrations": {
                     "$ref": "#/$defs/nodes/doctrine_migrations"
+                },
+                "endroid_qr_code": {
+                    "$ref": "#/$defs/nodes/endroid_qr_code"
                 },
                 "flysystem": {
                     "$ref": "#/$defs/nodes/flysystem"

@@ -42,6 +42,7 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
     #[TestWith(['/club-de-voile/materiel'])]
+    #[TestWith(['/club-de-voile/signalements'])]
     public function testAnAnonymousVisitorIsRedirectedToTheLoginPage(string $path): void
     {
         $this->client->request('GET', $path);
@@ -54,6 +55,7 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/club-de-voile/categories/new'])]
     #[TestWith(['/club-de-voile/materiel'])]
     #[TestWith(['/club-de-voile/materiel/new'])]
+    #[TestWith(['/club-de-voile/signalements'])]
     public function testAMemberOfAnotherAssociationIsDenied(string $path): void
     {
         $this->client->loginUser(UserFactory::createOne(['association' => AssociationFactory::createOne()]));
@@ -76,6 +78,7 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
     #[TestWith(['/club-de-voile/materiel'])]
+    #[TestWith(['/club-de-voile/signalements'])]
     public function testASuperAdminIsDeniedOnThePagesOfAnAssociation(string $path): void
     {
         $this->client->loginUser(UserFactory::new()->superAdmin()->create());

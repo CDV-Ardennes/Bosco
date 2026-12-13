@@ -1,0 +1,40 @@
+{% extends 'defect_report/public/_layout.html.twig' %}
+
+{% block title %}{{ 'defect_report.public.title'|trans }} · {{ equipment.name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1>{{ 'defect_report.public.title'|trans }}</h1>
+            <p class="page-header__context">{{ equipment.name }}{% if unit %} · {{ unit.label }}{% endif %}</p>
+        </div>
+    </header>
+
+    <p>{{ 'defect_report.public.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        <section class="form-section" aria-labelledby="defect-report-problem">
+            <h2 id="defect-report-problem">{{ 'defect_report.public.problem'|trans }}</h2>
+            {% if form.unit is defined %}
+                {{ form_row(form.unit) }}
+            {% endif %}
+            {{ form_row(form.title) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.photo) }}
+        </section>
+
+        <section class="form-section" aria-labelledby="defect-report-reporter">
+            <h2 id="defect-report-reporter">{{ 'defect_report.public.reporter'|trans }}</h2>
+            <div class="field-group">
+                {{ form_row(form.firstName) }}
+                {{ form_row(form.lastName) }}
+            </div>
+            <div class="field-group">
+                {{ form_row(form.email) }}
+                {{ form_row(form.phone) }}
+            </div>
+        </section>
+
+        {{ include('form/_actions.html.twig', {submit_label: 'defect_report.public.submit'|trans}) }}
+    {{ form_end(form) }}
+{% endblock %}

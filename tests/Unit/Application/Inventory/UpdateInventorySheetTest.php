@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Application\Inventory;
 
-use App\Application\Inventory\PhotoUpload;
 use App\Application\Inventory\UpdateInventorySheet;
+use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\InventoryException;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\InventorySheetStatus;

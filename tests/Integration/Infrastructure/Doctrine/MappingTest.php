@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Infrastructure\Doctrine;
 use App\Domain\Model\Association;
 use App\Domain\Model\AuditLog;
 use App\Domain\Model\Category;
+use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
@@ -14,6 +15,7 @@ use App\Domain\Model\User;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\AuditLogIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
+use App\Infrastructure\Doctrine\Type\DefectReportIdType;
 use App\Infrastructure\Doctrine\Type\EmailType;
 use App\Infrastructure\Doctrine\Type\EquipmentIdType;
 use App\Infrastructure\Doctrine\Type\EquipmentUnitIdType;
@@ -50,6 +52,7 @@ final class MappingTest extends KernelTestCase
     #[TestWith([AuditLogIdType::NAME, AuditLogIdType::class])]
     #[TestWith([InventoryIdType::NAME, InventoryIdType::class])]
     #[TestWith([InventorySheetIdType::NAME, InventorySheetIdType::class])]
+    #[TestWith([DefectReportIdType::NAME, DefectReportIdType::class])]
     public function testCustomTypesAreRegistered(string $name, string $class): void
     {
         self::bootKernel();
@@ -73,6 +76,7 @@ final class MappingTest extends KernelTestCase
     #[TestWith([AuditLog::class])]
     #[TestWith([Inventory::class])]
     #[TestWith([InventorySheet::class])]
+    #[TestWith([DefectReport::class])]
     public function testEntitiesAreMappedWithoutErrors(string $class): void
     {
         self::bootKernel();

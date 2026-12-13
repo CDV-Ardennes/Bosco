@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace App\Domain\Service;
 
 /**
- * Stores the photos of the inventory sheets (ADR 0014). The paths come from InventorySheet: they start with the id of
- * the association and of the equipment, so that deleting an equipment or a unit deletes one directory.
+ * Stores the photos of the inventory sheets (ADR 0014) and of the defect reports (ADR 0017). The paths come from
+ * InventorySheet and DefectReport: they start with the id of the association and of the equipment, so that deleting an
+ * equipment or a unit deletes one directory.
  */
 interface PhotoStorage
 {

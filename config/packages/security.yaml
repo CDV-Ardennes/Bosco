@@ -34,8 +34,10 @@ security:
 
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).
+    # The defect report form of an equipment is public (ADR 0017).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/[^/]+/signaler/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

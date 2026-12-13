@@ -43,7 +43,7 @@ final class NavigationTest extends WebTestCase
         self::assertSame(
             [
                 ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
-                ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories']]],
+                ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories'], ['Signalements', '/club-de-voile/signalements']]],
             ],
             $this->items($crawler),
         );

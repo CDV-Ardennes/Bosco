@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Inventory;
 
-use App\Application\Inventory\PhotoUpload;
 use App\Application\Inventory\RecordInventorySheet;
+use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\InventoryException;
 use App\Domain\Model\Association;

@@ -25,6 +25,7 @@ supersedes the old one, and set the status of the old one to
 | 0014 | [Inventory sessions](0014-inventory-sessions.md)             | Accepted |
 | 0015 | [PHP configuration](0015-php-configuration.md)               | Accepted |
 | 0016 | [Front-end assets and JavaScript](0016-frontend-assets-and-javascript.md) | Accepted |
+| 0017 | [Public defect reporting](0017-public-defect-reporting.md) | Accepted |
 
 ## Format
 

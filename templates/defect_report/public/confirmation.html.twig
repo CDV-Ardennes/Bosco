@@ -1,0 +1,12 @@
+{% extends 'defect_report/public/_layout.html.twig' %}
+
+{% block title %}{{ 'defect_report.public.confirmation_title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'defect_report.public.confirmation_title'|trans }}</h1>
+    </header>
+
+    <p class="flash flash-success" role="status">{{ 'defect_report.public.confirmation_text'|trans({'%equipment%': equipment.name}) }}</p>
+    <p><a href="{{ path('defect_report_new', {slug: association.slug.value, id: equipment.id}) }}">{{ 'defect_report.public.report_another'|trans }}</a></p>
+{% endblock %}

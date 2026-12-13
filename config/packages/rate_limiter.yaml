@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    limiters:
+        # The public defect report form (ADR 0017), keyed by the IP address of the client.
+        defect_report:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'

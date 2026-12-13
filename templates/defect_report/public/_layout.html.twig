@@ -1,0 +1,19 @@
+{#
+ # The layout of the public defect report pages (ADR 0017): no navigation, because the visitor has no account. The pages
+ # show the name of the association and of the equipment only.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <main class="public-page">
+        <header class="public-page__header">
+            <p class="public-page__brand">Bosco<span class="brand-dot">.</span></p>
+            <div class="public-page__club">
+                {{ include('layout/_club_badge.html.twig') }}
+                <span>{{ association.name }}</span>
+            </div>
+        </header>
+
+        {% block content %}{% endblock %}
+    </main>
+{% endblock %}

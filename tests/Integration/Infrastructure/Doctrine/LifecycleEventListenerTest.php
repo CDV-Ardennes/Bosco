@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Infrastructure\Doctrine;
 use App\Domain\Event\AssociationDeleted;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
+use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\Inventory;
@@ -13,6 +14,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\DefectReportRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\UserRepository;
@@ -20,6 +22,7 @@ use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Host;
+use App\Domain\ValueObject\Reporter;
 use App\Infrastructure\Doctrine\LifecycleEventListener;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -209,6 +212,51 @@ final class LifecycleEventListenerTest extends KernelTestCase
         self::assertSame(array_fill(0, 4, (string) $association->id), array_column($entries, 'association_id'));
     }
 
+    public function testTheDefectReportsHaveTheirOwnLifecycle(): void
+    {
+        self::mockTime('2026-12-14 10:00:00');
+        $association = $this->association();
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $this->equipmentRepository->save($equipment);
+        $member = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $this->userRepository->save($member);
+        $defectReportRepository = self::getContainer()->get(DefectReportRepository::class);
+        $report = DefectReport::submit($equipment, $unit, 'Torn strap', 'Torn.', new Reporter('Camille', 'Martin', new Email('camille@example.com')));
+
+        $entries = $this->newEntries(function () use ($defectReportRepository, $report, $member): void {
+            // The public form has no logged-in user.
+            $defectReportRepository->save($report);
+            $this->logIn($member);
+            $report->acknowledge($member);
+            $defectReportRepository->save($report);
+        });
+
+        self::assertSame(['defect_report.created', 'defect_report.changed'], array_column($entries, 'action'));
+        self::assertSame([null, (string) $member->id], array_column($entries, 'actor_id'));
+        self::assertSame([
+            'association_id' => (string) $association->id,
+            'description' => 'Torn.',
+            'equipment_id' => (string) $equipment->id,
+            'equipment_unit_id' => (string) $unit->id,
+            'photo_path' => null,
+            'processed_at' => null,
+            'processed_by_id' => null,
+            'reporter_email' => 'camille@example.com',
+            'reporter_first_name' => 'Camille',
+            'reporter_last_name' => 'Martin',
+            'reporter_phone' => null,
+            'status' => 'pending',
+            'title' => 'Torn strap',
+        ], self::decodeSorted($entries[0]['changes']));
+        self::assertSame([
+            'processed_at' => [null, '2026-12-14 10:00:00'],
+            'processed_by_id' => [null, (string) $member->id],
+            'status' => ['pending', 'acknowledged'],
+        ], self::decodeSorted($entries[1]['changes']));
+        self::assertSame([(string) $association->id, (string) $association->id], array_column($entries, 'association_id'));
+    }
+
     public function testADeletionWritesTheLabelOfTheTarget(): void
     {
         $association = $this->association();
@@ -313,6 +361,21 @@ final class LifecycleEventListenerTest extends KernelTestCase
     private function entryCount(): mixed
     {
         return $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_log');
+    }
+
+    /**
+     * The changes of an entry, sorted by column: PostgreSQL sorts the keys of a jsonb value by length first.
+     *
+     * @return array<mixed>
+     */
+    private static function decodeSorted(mixed $changes): array
+    {
+        \assert(\is_string($changes));
+        $decoded = json_decode($changes, true, flags: \JSON_THROW_ON_ERROR);
+        \assert(\is_array($decoded));
+        ksort($decoded);
+
+        return $decoded;
     }
 
     /**

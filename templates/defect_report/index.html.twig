@@ -1,0 +1,45 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'defect_report.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    <header class="page-header">
+        <h1>{{ 'defect_report.index.title'|trans }}</h1>
+    </header>
+
+    <nav aria-label="{{ 'defect_report.index.filter'|trans }}">
+        <ul class="status-filter">
+            {% for case in statuses %}
+                <li>
+                    <a class="button {{ case == status ? '' : 'button--secondary' }}" href="{{ path('defect_report_index', slug|merge(case.value == 'pending' ? {} : {statut: case.value})) }}"{% if case == status %} aria-current="page"{% endif %}>{{ ('defect_report_status.' ~ case.value)|trans }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    {% if reports is empty %}
+        <p class="empty">{{ 'defect_report.index.empty'|trans }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'defect_report.field.title'|trans }}</th>
+                    <th scope="col">{{ 'defect_report.field.item'|trans }}</th>
+                    <th scope="col">{{ 'defect_report.field.reporter'|trans }}</th>
+                    <th scope="col">{{ 'defect_report.field.created_at'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in reports %}
+                    <tr>
+                        <td><a href="{{ path('defect_report_show', slug|merge({id: report.id})) }}">{{ report.title }}</a></td>
+                        <td>{{ report.equipment.name }}{% if report.unit %} · {{ report.unit.label }}{% endif %}</td>
+                        <td>{{ report.reporterFirstName }} {{ report.reporterLastName }}</td>
+                        <td>{{ report.createdAt|date('d/m/Y H:i') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
