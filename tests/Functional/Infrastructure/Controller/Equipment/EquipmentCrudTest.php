@@ -270,14 +270,14 @@ final class EquipmentCrudTest extends WebTestCase
         $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
 
         $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
-        self::assertSame(['Mettre en service', 'Décommissionner'], $this->transitionButtons($crawler));
+        self::assertSame(['Mettre en service', 'Déclarer manquante', 'Décommissionner'], $this->transitionButtons($crawler));
 
         $this->client->submitForm('Mettre en service');
         self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'L’état du matériel a été modifié.');
         self::assertSelectorTextSame('#state-title + p .state', 'En service');
-        self::assertSame(['Mettre hors-service', 'Envoyer en maintenance', 'Décommissionner'], $this->transitionButtons($crawler));
+        self::assertSame(['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner'], $this->transitionButtons($crawler));
 
         $this->client->submitForm('Décommissionner');
         $this->client->followRedirect();

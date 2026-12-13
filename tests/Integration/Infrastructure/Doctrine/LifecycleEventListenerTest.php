@@ -8,11 +8,13 @@ use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
+use App\Domain\Model\Inventory;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
@@ -169,6 +171,42 @@ final class LifecycleEventListenerTest extends KernelTestCase
             [['equipment.changed', '{"state": ["planned", "in_service"]}']],
             array_map(static fn (array $entry): array => [$entry['action'], $entry['changes']], $entries),
         );
+    }
+
+    public function testTheInventorySessionsAndTheirSheetsHaveTheirOwnLifecycle(): void
+    {
+        self::mockTime('2026-12-13 10:00:00');
+        $association = $this->association();
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $this->equipmentRepository->save($equipment);
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $this->userRepository->save($user);
+        $inventoryRepository = self::getContainer()->get(InventoryRepository::class);
+        $inventory = Inventory::start($equipment, $user);
+
+        $entries = $this->newEntries(function () use ($inventoryRepository, $inventory, $unit, $user): void {
+            $inventoryRepository->save($inventory);
+            $sheet = $inventory->recordSheet($unit, null, EquipmentState::InService, null, $user);
+            $inventoryRepository->save($inventory);
+            $inventory->removeDraft($sheet->id);
+            $inventoryRepository->save($inventory);
+            $inventory->close(null);
+            $inventoryRepository->save($inventory);
+        });
+
+        self::assertSame(
+            // A change of updated_at only writes no entry.
+            ['inventory.created', 'inventory_sheet.created', 'inventory_sheet.deleted', 'inventory.changed'],
+            array_column($entries, 'action'),
+        );
+        self::assertSame(
+            '{"state": "in_service", "status": "draft", "comment": null, "actor_id": "'.$user->id.'", "quantity": null, "photo_path": null, "inventory_id": "'.$inventory->id.'", "validated_at": null, "equipment_unit_id": "'.$unit->id.'"}',
+            $entries[1]['changes'],
+        );
+        self::assertSame('{"label": "M1"}', $entries[2]['changes']);
+        self::assertSame('{"status": ["in_progress", "closed"], "closed_at": [null, "2026-12-13 10:00:00"]}', $entries[3]['changes']);
+        self::assertSame(array_fill(0, 4, (string) $association->id), array_column($entries, 'association_id'));
     }
 
     public function testADeletionWritesTheLabelOfTheTarget(): void

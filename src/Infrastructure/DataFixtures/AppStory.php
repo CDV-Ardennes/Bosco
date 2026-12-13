@@ -3,18 +3,24 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\DataFixtures;
 
+use App\Application\Inventory\CloseInventory;
+use App\Application\Inventory\RecordInventorySheet;
+use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\User;
 use App\Domain\ValueObject\Email;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\InventoryFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
 /**
- * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com.
+ * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com. The pooled equipment has a
+ * closed inventory session, recorded with the use cases, where one unit was out of service and one was missing.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -27,6 +33,12 @@ final class AppStory extends Story
         'Ski club de Lanildut' => 'ski-lanildut',
     ];
 
+    public function __construct(
+        private readonly RecordInventorySheet $recordSheet,
+        private readonly CloseInventory $closeInventory,
+    ) {
+    }
+
     public function build(): void
     {
         UserFactory::new()->superAdmin()->create([
@@ -38,7 +50,7 @@ final class AppStory extends Story
         foreach (self::ASSOCIATIONS as $name => $adminLocalPart) {
             $association = AssociationFactory::createOne(['name' => $name]);
 
-            UserFactory::new()->associationAdmin()->create([
+            $admin = UserFactory::new()->associationAdmin()->create([
                 'association' => $association,
                 'email' => new Email($adminLocalPart.'@example.com'),
             ]);
@@ -73,12 +85,13 @@ final class AppStory extends Story
                 'quantity' => 12,
                 'state' => EquipmentState::Planned,
             ]);
-            EquipmentFactory::createOne([
+            $vests = EquipmentFactory::createOne([
                 'category' => $lifeJackets,
                 'name' => 'Gilets 50 N',
                 'unitLabels' => ['S1', 'M1', 'M2', 'L1', 'XL1'],
                 'purchaseValue' => 4500,
             ]);
+            $this->inventory($vests, $admin);
             EquipmentFactory::createOne([
                 'category' => $minibuses,
                 'name' => 'Minibus 9 places',
@@ -87,5 +100,20 @@ final class AppStory extends Story
                 'purchaseValue' => 2_800_000,
             ]);
         }
+    }
+
+    /**
+     * L1, M1 and S1 are present, M2 is out of service, and XL1 has no sheet: the closing marks it missing.
+     */
+    private function inventory(Equipment $equipment, User $user): void
+    {
+        $inventory = InventoryFactory::createOne(['equipment' => $equipment, 'startedBy' => $user]);
+        $associationId = $equipment->association->id;
+        [$l1, $m1, $m2, $s1] = $equipment->units();
+
+        foreach ([[$l1, EquipmentState::InService, null], [$m1, EquipmentState::InService, null], [$m2, EquipmentState::OutOfService, 'Sangle déchirée.'], [$s1, EquipmentState::InService, null]] as [$unit, $state, $comment]) {
+            ($this->recordSheet)($associationId, $inventory->id, $unit->id, null, $state, $comment, null, true, $user);
+        }
+        ($this->closeInventory)($associationId, $inventory->id, $user);
     }
 }

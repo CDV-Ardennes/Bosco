@@ -37,7 +37,7 @@ final readonly class EditCategory
         private CategoryRepository $categoryRepository,
         private EquipmentRepository $equipmentRepository,
         private UpdateCategory $updateCategory,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
     ) {
@@ -52,7 +52,7 @@ final readonly class EditCategory
         }
 
         $data = CategoryData::fromCategory($category);
-        $form = $this->forms->create(CategoryType::class, $data, [
+        $form = $this->formFactory->create(CategoryType::class, $data, [
             'processing_mode_locked' => $this->equipmentRepository->existsInCategory($association->id, $category->id),
         ])->handleRequest($request);
 

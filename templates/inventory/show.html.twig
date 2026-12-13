@@ -1,0 +1,101 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = 'inventory.show.title'|trans({'%date%': inventory.startedAt|date('d/m/Y')}) %}
+
+{% block title %}{{ title }} · {{ equipment.name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set params = {slug: association.slug.value, id: equipment.id} %}
+    {% set inventory_params = params|merge({inventoryId: inventory.id}) %}
+    {% set pooled = equipment.category.processingMode.value == 'pooled' %}
+    {% set remaining_units = inventory.remainingUnits %}
+    <a class="back-link" href="{{ path('equipment_show', params) }}">{{ 'inventory.action.back'|trans({'%name%': equipment.name}) }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="page-header__context">{{ equipment.name }} · {{ ('processing_mode.' ~ equipment.category.processingMode.value)|trans }} · {{ ('inventory_status.' ~ inventory.status.value)|trans }}</p>
+        </div>
+        {% if inventory.inProgress and (pooled ? remaining_units is not empty : inventory.sheets is empty) %}
+            <div class="actions">
+                <a class="button" href="{{ path('inventory_sheet_new', inventory_params) }}">{{ 'inventory.action.new_sheet'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+
+    <section class="section" aria-labelledby="session-title">
+        <h2 id="session-title">{{ 'inventory.show.session'|trans }}</h2>
+        <dl class="plate">
+            <dt>{{ 'inventory.field.started_at'|trans }}</dt>
+            <dd>{{ inventory.startedAt|date('d/m/Y H:i') }}{% if inventory.startedBy %} · {{ inventory.startedBy.firstName }} {{ inventory.startedBy.lastName }}{% endif %}</dd>
+            <dt>{{ 'inventory.field.status'|trans }}</dt>
+            <dd>{{ ('inventory_status.' ~ inventory.status.value)|trans }}</dd>
+            {% if inventory.closedAt %}
+                <dt>{{ 'inventory.field.closed_at'|trans }}</dt>
+                <dd>{{ inventory.closedAt|date('d/m/Y H:i') }}{% if inventory.closedBy %} · {{ inventory.closedBy.firstName }} {{ inventory.closedBy.lastName }}{% endif %}</dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    {% if pooled and inventory.inProgress %}
+        <section class="section" aria-labelledby="remaining-title">
+            <h2 id="remaining-title">{{ 'inventory.show.remaining_units'|trans }}</h2>
+            {% if remaining_units is empty %}
+                <p class="empty">{{ 'inventory.show.no_remaining_unit'|trans }}</p>
+            {% else %}
+                {# The router converts the path parameters to strings, not the query parameters: "unite" is cast here. #}
+                <ul class="actions unit-links" aria-label="{{ 'inventory.show.remaining_units'|trans }}">
+                    {% for unit in remaining_units %}
+                        <li><a class="button button--secondary" href="{{ path('inventory_sheet_new', inventory_params|merge({unite: unit.id ~ ''})) }}">{{ unit.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <section class="section" aria-labelledby="sheets-title">
+        <h2 id="sheets-title">{{ 'inventory.show.sheets'|trans }}</h2>
+        {% if inventory.sheets is empty %}
+            <p class="empty">{{ 'inventory.show.no_sheet'|trans }}</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'inventory.sheet.field.item'|trans }}</th>
+                        <th scope="col">{{ 'inventory.sheet.field.result'|trans }}</th>
+                        <th scope="col">{{ 'inventory.sheet.field.status'|trans }}</th>
+                        <th scope="col">{{ 'inventory.sheet.field.actor'|trans }}</th>
+                        <th scope="col">{{ 'inventory.sheet.field.photo'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sheet in inventory.sheets %}
+                        {% set sheet_params = inventory_params|merge({sheetId: sheet.id}) %}
+                        <tr>
+                            <td><a href="{{ path('inventory_sheet_edit', sheet_params) }}">{{ sheet.unit ? sheet.unit.label : equipment.name }}</a></td>
+                            <td>{{ include('inventory/_result.html.twig') }}</td>
+                            <td>{{ ('inventory_sheet_status.' ~ sheet.status.value)|trans }}</td>
+                            <td>{{ sheet.actor ? sheet.actor.firstName ~ ' ' ~ sheet.actor.lastName : '' }}</td>
+                            <td>{% if sheet.photoPath %}<a href="{{ path('inventory_sheet_photo', sheet_params) }}">{{ 'inventory.sheet.action.photo'|trans }}</a>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+
+    {% if inventory.inProgress %}
+        <section class="section" aria-labelledby="close-title">
+            <h2 id="close-title">{{ 'inventory.show.close'|trans }}</h2>
+            {% if inventory.hasDrafts %}
+                <p>{{ 'inventory.show.close_drafts'|trans }}</p>
+            {% else %}
+                <form method="post" action="{{ path('inventory_close', inventory_params) }}">
+                    <p>{{ (pooled and remaining_units is not empty ? 'inventory.show.close_missing' : 'inventory.show.close_help')|trans({'%count%': remaining_units|length}) }}</p>
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                    <button class="button" type="submit">{{ 'inventory.action.close'|trans }}</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

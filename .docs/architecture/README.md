@@ -22,6 +22,8 @@ supersedes the old one, and set the status of the old one to
 | 0011 | [Authentication and access to associations](0011-authentication-and-access-to-associations.md) | Accepted |
 | 0012 | [Equipment lifecycle and processing modes](0012-equipment-lifecycle-and-processing-modes.md) | Accepted |
 | 0013 | [Aggregate lifecycle events and audit log](0013-aggregate-lifecycle-events-and-audit-log.md) | Accepted |
+| 0014 | [Inventory sessions](0014-inventory-sessions.md)             | Accepted |
+| 0015 | [PHP configuration](0015-php-configuration.md)               | Accepted |
 
 ## Format
 

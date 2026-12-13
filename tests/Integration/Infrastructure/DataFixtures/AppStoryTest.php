@@ -99,4 +99,19 @@ final class AppStoryTest extends KernelTestCase
             ),
         );
     }
+
+    public function testItLoadsAClosedInventoryOfThePooledEquipment(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+
+        self::assertSame(
+            [['status' => 'closed', 'count' => 2]],
+            $connection->fetchAllAssociative('SELECT status, COUNT(*) AS count FROM inventory GROUP BY status'),
+        );
+        self::assertSame(
+            ['L1' => 'in_service', 'M1' => 'in_service', 'M2' => 'out_of_service', 'S1' => 'in_service', 'XL1' => 'missing'],
+            $connection->fetchAllKeyValue('SELECT DISTINCT label, state FROM equipment_unit ORDER BY label'),
+        );
+    }
 }

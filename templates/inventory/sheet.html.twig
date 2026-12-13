@@ -1,0 +1,65 @@
+{% extends 'layout.html.twig' %}
+
+{% set item = sheet ? (sheet.unit ? sheet.unit.label : equipment.name) : null %}
+{% set title = sheet ? 'inventory.sheet.title'|trans({'%item%': item}) : 'inventory.sheet.new_title'|trans %}
+
+{% block title %}{{ title }} · {{ equipment.name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set inventory_params = {slug: association.slug.value, id: equipment.id, inventoryId: inventory.id} %}
+    <a class="back-link" href="{{ path('inventory_show', inventory_params) }}">{{ 'inventory.action.back_to_session'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="page-header__context">{{ equipment.name }} · {{ 'inventory.show.title'|trans({'%date%': inventory.startedAt|date('d/m/Y')}) }}{% if sheet %} · {{ ('inventory_sheet_status.' ~ sheet.status.value)|trans }}{% endif %}</p>
+        </div>
+    </header>
+
+    {% if sheet and sheet.unit %}
+        <p>{{ 'inventory.sheet.current_state'|trans }} {{ include('equipment/_state.html.twig', {value: sheet.unit.state.value}) }}</p>
+    {% elseif equipment.state %}
+        <p>{{ 'inventory.sheet.current_state'|trans }} {{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</p>
+    {% endif %}
+
+    {% if form %}
+        {{ form_start(form, {attr: {class: 'plate'}}) }}
+            {{ form_errors(form) }}
+            {% for child in form %}
+                {% if child.vars.name not in ['draft', 'validate', '_token'] %}
+                    {{ form_row(child) }}
+                {% endif %}
+            {% endfor %}
+            {% if sheet and sheet.photoPath %}
+                <p><a href="{{ path('inventory_sheet_photo', inventory_params|merge({sheetId: sheet.id})) }}">{{ 'inventory.sheet.action.current_photo'|trans }}</a></p>
+            {% endif %}
+            <div class="actions">
+                {{ form_widget(form.draft) }}
+                {{ form_widget(form.validate) }}
+            </div>
+        {{ form_end(form) }}
+
+        {% if sheet %}
+            <form class="danger-zone" method="post" action="{{ path('inventory_sheet_delete', inventory_params|merge({sheetId: sheet.id})) }}">
+                <p>{{ 'inventory.sheet.delete_help'|trans }}</p>
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <button class="button button--danger" type="submit">{{ 'inventory.sheet.action.delete'|trans }}</button>
+            </form>
+        {% endif %}
+    {% elseif sheet %}
+        <dl class="plate">
+            <dt>{{ 'inventory.sheet.field.result'|trans }}</dt>
+            <dd>{{ include('inventory/_result.html.twig') }}</dd>
+            <dt>{{ (sheet.quantity is not null ? 'inventory.sheet.field.notes' : 'inventory.sheet.field.comment')|trans }}</dt>
+            <dd>{{ sheet.comment ?? 'equipment.show.none'|trans }}</dd>
+            <dt>{{ 'inventory.sheet.field.status'|trans }}</dt>
+            <dd>{{ ('inventory_sheet_status.' ~ sheet.status.value)|trans }}{% if sheet.validatedAt %} · {{ sheet.validatedAt|date('d/m/Y H:i') }}{% endif %}</dd>
+            <dt>{{ 'inventory.sheet.field.actor'|trans }}</dt>
+            <dd>{{ sheet.actor ? sheet.actor.firstName ~ ' ' ~ sheet.actor.lastName : 'equipment.show.none'|trans }}</dd>
+            {% if sheet.photoPath %}
+                <dt>{{ 'inventory.sheet.field.photo'|trans }}</dt>
+                <dd><img class="inventory-photo" src="{{ path('inventory_sheet_photo', inventory_params|merge({sheetId: sheet.id})) }}" alt="{{ 'inventory.sheet.photo_alt'|trans({'%item%': item}) }}"></dd>
+            {% endif %}
+        </dl>
+    {% endif %}
+{% endblock %}

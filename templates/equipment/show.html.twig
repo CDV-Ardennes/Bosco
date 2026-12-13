@@ -13,6 +13,13 @@
             <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.category.processingMode.value)|trans }}</p>
         </div>
         <div class="actions">
+            {% set inventory_in_progress = inventories|filter(inventory => inventory.inProgress)|first %}
+            {% if inventory_in_progress or can_start_inventory %}
+                <form method="post" action="{{ path('inventory_start', params) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                    <button class="button" type="submit">{{ (inventory_in_progress ? 'inventory.action.resume' : 'inventory.action.start')|trans }}</button>
+                </form>
+            {% endif %}
             <a class="button button--secondary" href="{{ path('equipment_edit', params) }}">{{ 'equipment.action.edit'|trans }}</a>
         </div>
     </header>
@@ -102,6 +109,34 @@
             {{ form_end(unit_form) }}
         </section>
     {% endif %}
+
+    <section class="section" aria-labelledby="inventories-title">
+        <h2 id="inventories-title">{{ 'inventory.history.title'|trans }}</h2>
+        {% if inventories is empty %}
+            <p class="empty">{{ 'inventory.history.empty'|trans }}</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'inventory.field.started_at'|trans }}</th>
+                        <th scope="col">{{ 'inventory.field.status'|trans }}</th>
+                        <th scope="col">{{ 'inventory.field.closed_at'|trans }}</th>
+                        <th scope="col">{{ 'inventory.field.sheets'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inventory in inventories %}
+                        <tr>
+                            <td><a href="{{ path('inventory_show', params|merge({inventoryId: inventory.id})) }}">{{ inventory.startedAt|date('d/m/Y H:i') }}</a></td>
+                            <td>{{ ('inventory_status.' ~ inventory.status.value)|trans }}</td>
+                            <td>{{ inventory.closedAt ? inventory.closedAt|date('d/m/Y H:i') : '' }}</td>
+                            <td>{{ inventory.sheets|length }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
 
     <form class="danger-zone" method="post" action="{{ path('equipment_delete', params) }}">
         <p>{{ 'equipment.show.delete_help'|trans }}</p>

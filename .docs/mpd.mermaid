@@ -61,6 +61,34 @@ erDiagram
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"
     }
 
+    inventory {
+        UUID id PK
+        VARCHAR(16) status "in_progress or closed"
+        TIMESTAMP started_at
+        TIMESTAMP closed_at "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID equipment_id FK "ON DELETE CASCADE, partial UK: one in_progress per equipment"
+        UUID started_by_id FK "nullable, ON DELETE SET NULL"
+        UUID closed_by_id FK "nullable, ON DELETE SET NULL"
+    }
+
+    inventory_sheet {
+        UUID id PK
+        VARCHAR(16) status "draft or validated"
+        INT quantity "nullable, quantity mode only"
+        VARCHAR(16) state "nullable, pooled and individual modes"
+        TEXT comment "nullable"
+        VARCHAR(255) photo_path "nullable"
+        TIMESTAMP validated_at "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID inventory_id FK "ON DELETE CASCADE, unique with equipment_unit_id"
+        UUID equipment_unit_id FK "nullable, ON DELETE CASCADE, unique with inventory_id"
+        UUID actor_id FK "nullable, ON DELETE SET NULL"
+    }
+
     audit_log {
         UUID id PK
         VARCHAR(100) action
@@ -77,5 +105,12 @@ erDiagram
     association ||--o{ equipment : "association_id"
     category ||--o{ equipment : "category_id"
     equipment ||--o{ equipment_unit : "equipment_id"
+    association ||--o{ inventory : "association_id"
+    equipment ||--o{ inventory : "equipment_id"
+    app_user |o--o{ inventory : "started_by_id"
+    app_user |o--o{ inventory : "closed_by_id"
+    inventory ||--o{ inventory_sheet : "inventory_id"
+    equipment_unit |o--o{ inventory_sheet : "equipment_unit_id"
+    app_user |o--o{ inventory_sheet : "actor_id"
     association |o--o{ audit_log : "association_id"
     app_user |o--o{ audit_log : "actor_id"

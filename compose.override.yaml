@@ -3,6 +3,8 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: true
+      # The image has php.ini-production as php.ini: dev loads php.ini-development instead.
+      PHPRC: /usr/local/etc/php/php.ini-development
       FRANKENPHP_WORKER_CONFIG: watch
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: "${XDEBUG_MODE:-develop}"
@@ -12,15 +14,19 @@ services:
         }
     volumes:
       - '.:/app:rw'
+      - './.infra/docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/app.ini:ro'
       - './.infra/docker/php/conf.d/symfony.dev.ini:/usr/local/etc/php/conf.d/symfony.ini:ro'
 
   worker:
     environment:
       APP_ENV: dev
       APP_DEBUG: true
+      # The image has php.ini-production as php.ini: dev loads php.ini-development instead.
+      PHPRC: /usr/local/etc/php/php.ini-development
       XDEBUG_MODE: off
     volumes:
       - '.:/app:rw'
+      - './.infra/docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/app.ini:ro'
       - './.infra/docker/php/conf.d/symfony.dev.ini:/usr/local/etc/php/conf.d/symfony.ini:ro'
 
   database:
@@ -28,3 +34,20 @@ services:
       - target: 5432
         published: ${DATABASE_PORT:-5432}
         protocol: tcp
+
+  s3mock:
+    image: adobe/s3mock:5.2
+    restart: unless-stopped
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${S3_BUCKET:-bosco}
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    volumes:
+      - s3mock-data:/s3mockroot
+    ports:
+      - target: 9090
+        published: ${S3MOCK_PORT:-9090}
+        protocol: tcp
+
+volumes:
+  s3mock-data:

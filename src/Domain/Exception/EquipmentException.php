@@ -56,6 +56,11 @@ final class EquipmentException extends \DomainException implements Exception
         return new self(\sprintf('The transition "%s" is not allowed from the state "%s".', $transition, $from?->value));
     }
 
+    public static function stateNotReachable(EquipmentState $target, ?EquipmentState $from): self
+    {
+        return new self(\sprintf('No transition leads from the state "%s" to the state "%s".', $from?->value, $target->value));
+    }
+
     public static function invalidQuantity(): self
     {
         return new self('The quantity of an equipment must be at least 1.');

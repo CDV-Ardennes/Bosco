@@ -24,6 +24,10 @@ RUN set -eux; \
       ; \
     sync
 
+# The image runs with the production php.ini. Dev loads php.ini-development instead, with PHPRC (compose.override.yaml).
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY --chown=www-data:www-data .infra/docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/app.ini
 COPY --chown=www-data:www-data .infra/docker/php/conf.d/symfony.prod.ini /usr/local/etc/php/conf.d/symfony.ini
 COPY --chown=www-data:www-data .infra/docker/php/Caddyfile /etc/caddy/Caddyfile
 COPY --chown=www-data:www-data .infra/docker/php/docker-entrypoint /usr/local/bin/docker-entrypoint
