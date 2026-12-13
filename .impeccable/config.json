@@ -13,5 +13,6 @@
         "engine": "html"
       }
     ]
-  }
+  },
+  "buildPath": "code"
 }
