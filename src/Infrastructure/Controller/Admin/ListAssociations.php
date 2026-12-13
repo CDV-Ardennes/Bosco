@@ -14,7 +14,7 @@ use Twig\Environment;
 final readonly class ListAssociations
 {
     public function __construct(
-        private AssociationRepository $associations,
+        private AssociationRepository $associationRepository,
         private Environment $twig,
     ) {
     }
@@ -22,7 +22,7 @@ final readonly class ListAssociations
     public function __invoke(): Response
     {
         return new Response($this->twig->render('admin/association/index.html.twig', [
-            'associations' => $this->associations->listAll(),
+            'associations' => $this->associationRepository->listAll(),
         ]));
     }
 }

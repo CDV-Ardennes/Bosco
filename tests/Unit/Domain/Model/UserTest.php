@@ -27,7 +27,7 @@ final class UserTest extends TestCase
         $user = User::forAssociation($association, new Email('john@example.com'), ' John ', ' Doe ', 'hash');
 
         self::assertSame($association, $user->association);
-        self::assertSame((string) $association->id, (string) $user->associationId);
+        self::assertSame((string) $association->id, (string) $user->association->id);
         self::assertSame('John', $user->firstName);
         self::assertSame('Doe', $user->lastName);
         self::assertSame(Role::User, $user->role);
@@ -54,7 +54,7 @@ final class UserTest extends TestCase
         $user = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
 
         self::assertNull($user->association);
-        self::assertNull($user->associationId);
+        self::assertNull($user->association);
         self::assertSame(['ROLE_SUPER_ADMIN'], $user->getRoles());
         self::assertTrue($user->isSuperAdmin());
     }

@@ -22,4 +22,9 @@ final class CategoryException extends \DomainException implements Exception
     {
         return new self(\sprintf('The name of a category cannot be longer than %d characters.', $maxLength));
     }
+
+    public static function processingModeLocked(): self
+    {
+        return new self('The processing mode of a category that has equipment cannot change.');
+    }
 }

@@ -36,7 +36,7 @@ final class AppStoryTest extends KernelTestCase
 
         self::assertNotNull($admin);
         self::assertSame(Role::SuperAdmin, $admin->role);
-        self::assertNull($admin->associationId);
+        self::assertNull($admin->association);
         self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, '!ChangeMe!'));
     }
 
@@ -76,6 +76,27 @@ final class AppStoryTest extends KernelTestCase
                 ['processing_mode' => 'quantity', 'count' => 2],
             ],
             $this->em->getConnection()->fetchAllAssociative('SELECT processing_mode, COUNT(DISTINCT association_id) AS count FROM category GROUP BY processing_mode ORDER BY processing_mode'),
+        );
+    }
+
+    public function testItLoadsEquipmentOfEachProcessingModeInEachAssociation(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [
+                ['processing_mode' => 'individual', 'associations' => 2, 'units' => 0],
+                ['processing_mode' => 'pooled', 'associations' => 2, 'units' => 10],
+                ['processing_mode' => 'quantity', 'associations' => 2, 'units' => 0],
+            ],
+            $this->em->getConnection()->fetchAllAssociative(
+                'SELECT c.processing_mode, COUNT(DISTINCT e.association_id) AS associations, COUNT(u.id) AS units
+                FROM equipment e
+                JOIN category c ON c.id = e.category_id
+                LEFT JOIN equipment_unit u ON u.equipment_id = e.id
+                GROUP BY c.processing_mode
+                ORDER BY c.processing_mode',
+            ),
         );
     }
 }

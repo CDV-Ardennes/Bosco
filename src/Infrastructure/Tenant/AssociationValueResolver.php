@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 #[AutoconfigureTag('controller.argument_value_resolver', ['priority' => 150])]
 final readonly class AssociationValueResolver implements ValueResolverInterface
 {
-    public function __construct(private AssociationRepository $associations)
+    public function __construct(private AssociationRepository $associationRepository)
     {
     }
 
@@ -37,7 +37,7 @@ final readonly class AssociationValueResolver implements ValueResolverInterface
         }
 
         try {
-            return [$this->associations->getBySlug(new Slug($slug))];
+            return [$this->associationRepository->getBySlug(new Slug($slug))];
         } catch (ValueObjectException|AssociationException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }

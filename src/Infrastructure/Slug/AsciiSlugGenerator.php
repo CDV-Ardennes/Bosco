@@ -13,7 +13,7 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 final readonly class AsciiSlugGenerator implements SlugGenerator
 {
     public function __construct(
-        private AssociationRepository $associations,
+        private AssociationRepository $associationRepository,
         private SluggerInterface $slugger,
     ) {
     }
@@ -24,7 +24,7 @@ final readonly class AsciiSlugGenerator implements SlugGenerator
         $base = $this->slugger->slug($name)->lower()->truncate(Slug::MAX_LENGTH - 10)->trimEnd('-')->toString();
         $slug = new Slug($base);
 
-        for ($suffix = 2; $this->associations->slugExists($slug); ++$suffix) {
+        for ($suffix = 2; $this->associationRepository->slugExists($slug); ++$suffix) {
             $slug = new Slug($base.'-'.$suffix);
         }
 

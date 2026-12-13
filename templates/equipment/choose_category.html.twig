@@ -1,0 +1,39 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'equipment.new.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    <a class="back-link" href="{{ path('equipment_index', slug) }}">{{ 'equipment.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'equipment.new.title'|trans }}</h1>
+            <p class="page-header__context">{{ 'equipment.choose_category.help'|trans }}</p>
+        </div>
+    </header>
+
+    {% if categories is empty %}
+        <p class="empty">
+            {{ 'equipment.choose_category.empty'|trans }}
+            <a href="{{ path('category_new', slug) }}">{{ 'equipment.choose_category.create_category'|trans }}</a>
+        </p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'equipment.field.category'|trans }}</th>
+                    <th scope="col">{{ 'equipment.field.processing_mode'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td><a href="{{ path('equipment_create', slug|merge({categoryId: category.id})) }}">{{ category.name }}</a></td>
+                        <td>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

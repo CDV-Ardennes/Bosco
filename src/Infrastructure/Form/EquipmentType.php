@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Form;
+
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\MoneyType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+/**
+ * The fields depend on the processing mode of the category. The initial state is chosen at the creation only,
+ * and a pooled equipment has no state: its units have one.
+ *
+ * @extends AbstractType<EquipmentData>
+ */
+final class EquipmentType extends AbstractType
+{
+    public const string GROUP_QUANTITY = 'quantity';
+    public const string GROUP_INDIVIDUAL = 'individual';
+    public const string GROUP_INITIAL_STATE = 'initial_state';
+
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $processingMode = $options['processing_mode'];
+        \assert($processingMode instanceof ProcessingMode);
+
+        $builder
+            ->add('name', TextType::class, ['label' => 'equipment.field.name'])
+            ->add('inventoryEntryDate', DateType::class, [
+                'label' => 'equipment.field.inventory_entry_date',
+                'input' => 'datetime_immutable',
+            ]);
+
+        if (ProcessingMode::Quantity === $processingMode) {
+            $builder->add('quantity', IntegerType::class, [
+                'label' => 'equipment.field.quantity',
+                'attr' => ['min' => 1],
+            ]);
+        }
+        if (ProcessingMode::Individual === $processingMode) {
+            $builder->add('serialNumber', TextType::class, [
+                'label' => 'equipment.field.serial_number',
+                'required' => false,
+            ]);
+        }
+        if ($options['is_new'] && ProcessingMode::Pooled !== $processingMode) {
+            $builder->add('state', EnumType::class, [
+                'class' => EquipmentState::class,
+                'choices' => EquipmentState::initialStates(),
+                'label' => 'equipment.field.initial_state',
+                'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
+                'expanded' => true,
+            ]);
+        }
+
+        $builder
+            ->add('manufacturingYear', TextType::class, [
+                'label' => 'equipment.field.manufacturing_year',
+                'required' => false,
+                'attr' => ['inputmode' => 'numeric', 'maxlength' => 4],
+            ])
+            ->add('purchaseValue', MoneyType::class, [
+                'label' => 'equipment.field.purchase_value',
+                'required' => false,
+                'divisor' => 100,
+                'input' => 'integer',
+                // The label says the currency: the symbol of the widget would sit under the input.
+                'currency' => false,
+            ])
+            ->add('location', TextType::class, [
+                'label' => 'equipment.field.location',
+                'required' => false,
+            ])
+            ->add('internalReference', TextType::class, [
+                'label' => 'equipment.field.internal_reference',
+                'required' => false,
+            ])
+            ->add('notes', TextareaType::class, [
+                'label' => 'equipment.field.notes',
+                'required' => false,
+            ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => EquipmentData::class,
+            'is_new' => false,
+            'validation_groups' => static function (FormInterface $form): array {
+                $config = $form->getConfig();
+                $processingMode = $config->getOption('processing_mode');
+                \assert($processingMode instanceof ProcessingMode);
+
+                $groups = ['Default', $processingMode->value];
+                if ($config->getOption('is_new') && ProcessingMode::Pooled !== $processingMode) {
+                    $groups[] = self::GROUP_INITIAL_STATE;
+                }
+
+                return $groups;
+            },
+        ]);
+        $resolver->setRequired('processing_mode');
+        $resolver->setAllowedTypes('processing_mode', ProcessingMode::class);
+        $resolver->setAllowedTypes('is_new', 'bool');
+    }
+}

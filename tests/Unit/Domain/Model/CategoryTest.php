@@ -33,7 +33,7 @@ final class CategoryTest extends TestCase
         $category = new Category($this->association, '  Bateaux  ', ProcessingMode::Individual, '  Dériveurs  ');
 
         self::assertSame($this->association, $category->association);
-        self::assertSame((string) $this->association->id, (string) $category->associationId);
+        self::assertSame((string) $this->association->id, (string) $category->association->id);
         self::assertSame('Bateaux', $category->name);
         self::assertSame(ProcessingMode::Individual, $category->processingMode);
         self::assertSame('Dériveurs', $category->description);

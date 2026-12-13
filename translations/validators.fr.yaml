@@ -1,6 +1,7 @@
 # Reasons of the ValueObjectException that a user can see in a form (ADR 0005).
 Invalid email address: Adresse e-mail invalide.
 Invalid host name: Nom de domaine invalide.
+Invalid manufacturing year: Année de fabrication invalide.
 Invalid RNA number: Numéro RNA invalide.
 Invalid SIRET number: Numéro SIRET invalide.
 Invalid slug: Identifiant d’URL invalide.
@@ -8,3 +9,9 @@ Invalid slug: Identifiant d’URL invalide.
 # Category form
 A category of the association already has this name.: Une catégorie de l’association porte déjà ce nom.
 Choose a processing mode.: Choisissez un mode de traitement des matériels.
+
+# Equipment forms
+Enter the inventory entry date.: Saisissez la date d’entrée à l’inventaire.
+Enter the quantity.: Saisissez la quantité possédée.
+Choose a state.: Choisissez un état.
+This equipment already has a unit with this identifier.: Ce matériel a déjà une unité avec cet identifiant.

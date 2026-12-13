@@ -9,12 +9,12 @@ use App\Domain\ValueObject\Id\CategoryId;
 
 final readonly class DeleteCategory
 {
-    public function __construct(private CategoryRepository $categories)
+    public function __construct(private CategoryRepository $categoryRepository)
     {
     }
 
     public function __invoke(AssociationId $associationId, CategoryId $id): void
     {
-        $this->categories->remove($this->categories->get($associationId, $id));
+        $this->categoryRepository->remove($this->categoryRepository->get($associationId, $id));
     }
 }

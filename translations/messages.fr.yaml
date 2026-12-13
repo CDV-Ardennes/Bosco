@@ -3,16 +3,33 @@ processing_mode:
     pooled: Unités identifiées
     individual: Pièce unique
 
+equipment_state:
+    planned: Prévu
+    in_service: En service
+    out_of_service: Hors-service
+    in_maintenance: En maintenance
+    decommissioned: Décommissionné
+
+equipment_transition:
+    commission: Mettre en service
+    put_out_of_service: Mettre hors-service
+    send_to_maintenance: Envoyer en maintenance
+    return_to_service: Remettre en service
+    decommission: Décommissionner
+
 category:
     field:
         name: Nom
         processing_mode: Mode de traitement des matériels
         description: Description
+        processing_mode_locked: 'Le mode ne peut plus changer : la catégorie contient du matériel.'
         created_at: Créée le
         updated_at: Modifiée le
     action:
         new: Nouvelle catégorie
         edit: Modifier
+        equipment: Voir le matériel
+        new_equipment: Ajouter du matériel
         delete: Supprimer
         save: Enregistrer
         back: Retour aux catégories
@@ -22,7 +39,7 @@ category:
         empty: Aucune catégorie pour le moment.
     show:
         no_description: Aucune description
-        delete_help: La suppression est définitive.
+        delete_help: La suppression est définitive, et elle supprime aussi le matériel de la catégorie.
     new:
         title: Nouvelle catégorie
     edit:
@@ -31,6 +48,73 @@ category:
         created: La catégorie a été créée.
         updated: La catégorie a été modifiée.
         deleted: La catégorie a été supprimée.
+
+equipment:
+    field:
+        name: Nom
+        category: Catégorie
+        processing_mode: Mode de traitement des matériels
+        state: État
+        initial_state: État initial
+        quantity: Quantité possédée
+        serial_number: Numéro de série ou immatriculation
+        inventory_entry_date: Date d’entrée à l’inventaire
+        manufacturing_year: Année de fabrication
+        purchase_value: Valeur d’achat (€)
+        location: Emplacement
+        internal_reference: Référence interne
+        notes: Notes
+        created_at: Créé le
+        updated_at: Modifié le
+    action:
+        new: Nouveau matériel
+        edit: Modifier
+        delete: Supprimer
+        save: Enregistrer
+        back: Retour au matériel
+        cancel: Annuler
+        change_category: Choisir une autre catégorie
+        add_unit: Ajouter l’unité
+        remove_unit: Retirer
+        remove_unit_label: Retirer l’unité %label%
+        unit_transition_label: '%transition% : unité %label%'
+    index:
+        title: Matériel
+        title_category: 'Matériel : %category%'
+        all: Tout le matériel
+        empty: Aucun matériel pour le moment.
+        units: '{0}Aucune unité|{1}1 unité|]1,Inf[%count% unités'
+    choose_category:
+        help: Choisissez la catégorie du matériel. Son mode de traitement donne les champs du formulaire.
+        empty: L’association n’a aucune catégorie.
+        create_category: Créer une catégorie
+    new:
+        title: Nouveau matériel
+    edit:
+        title: Modifier « %name% »
+    show:
+        state: État
+        details: Fiche
+        no_transition: Aucun changement d’état possible.
+        units: Unités identifiées
+        no_unit: Aucune unité pour le moment.
+        add_unit: Ajouter une unité
+        actions: Actions
+        none: Non renseigné
+        delete_help: La suppression est définitive. Pour garder la trace du matériel, décommissionnez-le.
+    unit:
+        field:
+            label: Identifiant
+            label_help: Par exemple M1, M2 ou XL1.
+    flash:
+        created: Le matériel a été créé.
+        updated: Le matériel a été modifié.
+        deleted: Le matériel a été supprimé.
+        state_changed: L’état du matériel a été modifié.
+        unit_state_changed: L’état de l’unité a été modifié.
+        transition_not_allowed: Ce changement d’état n’est pas possible depuis l’état actuel.
+        unit_added: L’unité a été ajoutée.
+        unit_removed: L’unité a été retirée.
 
 login:
     title: Connexion
@@ -43,6 +127,7 @@ navigation:
     label: Navigation principale
     dashboard: Tableau de bord
     inventory: Inventaire
+    equipment: Matériel
     categories: Catégories
     platform: Plateforme
     associations: Associations

@@ -27,9 +27,11 @@ ADR 0001 doesn't say how to do these things.
 
 - An entity references the root of another aggregate with a Doctrine
   `ManyToOne`, so the database has a foreign key. Example: `User::$association`.
-- The entity also exposes the typed id of the reference, with a virtual
-  property: `public ?AssociationId $associationId { get => $this->association?->id; }`.
-  With native lazy objects, reading the id doesn't load the referenced entity.
+- The reference is public (`public private(set)`). Callers read through it:
+  `$user->association?->id`. The entity has no proxy property or method that
+  only returns a value of the referenced object, such as an `associationId`.
+  Doctrine sets the id of a lazy reference without initializing it, so reading
+  `->association->id` doesn't load the referenced entity.
 - An aggregate never changes another aggregate through this reference.
 
 ### Named constructors

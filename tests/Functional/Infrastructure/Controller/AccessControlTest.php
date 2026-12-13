@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Infrastructure\Controller;
 
 use App\Domain\Model\Association;
+use App\Domain\Model\ProcessingMode;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -39,6 +41,7 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/admin/associations'])]
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
+    #[TestWith(['/club-de-voile/materiel'])]
     public function testAnAnonymousVisitorIsRedirectedToTheLoginPage(string $path): void
     {
         $this->client->request('GET', $path);
@@ -49,6 +52,8 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
     #[TestWith(['/club-de-voile/categories/new'])]
+    #[TestWith(['/club-de-voile/materiel'])]
+    #[TestWith(['/club-de-voile/materiel/new'])]
     public function testAMemberOfAnotherAssociationIsDenied(string $path): void
     {
         $this->client->loginUser(UserFactory::createOne(['association' => AssociationFactory::createOne()]));
@@ -70,11 +75,43 @@ final class AccessControlTest extends WebTestCase
 
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
+    #[TestWith(['/club-de-voile/materiel'])]
     public function testASuperAdminIsDeniedOnThePagesOfAnAssociation(string $path): void
     {
         $this->client->loginUser(UserFactory::new()->superAdmin()->create());
 
         $this->client->request('GET', $path);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * Each action on an equipment of the association, with its method.
+     */
+    #[TestWith(['GET', ''])]
+    #[TestWith(['GET', '/edit'])]
+    #[TestWith(['POST', '/edit'])]
+    #[TestWith(['POST', '/delete'])]
+    #[TestWith(['POST', '/transitions/decommission'])]
+    #[TestWith(['POST', '/units'])]
+    public function testAMemberOfAnotherAssociationCannotTouchAnEquipment(string $method, string $action): void
+    {
+        $equipment = EquipmentFactory::createOne([
+            'category' => CategoryFactory::new(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]),
+        ]);
+        $this->client->loginUser(UserFactory::createOne(['association' => AssociationFactory::createOne()]));
+
+        $this->client->request($method, '/club-de-voile/materiel/'.$equipment->id.$action);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAMemberOfAnotherAssociationCannotCreateEquipmentInACategory(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association]);
+        $this->client->loginUser(UserFactory::createOne(['association' => AssociationFactory::createOne()]));
+
+        $this->client->request('GET', '/club-de-voile/materiel/new/'.$category->id);
 
         self::assertResponseStatusCodeSame(403);
     }

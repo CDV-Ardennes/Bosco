@@ -1,0 +1,12 @@
+{#
+ # The state tag of a piece of equipment or a unit, from the value of its EquipmentState. The band colour follows DESIGN.md: green in service,
+ # red out of service (it needs attention), blue in maintenance (away), ink decommissioned, and no colour when planned.
+ #}
+{% set modifiers = {
+    planned: '',
+    in_service: 'state--available',
+    out_of_service: 'state--repair',
+    in_maintenance: 'state--out',
+    decommissioned: 'state--retired',
+} %}
+<span class="state {{ modifiers[value] }}">{{ ('equipment_state.' ~ value)|trans }}{% if count is defined %} ({{ count }}){% endif %}</span>

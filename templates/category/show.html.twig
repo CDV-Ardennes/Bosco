@@ -8,6 +8,8 @@
     <header class="page-header">
         <h1>{{ category.name }}</h1>
         <div class="actions">
+            <a class="button" href="{{ path('equipment_create', {slug: association.slug.value, categoryId: category.id}) }}">{{ 'category.action.new_equipment'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('equipment_index_category', {slug: association.slug.value, categoryId: category.id}) }}">{{ 'category.action.equipment'|trans }}</a>
             <a class="button button--secondary" href="{{ path('category_edit', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.edit'|trans }}</a>
         </div>
     </header>

@@ -29,13 +29,13 @@ final class AssociationValueResolverTest extends TestCase
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
         $this->association = Association::register('Club de voile', $slugGenerator);
 
-        $associations = self::createStub(AssociationRepository::class);
-        $associations->method('getBySlug')->willReturnCallback(
+        $associationRepository = self::createStub(AssociationRepository::class);
+        $associationRepository->method('getBySlug')->willReturnCallback(
             fn (Slug $slug): Association => 'club-de-voile' === $slug->value
                 ? $this->association
                 : throw AssociationException::notFoundBySlug($slug),
         );
-        $this->resolver = new AssociationValueResolver($associations);
+        $this->resolver = new AssociationValueResolver($associationRepository);
     }
 
     public function testItResolvesTheAssociationFromTheSlug(): void

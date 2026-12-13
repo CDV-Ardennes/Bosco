@@ -27,6 +27,9 @@ final class CategoryType extends AbstractType
                 'label' => 'category.field.processing_mode',
                 'choice_label' => static fn (ProcessingMode $mode): string => 'processing_mode.'.$mode->value,
                 'expanded' => true,
+                // A disabled field keeps the current value when the form is submitted.
+                'disabled' => $options['processing_mode_locked'],
+                'help' => $options['processing_mode_locked'] ? 'category.field.processing_mode_locked' : null,
             ])
             ->add('description', TextareaType::class, [
                 'label' => 'category.field.description',
@@ -36,6 +39,11 @@ final class CategoryType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => CategoryData::class]);
+        $resolver->setDefaults([
+            'data_class' => CategoryData::class,
+            // True when the category has equipment: its processing mode cannot change (ADR 0012).
+            'processing_mode_locked' => false,
+        ]);
+        $resolver->setAllowedTypes('processing_mode_locked', 'bool');
     }
 }

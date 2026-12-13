@@ -34,5 +34,35 @@ erDiagram
         UUID association_id FK "ON DELETE CASCADE"
     }
 
+    equipment {
+        UUID id PK
+        VARCHAR(255) name
+        DATE inventory_entry_date
+        VARCHAR(4) manufacturing_year "nullable"
+        TEXT notes "nullable"
+        VARCHAR(255) location "nullable"
+        VARCHAR(100) internal_reference "nullable"
+        INT purchase_value "nullable, euro cents"
+        VARCHAR(16) state "nullable, null for the pooled mode"
+        INT quantity "nullable, quantity mode only"
+        VARCHAR(100) serial_number "nullable, individual mode only"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID category_id FK "ON DELETE CASCADE"
+    }
+
+    equipment_unit {
+        UUID id PK
+        VARCHAR(50) label UK "unique with equipment_id"
+        VARCHAR(16) state
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID equipment_id FK "ON DELETE CASCADE, unique with label"
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
+    association ||--o{ equipment : "association_id"
+    category ||--o{ equipment : "category_id"
+    equipment ||--o{ equipment_unit : "equipment_id"

@@ -1,0 +1,12 @@
+{#
+ # One form per transition that the state of "subject" allows. Each form posts to "route" with "params".
+ # "unit_label", when set, completes the accessible name of each button, so that the buttons of two units differ.
+ #}
+{% for transition in finite_reachable_transitions(subject) %}
+    <form method="post" action="{{ path(route, params|merge({transition: transition.name})) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <button class="button {{ transition.name == 'decommission' ? 'button--danger' : 'button--secondary' }}" type="submit"{% if unit_label is defined %} aria-label="{{ 'equipment.action.unit_transition_label'|trans({'%transition%': ('equipment_transition.' ~ transition.name)|trans, '%label%': unit_label}) }}"{% endif %}>{{ ('equipment_transition.' ~ transition.name)|trans }}</button>
+    </form>
+{% else %}
+    <p class="bib__meta">{{ 'equipment.show.no_transition'|trans }}</p>
+{% endfor %}

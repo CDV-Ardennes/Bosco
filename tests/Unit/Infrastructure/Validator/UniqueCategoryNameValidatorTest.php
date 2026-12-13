@@ -21,24 +21,24 @@ use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 #[CoversClass(UniqueCategoryNameValidator::class)]
 final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
 {
-    private CategoryRepository $categories;
+    private CategoryRepository $categoryRepository;
 
     protected function setUp(): void
     {
-        $this->categories = self::createStub(CategoryRepository::class);
+        $this->categoryRepository = self::createStub(CategoryRepository::class);
 
         parent::setUp();
     }
 
     protected function createValidator(): UniqueCategoryNameValidator
     {
-        return new UniqueCategoryNameValidator($this->categories);
+        return new UniqueCategoryNameValidator($this->categoryRepository);
     }
 
     public function testItReportsANameThatAnotherCategoryHas(): void
     {
-        $this->categories = self::createStub(CategoryRepository::class);
-        $this->categories->method('nameExists')->willReturn(true);
+        $this->categoryRepository = self::createStub(CategoryRepository::class);
+        $this->categoryRepository->method('nameExists')->willReturn(true);
         $this->validator = $this->createValidator();
 
         $this->validate($this->data('Bateaux'), new UniqueCategoryName());
@@ -52,8 +52,8 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
 
     public function testItAcceptsANameThatNoOtherCategoryHas(): void
     {
-        $this->categories = self::createStub(CategoryRepository::class);
-        $this->categories->method('nameExists')->willReturn(false);
+        $this->categoryRepository = self::createStub(CategoryRepository::class);
+        $this->categoryRepository->method('nameExists')->willReturn(false);
         $this->validator = $this->createValidator();
 
         $this->validate($this->data('Gilets'), new UniqueCategoryName());
@@ -65,12 +65,12 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
     {
         $associationId = AssociationId::create();
         $categoryId = CategoryId::create();
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->once())
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->once())
             ->method('nameExists')
             ->with($associationId, 'Bateaux', $categoryId)
             ->willReturn(false);
-        $this->categories = $categories;
+        $this->categoryRepository = $categoryRepository;
         $this->validator = $this->createValidator();
 
         $this->validate($this->data('Bateaux', new CategoryData($associationId, $categoryId)), new UniqueCategoryName());
@@ -82,9 +82,9 @@ final class UniqueCategoryNameValidatorTest extends ConstraintValidatorTestCase
     #[TestWith(['  '])]
     public function testItIgnoresAnEmptyName(?string $name): void
     {
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->never())->method('nameExists');
-        $this->categories = $categories;
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->never())->method('nameExists');
+        $this->categoryRepository = $categoryRepository;
         $this->validator = $this->createValidator();
 
         $this->validate($this->data($name), new UniqueCategoryName());
