@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
-use App\Domain\Event\RecordedEvent;
+use App\Domain\Event\LifecycleEvent;
 use App\Domain\ValueObject\Id\AuditLogId;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -14,7 +14,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\Table;
 
 /**
- * An entry of the audit log: one mutation, who made it and what it received (ADR 0013).
+ * An entry of the audit log: one creation, change or deletion, who made it and what changed (ADR 0013).
  *
  * An entry never changes, so it has no updatedAt. Deleting an association deletes its entries.
  */
@@ -58,17 +58,17 @@ class AuditLog
     {
     }
 
-    public static function record(RecordedEvent $recorded): self
+    public static function record(LifecycleEvent $event): self
     {
         $entry = new self();
         $entry->id = AuditLogId::create();
-        $entry->association = $recorded->event->association();
-        $entry->actor = $recorded->actor;
-        $entry->action = $recorded->event->action();
-        $entry->targetType = $recorded->event->targetType();
-        $entry->targetId = $recorded->event->targetId();
-        $entry->changes = $recorded->event->changes();
-        $entry->occurredAt = $recorded->occurredAt;
+        $entry->association = $event->association;
+        $entry->actor = $event->actor;
+        $entry->action = $event->action();
+        $entry->targetType = $event->targetType();
+        $entry->targetId = $event->targetId;
+        $entry->changes = $event->changes;
+        $entry->occurredAt = $event->occurredAt;
 
         return $entry;
     }

@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Model;
 
-use App\Domain\Event\DomainEvent;
-use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
@@ -140,63 +138,5 @@ final class CategoryTest extends TestCase
         $slugGenerator->method('generate')->willReturn(new Slug($slug));
 
         return $slugGenerator;
-    }
-
-    public function testItRecordsItsCreation(): void
-    {
-        $category = new Category($this->association, 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
-
-        $events = $category->releaseEvents();
-
-        self::assertCount(1, $events);
-        self::assertSame($this->association, $events[0]->association());
-        self::assertSame('category', $events[0]->targetType());
-        self::assertSame(
-            ['category.created', (string) $category->id, ['name' => 'Bateaux', 'processing_mode' => 'individual', 'description' => 'Dériveurs']],
-            [$events[0]->action(), $events[0]->targetId(), $events[0]->changes()],
-        );
-    }
-
-    public function testItRecordsEachChange(): void
-    {
-        $category = new Category($this->association, 'Bateaux', ProcessingMode::Individual);
-        $category->releaseEvents();
-
-        $category->rename('Voiliers');
-        $category->changeProcessingMode(ProcessingMode::Pooled);
-        $category->describe(' Dériveurs ');
-
-        $id = (string) $category->id;
-        self::assertSame(
-            [
-                ['category.renamed', $id, ['name' => 'Voiliers']],
-                ['category.processing_mode_changed', $id, ['processing_mode' => 'pooled']],
-                ['category.described', $id, ['description' => 'Dériveurs']],
-            ],
-            self::released($category),
-        );
-    }
-
-    public function testItRecordsNothingWhenAValueDoesNotChange(): void
-    {
-        $category = new Category($this->association, 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
-        $category->releaseEvents();
-
-        $category->rename(' Bateaux ');
-        $category->changeProcessingMode(ProcessingMode::Individual);
-        $category->describe('Dériveurs');
-
-        self::assertSame([], $category->releaseEvents());
-    }
-
-    /**
-     * @return list<array{string, string, array<string, mixed>}> action, target id and changes of each released event
-     */
-    private static function released(RecordsEvents $aggregate): array
-    {
-        return array_map(
-            static fn (DomainEvent $event): array => [$event->action(), $event->targetId(), $event->changes()],
-            $aggregate->releaseEvents(),
-        );
     }
 }

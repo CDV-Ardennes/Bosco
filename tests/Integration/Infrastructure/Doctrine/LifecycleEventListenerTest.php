@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Infrastructure\Doctrine;
 
+use App\Domain\Event\AssociationDeleted;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
@@ -17,17 +18,19 @@ use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Host;
-use App\Infrastructure\Doctrine\DomainEventListener;
+use App\Infrastructure\Doctrine\LifecycleEventListener;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Finite\StateMachine;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
-#[CoversClass(DomainEventListener::class)]
-final class DomainEventListenerTest extends KernelTestCase
+#[CoversClass(LifecycleEventListener::class)]
+final class LifecycleEventListenerTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
 
@@ -56,22 +59,19 @@ final class DomainEventListenerTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testASaveWritesTheEventsOfTheAggregateWithoutActorOutsideARequest(): void
+    public function testACreationWritesTheValuesWithoutActorOutsideARequest(): void
     {
         self::mockTime('2026-12-13 10:00:00');
         $association = $this->association();
-
         $category = new Category($association, 'Bateaux', ProcessingMode::Individual);
 
-        $entries = $this->newEntries(function () use ($category): void {
-            $this->categoryRepository->save($category);
-        });
+        $entries = $this->newEntries(fn () => $this->categoryRepository->save($category));
 
         self::assertSame([[
             'action' => 'category.created',
             'target_type' => 'category',
             'target_id' => (string) $category->id,
-            'changes' => '{"name": "Bateaux", "description": null, "processing_mode": "individual"}',
+            'changes' => '{"name": "Bateaux", "description": null, "association_id": "'.$association->id.'", "processing_mode": "individual"}',
             'occurred_at' => '2026-12-13 10:00:00',
             'association_id' => (string) $association->id,
             'actor_id' => null,
@@ -85,33 +85,93 @@ final class DomainEventListenerTest extends KernelTestCase
         $this->userRepository->save($user);
         $this->logIn($user);
 
-        $entries = $this->newEntries(function () use ($association): void {
-            $this->categoryRepository->save(new Category($association, 'Bateaux', ProcessingMode::Individual));
-        });
+        $entries = $this->newEntries(fn () => $this->categoryRepository->save(new Category($association, 'Bateaux', ProcessingMode::Individual)));
 
         self::assertSame([(string) $user->id], array_column($entries, 'actor_id'));
     }
 
-    public function testEachChangeWritesOneEntryAndASaveWithoutChangeWritesNone(): void
+    public function testAChangeWritesTheOldAndNewValuesOfTheChangedColumns(): void
     {
-        $category = $this->category($this->association(), ProcessingMode::Pooled);
-        $equipment = Equipment::pooled($category, new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
-        $this->equipmentRepository->save($equipment);
-        $unit = $equipment->addUnit('M1', EquipmentState::InService);
-        $this->equipmentRepository->save($equipment);
+        $category = $this->category($this->association(), ProcessingMode::Individual);
 
-        $entries = $this->newEntries(function () use ($equipment, $unit): void {
-            $equipment->addUnit('M2', EquipmentState::Planned);
-            $equipment->removeUnit($unit->id);
+        $entries = $this->newEntries(function () use ($category): void {
+            $category->rename('Voiliers');
+            $category->describe('Dériveurs');
+            $this->categoryRepository->save($category);
+        });
+
+        self::assertSame(
+            [['category.changed', '{"name": ["Catégorie", "Voiliers"], "description": [null, "Dériveurs"]}']],
+            array_map(static fn (array $entry): array => [$entry['action'], $entry['changes']], $entries),
+        );
+    }
+
+    public function testAChangeOfTheTimestampOrOfThePasswordOnlyWritesNothing(): void
+    {
+        $category = $this->category($this->association(), ProcessingMode::Individual);
+        $user = User::forAssociation($category->association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $this->userRepository->save($user);
+        $clock = self::mockTime();
+        $clock->sleep(60);
+
+        $entries = $this->newEntries(function () use ($category, $user): void {
+            $category->rename('Catégorie');
+            $user->changePassword('new-hash');
+            $this->em->flush();
+        });
+
+        self::assertSame([], $entries);
+    }
+
+    public function testTheUnitsOfAnEquipmentHaveTheirOwnLifecycle(): void
+    {
+        $association = $this->association();
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+        $this->equipmentRepository->save($equipment);
+        $stateMachine = new StateMachine();
+
+        $entries = $this->newEntries(function () use ($equipment, $stateMachine): void {
+            $unit = $equipment->addUnit('M1', EquipmentState::InService);
             $this->equipmentRepository->save($equipment);
-            $equipment->describe(new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+            $equipment->applyUnitTransition($stateMachine, $unit->id, EquipmentState::PUT_OUT_OF_SERVICE);
+            $this->equipmentRepository->save($equipment);
+            $equipment->removeUnit($unit->id);
             $this->equipmentRepository->save($equipment);
         });
 
-        self::assertSame(['equipment_unit.added', 'equipment_unit.removed'], array_column($entries, 'action'));
+        self::assertSame(
+            [
+                ['equipment_unit.created', '{"label": "M1", "state": "in_service", "equipment_id": "'.$equipment->id.'"}'],
+                ['equipment_unit.changed', '{"state": ["in_service", "out_of_service"]}'],
+                ['equipment_unit.deleted', '{"label": "M1"}'],
+            ],
+            array_map(static fn (array $entry): array => [$entry['action'], $entry['changes']], $entries),
+        );
+        self::assertSame(array_fill(0, 3, (string) $association->id), array_column($entries, 'association_id'));
     }
 
-    public function testADeletionWritesAnEntryWithTheLabelOfTheTarget(): void
+    public function testAChangeOfStateIsAChangeOfTheEquipment(): void
+    {
+        $equipment = Equipment::individual(
+            $this->category($this->association(), ProcessingMode::Individual),
+            new EquipmentDetails('Minibus', new \DateTimeImmutable('2024-03-15')),
+            null,
+            EquipmentState::Planned,
+        );
+        $this->equipmentRepository->save($equipment);
+
+        $entries = $this->newEntries(function () use ($equipment): void {
+            $equipment->applyTransition(new StateMachine(), EquipmentState::COMMISSION);
+            $this->equipmentRepository->save($equipment);
+        });
+
+        self::assertSame(
+            [['equipment.changed', '{"state": ["planned", "in_service"]}']],
+            array_map(static fn (array $entry): array => [$entry['action'], $entry['changes']], $entries),
+        );
+    }
+
+    public function testADeletionWritesTheLabelOfTheTarget(): void
     {
         $association = $this->association();
         $category = $this->category($association, ProcessingMode::Individual);
@@ -135,17 +195,24 @@ final class DomainEventListenerTest extends KernelTestCase
             ],
             array_map(static fn (array $entry): array => [$entry['action'], $entry['target_id'], $entry['changes']], $entries),
         );
-        self::assertSame(array_fill(0, 3, (string) $association->id), array_column($entries, 'association_id'));
     }
 
-    public function testDeletingAnAssociationDeletesItsAuditLog(): void
+    public function testDeletingAnAssociationDispatchesAnEventAndDeletesItsAuditLog(): void
     {
         $association = $this->association();
         $this->category($association, ProcessingMode::Individual);
+        $deleted = [];
+        self::getContainer()->get(EventDispatcherInterface::class)->addListener(
+            AssociationDeleted::class,
+            static function (AssociationDeleted $event) use (&$deleted): void {
+                $deleted[] = $event->changes;
+            },
+        );
 
         $this->em->remove($association);
         $this->em->flush();
 
+        self::assertSame([['label' => 'Club de voile']], $deleted);
         self::assertSame(0, $this->em->getConnection()->fetchOne(
             'SELECT COUNT(*) FROM audit_log WHERE association_id = :id OR target_id = :id',
             ['id' => (string) $association->id],
@@ -176,7 +243,7 @@ final class DomainEventListenerTest extends KernelTestCase
         // Doctrine runs the inserts, the entry included, before the updates: the update fails after the entry is written.
         $other->changeHost(new Host('voile.example.com'));
         try {
-            $this->associationRepository->save($other);
+            $this->em->flush();
             self::fail('The host is unique.');
         } catch (UniqueConstraintViolationException) {
         }

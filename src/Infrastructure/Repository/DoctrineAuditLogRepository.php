@@ -17,7 +17,7 @@ final readonly class DoctrineAuditLogRepository implements AuditLogRepository
     }
 
     /**
-     * Called from the onFlush listener (Infrastructure/Doctrine/DomainEventListener), where flush() is not allowed.
+     * Called from the onFlush listener (Infrastructure/Doctrine/LifecycleEventListener), where flush() is not allowed.
      * The change set must be computed by hand for an entity persisted during onFlush.
      *
      * @see https://www.doctrine-project.org/projects/doctrine-orm/en/3.5/reference/events.html#onflush

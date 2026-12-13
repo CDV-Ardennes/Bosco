@@ -405,7 +405,7 @@ final class EquipmentCrudTest extends WebTestCase
         $this->client->submitForm('Mettre en service');
 
         self::assertSame(
-            [['action' => 'equipment.transition_applied', 'target_id' => (string) $equipment->id, 'changes' => '{"transition": "commission"}']],
+            [['action' => 'equipment.changed', 'target_id' => (string) $equipment->id, 'changes' => '{"state": ["planned", "in_service"]}']],
             \array_slice($this->entriesOfTheUser(), $before),
         );
     }

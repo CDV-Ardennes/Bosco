@@ -3,12 +3,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
-use App\Domain\Event\CategoryCreated;
-use App\Domain\Event\CategoryDescribed;
-use App\Domain\Event\CategoryProcessingModeChanged;
-use App\Domain\Event\CategoryRenamed;
-use App\Domain\Event\EventRecorder;
-use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\CategoryException;
 use App\Domain\ValueObject\Id\CategoryId;
 use Doctrine\ORM\Mapping\Column;
@@ -27,10 +21,8 @@ use Symfony\Component\Clock\Clock;
  */
 #[Entity]
 #[Table(name: 'category')]
-class Category implements RecordsEvents
+class Category
 {
-    use EventRecorder;
-
     public const int NAME_MAX_LENGTH = 100;
 
     #[Id]
@@ -68,24 +60,16 @@ class Category implements RecordsEvents
         $this->processingMode = $processingMode;
         $this->description = self::normalizedDescription($description);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
-        $this->record(new CategoryCreated($this));
     }
 
     public function rename(string $name): void
     {
-        $name = self::validName($name);
-        if ($name !== $this->name) {
-            $this->record(new CategoryRenamed($this, $name));
-        }
-        $this->name = $name;
+        $this->name = self::validName($name);
         $this->touch();
     }
 
     public function changeProcessingMode(ProcessingMode $processingMode): void
     {
-        if ($processingMode !== $this->processingMode) {
-            $this->record(new CategoryProcessingModeChanged($this, $processingMode));
-        }
         $this->processingMode = $processingMode;
         $this->touch();
     }
@@ -95,11 +79,7 @@ class Category implements RecordsEvents
      */
     public function describe(?string $description): void
     {
-        $description = self::normalizedDescription($description);
-        if ($description !== $this->description) {
-            $this->record(new CategoryDescribed($this, $description));
-        }
-        $this->description = $description;
+        $this->description = self::normalizedDescription($description);
         $this->touch();
     }
 

@@ -61,11 +61,11 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
         $entries = $this->repository->listByAssociation($association->id);
 
         self::assertSame(
-            ['category.renamed', 'category.created', 'association.registered'],
+            ['category.changed', 'category.created', 'association.created'],
             array_map(static fn (AuditLog $entry): string => $entry->action, $entries),
         );
         self::assertSame([(string) $association->id], array_values(array_unique(array_map(static fn (AuditLog $entry): string => (string) $entry->association?->id, $entries))));
-        self::assertSame(['name' => 'Voiliers'], $entries[0]->changes);
+        self::assertSame(['name' => ['Bateaux', 'Voiliers']], $entries[0]->changes);
         self::assertEquals(new \DateTimeImmutable('2026-12-13 10:01:00'), $entries[0]->occurredAt);
     }
 
