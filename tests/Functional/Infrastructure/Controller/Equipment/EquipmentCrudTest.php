@@ -8,6 +8,7 @@ use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\User;
 use App\Domain\Repository\EquipmentRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
@@ -26,6 +27,7 @@ final class EquipmentCrudTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Association $association;
+    private User $user;
 
     protected function setUp(): void
     {
@@ -35,7 +37,8 @@ final class EquipmentCrudTest extends WebTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
         $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
-        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+        $this->user = UserFactory::createOne(['association' => $this->association]);
+        $this->client->loginUser($this->user);
     }
 
     protected function tearDown(): void
@@ -390,6 +393,23 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSelectorExists('a[href="'.$this->url('/materiel/new/'.$category->id).'"]');
     }
 
+    public function testAChangeOfStateIsLoggedWithTheUserAndAReadIsNot(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+        $before = \count($this->entriesOfTheUser());
+
+        $this->client->request('GET', $this->url('/materiel'));
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        self::assertCount($before, $this->entriesOfTheUser());
+
+        $this->client->submitForm('Mettre en service');
+
+        self::assertSame(
+            [['action' => 'equipment.changed', 'target_id' => (string) $equipment->id, 'changes' => '{"state": ["planned", "in_service"]}']],
+            \array_slice($this->entriesOfTheUser(), $before),
+        );
+    }
+
     private function category(string $name, ProcessingMode $processingMode): Category
     {
         return CategoryFactory::createOne(['association' => $this->association, 'name' => $name, 'processingMode' => $processingMode]);
@@ -428,5 +448,16 @@ final class EquipmentCrudTest extends WebTestCase
     private function url(string $path): string
     {
         return '/'.$this->association->slug->value.$path;
+    }
+
+    /**
+     * @return list<array<string, mixed>> the action, target id and changes of the entries of the logged-in user
+     */
+    private function entriesOfTheUser(): array
+    {
+        return $this->em->getConnection()->fetchAllAssociative(
+            'SELECT action, target_id, changes FROM audit_log WHERE actor_id = :actor ORDER BY id',
+            ['actor' => (string) $this->user->id],
+        );
     }
 }

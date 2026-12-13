@@ -4,11 +4,13 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Doctrine;
 
 use App\Domain\Model\Association;
+use App\Domain\Model\AuditLog;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\User;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
+use App\Infrastructure\Doctrine\Type\AuditLogIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
 use App\Infrastructure\Doctrine\Type\EmailType;
 use App\Infrastructure\Doctrine\Type\EquipmentIdType;
@@ -41,6 +43,7 @@ final class MappingTest extends KernelTestCase
     #[TestWith([EquipmentIdType::NAME, EquipmentIdType::class])]
     #[TestWith([EquipmentUnitIdType::NAME, EquipmentUnitIdType::class])]
     #[TestWith([ManufacturingYearType::NAME, ManufacturingYearType::class])]
+    #[TestWith([AuditLogIdType::NAME, AuditLogIdType::class])]
     public function testCustomTypesAreRegistered(string $name, string $class): void
     {
         self::bootKernel();
@@ -61,6 +64,7 @@ final class MappingTest extends KernelTestCase
     #[TestWith([Category::class])]
     #[TestWith([Equipment::class])]
     #[TestWith([EquipmentUnit::class])]
+    #[TestWith([AuditLog::class])]
     public function testEntitiesAreMappedWithoutErrors(string $class): void
     {
         self::bootKernel();

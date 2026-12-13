@@ -61,8 +61,21 @@ erDiagram
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"
     }
 
+    audit_log {
+        UUID id PK
+        VARCHAR(100) action
+        VARCHAR(50) target_type
+        UUID target_id "no foreign key"
+        JSONB changes
+        TIMESTAMP occurred_at
+        UUID association_id FK "nullable, ON DELETE CASCADE"
+        UUID actor_id FK "nullable, ON DELETE SET NULL"
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
     association ||--o{ equipment : "association_id"
     category ||--o{ equipment : "category_id"
     equipment ||--o{ equipment_unit : "equipment_id"
+    association |o--o{ audit_log : "association_id"
+    app_user |o--o{ audit_log : "actor_id"

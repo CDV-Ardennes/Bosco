@@ -1,0 +1,43 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Domain\Event;
+
+use App\Domain\Model\Association;
+use App\Domain\Model\User;
+
+/**
+ * The creation, change or deletion of an entity, as Doctrine saves it (ADR 0013). The infrastructure creates these
+ * events during the flush: the entities don't record them.
+ */
+abstract readonly class LifecycleEvent
+{
+    /**
+     * @param Association|null     $association null for an entity of the platform, such as a super admin
+     * @param string               $targetId    UUID of the created, changed or deleted entity
+     * @param array<string, mixed> $changes     by column name: the values for a creation, [old, new] for a change,
+     *                                          a label for a deletion. Never a password hash.
+     * @param User|null            $actor       the logged-in user, null for a console command, a fixture or a worker
+     */
+    public function __construct(
+        public ?Association $association,
+        public string $targetId,
+        public array $changes,
+        public ?User $actor,
+        public \DateTimeImmutable $occurredAt,
+    ) {
+    }
+
+    /**
+     * Dotted snake_case identifier, such as "equipment_unit.changed".
+     */
+    abstract public function action(): string;
+
+    /**
+     * Snake_case name of the entity, such as "equipment_unit".
+     */
+    public function targetType(): string
+    {
+        return strstr($this->action(), '.', true) ?: $this->action();
+    }
+}
