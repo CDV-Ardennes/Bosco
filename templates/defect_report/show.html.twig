@@ -1,0 +1,84 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = 'defect_report.show.title'|trans({'%title%': report.title}) %}
+{% set item = report.unit ? report.equipment.name ~ ' · ' ~ report.unit.label : report.equipment.name %}
+
+{% block title %}{{ title }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set params = {slug: association.slug.value, id: report.id} %}
+    <a class="back-link" href="{{ path('defect_report_index', {slug: association.slug.value}) }}">{{ 'defect_report.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="page-header__context">{{ ('defect_report_status.' ~ report.status.value)|trans }} · {{ report.createdAt|date('d/m/Y H:i') }}</p>
+        </div>
+    </header>
+
+    <section class="section" aria-labelledby="details-title">
+        <h2 id="details-title">{{ 'defect_report.show.details'|trans }}</h2>
+        <dl class="plate">
+            <dt>{{ 'defect_report.field.item'|trans }}</dt>
+            <dd><a href="{{ path('equipment_show', {slug: association.slug.value, id: report.equipment.id}) }}">{{ item }}</a></dd>
+            {% set state = report.unit ? report.unit.state : report.equipment.state %}
+            {% if state %}
+                <dt>{{ 'defect_report.field.current_state'|trans }}</dt>
+                <dd>{{ include('equipment/_state.html.twig', {value: state.value}) }}</dd>
+            {% endif %}
+            <dt>{{ 'defect_report.field.description'|trans }}</dt>
+            <dd class="defect-report__description">{{ report.description }}</dd>
+            {% if report.photoPath %}
+                <dt>{{ 'defect_report.field.photo'|trans }}</dt>
+                <dd><img class="inventory-photo" src="{{ path('defect_report_photo', params) }}" alt="{{ 'defect_report.show.photo_alt'|trans({'%title%': report.title}) }}"></dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    <section class="section" aria-labelledby="reporter-title">
+        <h2 id="reporter-title">{{ 'defect_report.show.reporter'|trans }}</h2>
+        <dl class="plate">
+            <dt>{{ 'defect_report.field.reporter'|trans }}</dt>
+            <dd>{{ report.reporterFirstName }} {{ report.reporterLastName }}</dd>
+            <dt>{{ 'defect_report.field.email'|trans }}</dt>
+            <dd><a href="mailto:{{ report.reporterEmail.value }}">{{ report.reporterEmail.value }}</a></dd>
+            <dt>{{ 'defect_report.field.phone'|trans }}</dt>
+            <dd>{% if report.reporterPhone %}<a href="tel:{{ report.reporterPhone }}">{{ report.reporterPhone }}</a>{% else %}{{ 'equipment.show.none'|trans }}{% endif %}</dd>
+        </dl>
+    </section>
+
+    <section class="section" aria-labelledby="triage-title">
+        <h2 id="triage-title">{{ 'defect_report.show.triage'|trans }}</h2>
+        {% if report.pending %}
+            <form class="plate form" method="post" action="{{ path('defect_report_acknowledge', params) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                {% if report.canPutOutOfService() %}
+                    <div class="choices">
+                        <label class="choice" for="put_out_of_service">
+                            <input type="checkbox" id="put_out_of_service" name="put_out_of_service" value="1">
+                            <span class="choice__text">{{ 'defect_report.show.put_out_of_service'|trans({'%item%': report.unit ? report.unit.label : report.equipment.name}) }}</span>
+                        </label>
+                    </div>
+                {% else %}
+                    <p>{{ 'defect_report.show.no_state_change'|trans }}</p>
+                {% endif %}
+                <div class="form-actions">
+                    <button class="button" type="submit">{{ 'defect_report.action.acknowledge'|trans }}</button>
+                    <button class="button button--secondary" type="submit" form="defect-report-ignore">{{ 'defect_report.action.ignore'|trans }}</button>
+                </div>
+            </form>
+            <form id="defect-report-ignore" method="post" action="{{ path('defect_report_ignore', params) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            </form>
+        {% else %}
+            {% set status = ('defect_report_status.' ~ report.status.value)|trans %}
+            <p>
+                {% if report.processedBy %}
+                    {{ 'defect_report.show.processed_by'|trans({'%status%': status, '%date%': report.processedAt|date('d/m/Y H:i'), '%name%': report.processedBy.firstName ~ ' ' ~ report.processedBy.lastName}) }}
+                {% else %}
+                    {{ 'defect_report.show.processed_by_deleted'|trans({'%status%': status, '%date%': report.processedAt|date('d/m/Y H:i')}) }}
+                {% endif %}
+            </p>
+        {% endif %}
+    </section>
+{% endblock %}

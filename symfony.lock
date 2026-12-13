@@ -47,6 +47,9 @@
             "src/Migrations/.gitignore"
         ]
     },
+    "endroid/qr-code-bundle": {
+        "version": "7.1.0"
+    },
     "league/flysystem-bundle": {
         "version": "3.7",
         "recipe": {

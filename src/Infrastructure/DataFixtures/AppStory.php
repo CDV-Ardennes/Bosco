@@ -12,6 +12,7 @@ use App\Domain\Model\User;
 use App\Domain\ValueObject\Email;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\InventoryFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
@@ -20,7 +21,8 @@ use Zenstruck\Foundry\Story;
 
 /**
  * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com. The pooled equipment has a
- * closed inventory session, recorded with the use cases, where one unit was out of service and one was missing.
+ * closed inventory session, recorded with the use cases, where one unit was out of service and one was missing. Two
+ * defect reports are pending: one on a unit of the pooled equipment, one on the minibus.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -92,12 +94,31 @@ final class AppStory extends Story
                 'purchaseValue' => 4500,
             ]);
             $this->inventory($vests, $admin);
-            EquipmentFactory::createOne([
+            $minibus = EquipmentFactory::createOne([
                 'category' => $minibuses,
                 'name' => 'Minibus 9 places',
                 'serialNumber' => 'AB-123-CD',
                 'manufacturingYear' => '2019',
                 'purchaseValue' => 2_800_000,
+            ]);
+
+            DefectReportFactory::createOne([
+                'equipment' => $vests,
+                'unit' => $vests->units()[1],
+                'title' => 'Boucle cassée',
+                'description' => "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.",
+                'firstName' => 'Camille',
+                'lastName' => 'Martin',
+                'email' => 'camille.martin@example.com',
+            ]);
+            DefectReportFactory::createOne([
+                'equipment' => $minibus,
+                'title' => 'Voyant moteur allumé',
+                'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
+                'firstName' => 'Lou',
+                'lastName' => 'Bernard',
+                'email' => 'lou.bernard@example.com',
+                'phone' => '06 12 34 56 78',
             ]);
         }
     }

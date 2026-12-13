@@ -208,6 +208,79 @@ inventory:
         drafts_remain: L’inventaire contient des brouillons. Validez-les ou supprimez-les d’abord.
         already_closed: L’inventaire est déjà validé.
 
+defect_report_status:
+    pending: En attente
+    acknowledged: Pris en compte
+    ignored: Ignoré
+
+defect_report:
+    field:
+        item: Matériel ou unité
+        unit: Unité concernée
+        unit_help: Choisissez l’unité si vous la connaissez.
+        unit_placeholder: Je ne sais pas
+        title: Problème constaté
+        title_help: En quelques mots, par exemple « Sangle déchirée ».
+        description: Description
+        photo: Photo
+        photo_help: JPEG, PNG, WebP ou HEIC, 10 Mo au plus.
+        first_name: Prénom
+        last_name: Nom
+        email: Adresse e-mail
+        email_help: L’association peut vous contacter pour en savoir plus.
+        phone: Téléphone
+        reporter: Signalé par
+        status: Statut
+        created_at: Signalé le
+        processed: Traité
+        current_state: État actuel
+    public:
+        title: Signaler un problème
+        intro: Vous avez constaté un problème sur ce matériel ? Décrivez-le à l’association.
+        problem: Le problème
+        reporter: Vos coordonnées
+        submit: Envoyer le signalement
+        refused: Le signalement n’a pas pu être envoyé. Ce matériel ne peut plus être signalé.
+        confirmation_title: Merci pour votre signalement
+        confirmation_text: L’association a reçu votre signalement sur « %equipment% ». Un membre va l’examiner.
+        report_another: Signaler un autre problème
+        blocked_title: Signalement impossible
+        blocked_text: Ce matériel est décommissionné. Il ne peut plus être signalé.
+        rate_limited_title: Trop de signalements
+        rate_limited_text: Vous avez envoyé plusieurs signalements en peu de temps. Réessayez dans quelques minutes.
+    index:
+        title: Signalements
+        filter: Filtrer par statut
+        empty: Aucun signalement avec ce statut.
+    show:
+        title: Signalement « %title% »
+        details: Signalement
+        reporter: Contact
+        photo_alt: Photo du signalement « %title% »
+        triage: Traitement
+        processed_by: '%status% le %date% par %name%'
+        processed_by_deleted: '%status% le %date%'
+        put_out_of_service: Passer %item% à l’état « Hors-service »
+        no_state_change: La prise en compte ne change pas l’état du matériel.
+    action:
+        back: Retour aux signalements
+        acknowledge: Prendre en compte
+        ignore: Ignorer
+    qr_code:
+        title: Signalement public
+        help: Imprimez ce QR code et collez-le sur le matériel. Toute personne qui le scanne peut signaler un problème, sans compte.
+        alt: QR code du signalement de « %name% »
+        open: Ouvrir le formulaire public
+        download: Télécharger le QR code
+        unit: QR code
+        unit_label: QR code de l’unité %label%
+    flash:
+        acknowledged: Le signalement a été pris en compte.
+        acknowledged_out_of_service: Le signalement a été pris en compte, et le matériel est passé à l’état « Hors-service ».
+        acknowledge_refused: Le signalement n’a pas pu être pris en compte. Il est déjà traité, ou le matériel ne peut pas passer à l’état « Hors-service ».
+        ignored: Le signalement a été ignoré.
+        already_processed: Le signalement est déjà traité.
+
 login:
     title: Connexion
     email: Adresse e-mail
@@ -221,6 +294,7 @@ navigation:
     inventory: Inventaire
     equipment: Matériel
     categories: Catégories
+    defect_reports: Signalements
     platform: Plateforme
     associations: Associations
     super_admin: Super administrateur

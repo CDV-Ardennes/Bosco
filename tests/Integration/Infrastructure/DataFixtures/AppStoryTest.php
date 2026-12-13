@@ -114,4 +114,19 @@ final class AppStoryTest extends KernelTestCase
             $connection->fetchAllKeyValue('SELECT DISTINCT label, state FROM equipment_unit ORDER BY label'),
         );
     }
+
+    public function testItLoadsPendingDefectReportsOnAUnitAndOnTheMinibus(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [
+                ['title' => 'Boucle cassée', 'status' => 'pending', 'name' => 'Gilets 50 N', 'label' => 'M1'],
+                ['title' => 'Voyant moteur allumé', 'status' => 'pending', 'name' => 'Minibus 9 places', 'label' => null],
+            ],
+            $this->em->getConnection()->fetchAllAssociative(
+                'SELECT DISTINCT r.title, r.status, e.name, u.label FROM defect_report r JOIN equipment e ON e.id = r.equipment_id LEFT JOIN equipment_unit u ON u.id = r.equipment_unit_id ORDER BY r.title',
+            ),
+        );
+    }
 }

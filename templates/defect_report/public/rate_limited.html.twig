@@ -1,0 +1,14 @@
+{% extends 'defect_report/public/_layout.html.twig' %}
+
+{% block title %}{{ 'defect_report.public.rate_limited_title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1>{{ 'defect_report.public.rate_limited_title'|trans }}</h1>
+            <p class="page-header__context">{{ equipment.name }}{% if unit %} · {{ unit.label }}{% endif %}</p>
+        </div>
+    </header>
+
+    <p class="flash flash-error" role="alert">{{ 'defect_report.public.rate_limited_text'|trans }}</p>
+{% endblock %}

@@ -89,6 +89,25 @@ erDiagram
         UUID actor_id FK "nullable, ON DELETE SET NULL"
     }
 
+    defect_report {
+        UUID id PK
+        VARCHAR(16) status "pending, acknowledged or ignored"
+        VARCHAR(150) title
+        TEXT description
+        VARCHAR(255) photo_path "nullable"
+        VARCHAR(100) reporter_first_name
+        VARCHAR(100) reporter_last_name
+        VARCHAR(180) reporter_email
+        VARCHAR(30) reporter_phone "nullable"
+        TIMESTAMP processed_at "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID equipment_id FK "ON DELETE CASCADE"
+        UUID equipment_unit_id FK "nullable, ON DELETE CASCADE"
+        UUID processed_by_id FK "nullable, ON DELETE SET NULL"
+    }
+
     audit_log {
         UUID id PK
         VARCHAR(100) action
@@ -112,5 +131,9 @@ erDiagram
     inventory ||--o{ inventory_sheet : "inventory_id"
     equipment_unit |o--o{ inventory_sheet : "equipment_unit_id"
     app_user |o--o{ inventory_sheet : "actor_id"
+    association ||--o{ defect_report : "association_id"
+    equipment ||--o{ defect_report : "equipment_id"
+    equipment_unit |o--o{ defect_report : "equipment_unit_id"
+    app_user |o--o{ defect_report : "processed_by_id"
     association |o--o{ audit_log : "association_id"
     app_user |o--o{ audit_log : "actor_id"

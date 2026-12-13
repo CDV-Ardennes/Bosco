@@ -139,3 +139,74 @@
     padding: var(--space-1) var(--space-3);
     font-size: var(--text-sm);
 }
+
+/* Public defect report pages (ADR 0017): no navigation rail. */
+
+.public-page {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    width: 100%;
+    max-width: 44rem;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4);
+}
+
+.public-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.public-page__brand {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.public-page__club {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+/* The badge is white, like the ground of the page: the plate shadow outlines it. */
+.public-page__club .club-badge {
+    box-shadow: var(--shadow-plate);
+}
+
+/* The QR code of the public defect report form, on the equipment page. */
+
+.qr-code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+}
+
+.qr-code img {
+    width: 10rem;
+    height: 10rem;
+    background-color: #fff;
+}
+
+/* The status filter of the defect reports. */
+
+.status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The description of a defect report keeps the line breaks of the reporter. */
+
+.defect-report__description {
+    white-space: pre-line;
+}

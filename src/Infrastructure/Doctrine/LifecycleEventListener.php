@@ -9,6 +9,9 @@ use App\Domain\Event\AssociationDeleted;
 use App\Domain\Event\CategoryChanged;
 use App\Domain\Event\CategoryCreated;
 use App\Domain\Event\CategoryDeleted;
+use App\Domain\Event\DefectReportChanged;
+use App\Domain\Event\DefectReportCreated;
+use App\Domain\Event\DefectReportDeleted;
 use App\Domain\Event\EquipmentChanged;
 use App\Domain\Event\EquipmentCreated;
 use App\Domain\Event\EquipmentDeleted;
@@ -27,6 +30,7 @@ use App\Domain\Event\UserCreated;
 use App\Domain\Event\UserDeleted;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
+use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
@@ -129,6 +133,11 @@ final readonly class LifecycleEventListener
                 $entity->inventory->association,
                 (string) $entity->id,
             ],
+            $entity instanceof DefectReport => [
+                ['created' => DefectReportCreated::class, 'changed' => DefectReportChanged::class, 'deleted' => DefectReportDeleted::class],
+                $entity->association,
+                (string) $entity->id,
+            ],
             default => null,
         };
     }
@@ -144,6 +153,7 @@ final readonly class LifecycleEventListener
             $entity instanceof EquipmentUnit => $entity->label,
             $entity instanceof Inventory => $entity->equipment->name,
             $entity instanceof InventorySheet => $entity->unit->label ?? $entity->inventory->equipment->name,
+            $entity instanceof DefectReport => $entity->title,
             default => null,
         };
     }
