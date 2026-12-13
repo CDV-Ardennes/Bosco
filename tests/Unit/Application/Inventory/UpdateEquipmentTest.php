@@ -18,10 +18,10 @@ final class UpdateEquipmentTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::quantity(self::category(ProcessingMode::Quantity), self::details(), 24, EquipmentState::InService);
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
-        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->association->id, $item->id)->willReturn($item);
         $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new UpdateEquipment($equipmentRepository)($item->associationId, $item->id, self::details('Plots'), 30, 'ignored');
+        new UpdateEquipment($equipmentRepository)($item->association->id, $item->id, self::details('Plots'), 30, 'ignored');
 
         self::assertSame('Plots', $item->name);
         self::assertSame(30, $item->quantity);
@@ -34,7 +34,7 @@ final class UpdateEquipmentTest extends EquipmentUseCaseTestCase
         $equipmentRepository = self::createStub(EquipmentRepository::class);
         $equipmentRepository->method('get')->willReturn($item);
 
-        new UpdateEquipment($equipmentRepository)($item->associationId, $item->id, self::details('Minibus'), 12, null);
+        new UpdateEquipment($equipmentRepository)($item->association->id, $item->id, self::details('Minibus'), 12, null);
 
         self::assertSame('Minibus', $item->name);
         self::assertNull($item->serialNumber);
@@ -47,7 +47,7 @@ final class UpdateEquipmentTest extends EquipmentUseCaseTestCase
         $equipmentRepository = self::createStub(EquipmentRepository::class);
         $equipmentRepository->method('get')->willReturn($item);
 
-        new UpdateEquipment($equipmentRepository)($item->associationId, $item->id, self::details('Gilets 50 N'));
+        new UpdateEquipment($equipmentRepository)($item->association->id, $item->id, self::details('Gilets 50 N'));
 
         self::assertSame('Gilets 50 N', $item->name);
     }
@@ -56,11 +56,11 @@ final class UpdateEquipmentTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
-        $equipmentRepository->method('get')->willThrowException(EquipmentException::notFound($item->associationId, $item->id));
+        $equipmentRepository->method('get')->willThrowException(EquipmentException::notFound($item->association->id, $item->id));
         $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectException(EquipmentException::class);
 
-        new UpdateEquipment($equipmentRepository)($item->associationId, $item->id, self::details());
+        new UpdateEquipment($equipmentRepository)($item->association->id, $item->id, self::details());
     }
 }

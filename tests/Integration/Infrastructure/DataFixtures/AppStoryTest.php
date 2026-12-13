@@ -36,7 +36,7 @@ final class AppStoryTest extends KernelTestCase
 
         self::assertNotNull($admin);
         self::assertSame(Role::SuperAdmin, $admin->role);
-        self::assertNull($admin->associationId);
+        self::assertNull($admin->association);
         self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, '!ChangeMe!'));
     }
 

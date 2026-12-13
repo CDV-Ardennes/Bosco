@@ -30,10 +30,10 @@ final class DeleteCategoryTest extends TestCase
     public function testItDeletesTheCategory(): void
     {
         $categoryRepository = $this->createMock(CategoryRepository::class);
-        $categoryRepository->expects($this->once())->method('get')->with($this->category->associationId, $this->category->id)->willReturn($this->category);
+        $categoryRepository->expects($this->once())->method('get')->with($this->category->association->id, $this->category->id)->willReturn($this->category);
         $categoryRepository->expects($this->once())->method('remove')->with($this->category);
 
-        new DeleteCategory($categoryRepository)($this->category->associationId, $this->category->id);
+        new DeleteCategory($categoryRepository)($this->category->association->id, $this->category->id);
     }
 
     public function testItDoesNotRemoveACategoryThatIsNotFound(): void

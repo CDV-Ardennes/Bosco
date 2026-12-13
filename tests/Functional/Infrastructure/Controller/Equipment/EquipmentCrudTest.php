@@ -377,7 +377,7 @@ final class EquipmentCrudTest extends WebTestCase
         $this->client->request('POST', $path.'/units', ['equipment_unit' => ['label' => 'M2']]);
         self::assertResponseStatusCodeSame(404);
 
-        self::assertCount(1, $this->repository()->listByAssociation($other->associationId));
+        self::assertCount(1, $this->repository()->listByAssociation($other->association->id));
     }
 
     public function testTheCategoryPageLinksToItsEquipment(): void

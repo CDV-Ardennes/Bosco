@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Domain\Model;
 
 use App\Domain\Exception\CategoryException;
-use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -33,10 +32,6 @@ class Category
     #[ManyToOne(targetEntity: Association::class)]
     #[JoinColumn(name: 'association_id', nullable: false, onDelete: 'CASCADE')]
     public private(set) Association $association;
-
-    public AssociationId $associationId {
-        get => $this->association->id;
-    }
 
     #[Column(length: self::NAME_MAX_LENGTH)]
     public private(set) string $name;

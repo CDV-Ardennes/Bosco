@@ -5,7 +5,6 @@ namespace App\Domain\Model;
 
 use App\Domain\Exception\UserException;
 use App\Domain\ValueObject\Email;
-use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\UserId;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -46,10 +45,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ManyToOne(targetEntity: Association::class)]
     #[JoinColumn(name: 'association_id', nullable: true, onDelete: 'CASCADE')]
     public private(set) ?Association $association;
-
-    public ?AssociationId $associationId {
-        get => $this->association?->id;
-    }
 
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;

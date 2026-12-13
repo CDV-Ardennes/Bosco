@@ -57,7 +57,7 @@ final class DoctrineCategoryRepositoryTest extends KernelTestCase
         self::assertSame('Bateaux', $loaded->name);
         self::assertSame(ProcessingMode::Pooled, $loaded->processingMode);
         self::assertSame('Dériveurs', $loaded->description);
-        self::assertSame((string) $association->id, (string) $loaded->associationId);
+        self::assertSame((string) $association->id, (string) $loaded->association->id);
         self::assertTrue($this->em->getUnitOfWork()->isUninitializedObject($loaded->association), 'Reading the association id loaded the association.');
         self::assertEquals($category->createdAt, $loaded->createdAt);
         self::assertEquals($category->updatedAt, $loaded->updatedAt);

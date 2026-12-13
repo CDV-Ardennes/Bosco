@@ -63,13 +63,13 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->repository->save($equipment);
         $this->em->clear();
 
-        $loaded = $this->repository->get(new AssociationId((string) $category->associationId), new EquipmentId((string) $equipment->id));
+        $loaded = $this->repository->get(new AssociationId((string) $category->association->id), new EquipmentId((string) $equipment->id));
 
         self::assertNotSame($equipment, $loaded);
         self::assertEquals($equipment->id, $loaded->id);
-        self::assertSame((string) $category->id, (string) $loaded->categoryId);
-        self::assertSame((string) $category->associationId, (string) $loaded->associationId);
-        self::assertSame(ProcessingMode::Quantity, $loaded->processingMode);
+        self::assertSame((string) $category->id, (string) $loaded->category->id);
+        self::assertSame((string) $category->association->id, (string) $loaded->association->id);
+        self::assertSame(ProcessingMode::Quantity, $loaded->category->processingMode);
         self::assertSame('Plots', $loaded->name);
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $loaded->inventoryEntryDate);
         self::assertSame('2022', $loaded->manufacturingYear?->value);
@@ -92,7 +92,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->repository->save($equipment);
         $this->em->clear();
 
-        $loaded = $this->repository->get($category->associationId, $equipment->id);
+        $loaded = $this->repository->get($category->association->id, $equipment->id);
 
         self::assertNull($loaded->state);
         self::assertSame(['M1', 'M2'], array_map(static fn ($unit): string => $unit->label, $loaded->units()));
@@ -112,7 +112,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->repository->save($equipment);
         $this->em->clear();
 
-        $loaded = $this->repository->get($category->associationId, $equipment->id);
+        $loaded = $this->repository->get($category->association->id, $equipment->id);
         self::assertSame(['M1'], array_map(static fn ($unit): string => $unit->label, $loaded->units()));
         self::assertSame(EquipmentState::OutOfService, $loaded->unit($m1->id)->state);
         self::assertSame(1, $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM equipment_unit'));

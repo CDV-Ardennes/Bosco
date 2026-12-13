@@ -52,7 +52,7 @@ final readonly class AddEquipmentUnit
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
-        if (ProcessingMode::Pooled !== $equipment->processingMode) {
+        if (ProcessingMode::Pooled !== $equipment->category->processingMode) {
             throw new NotFoundHttpException('Only a pooled equipment has identified units.');
         }
 

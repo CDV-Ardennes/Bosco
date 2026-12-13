@@ -18,10 +18,10 @@ final class AddEquipmentUnitTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
-        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->association->id, $item->id)->willReturn($item);
         $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        $unit = new AddEquipmentUnit($equipmentRepository)($item->associationId, $item->id, 'M1', EquipmentState::Planned);
+        $unit = new AddEquipmentUnit($equipmentRepository)($item->association->id, $item->id, 'M1', EquipmentState::Planned);
 
         self::assertSame([$unit], $item->units());
         self::assertSame(EquipmentState::Planned, $unit->state);
@@ -37,6 +37,6 @@ final class AddEquipmentUnitTest extends EquipmentUseCaseTestCase
 
         $this->expectExceptionObject(EquipmentException::duplicateUnitLabel());
 
-        new AddEquipmentUnit($equipmentRepository)($item->associationId, $item->id, 'm1', EquipmentState::InService);
+        new AddEquipmentUnit($equipmentRepository)($item->association->id, $item->id, 'm1', EquipmentState::InService);
     }
 }

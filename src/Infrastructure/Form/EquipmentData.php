@@ -55,7 +55,7 @@ final class EquipmentData
 
     public static function fromEquipment(Equipment $equipment): self
     {
-        $data = new self($equipment->processingMode);
+        $data = new self($equipment->category->processingMode);
         $data->name = $equipment->name;
         $data->inventoryEntryDate = $equipment->inventoryEntryDate;
         $data->manufacturingYear = $equipment->manufacturingYear?->value;

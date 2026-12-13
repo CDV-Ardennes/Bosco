@@ -31,7 +31,7 @@ final readonly class UpdateEquipment
         $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->describe($details);
 
-        match ($equipment->processingMode) {
+        match ($equipment->category->processingMode) {
             ProcessingMode::Quantity => $equipment->changeQuantity($quantity ?? throw EquipmentException::invalidQuantity()),
             ProcessingMode::Individual => $equipment->changeSerialNumber($serialNumber),
             ProcessingMode::Pooled => null,

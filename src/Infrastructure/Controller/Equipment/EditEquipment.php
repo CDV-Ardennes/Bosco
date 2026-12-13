@@ -51,7 +51,7 @@ final readonly class EditEquipment
 
         $data = EquipmentData::fromEquipment($equipment);
         $form = $this->forms->create(EquipmentType::class, $data, [
-            'processing_mode' => $equipment->processingMode,
+            'processing_mode' => $equipment->category->processingMode,
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

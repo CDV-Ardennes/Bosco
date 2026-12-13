@@ -29,7 +29,7 @@ final class AssociationVoter extends Voter
         $user = $token->getUser();
 
         return $user instanceof User
-            && null !== $user->associationId
-            && (string) $user->associationId === (string) $subject->id;
+            && null !== $user->association
+            && (string) $user->association->id === (string) $subject->id;
     }
 }

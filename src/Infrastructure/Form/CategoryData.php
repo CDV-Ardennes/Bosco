@@ -34,7 +34,7 @@ final class CategoryData
 
     public static function fromCategory(Category $category): self
     {
-        $data = new self($category->associationId, $category->id);
+        $data = new self($category->association->id, $category->id);
         $data->name = $category->name;
         $data->processingMode = $category->processingMode;
         $data->description = $category->description;

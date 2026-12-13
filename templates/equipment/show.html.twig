@@ -4,13 +4,13 @@
 
 {% block content %}
     {% set params = {slug: association.slug.value, id: equipment.id} %}
-    {% set pooled = equipment.processingMode.value == 'pooled' %}
+    {% set pooled = equipment.category.processingMode.value == 'pooled' %}
     <a class="back-link" href="{{ path('equipment_index', {slug: association.slug.value}) }}">{{ 'equipment.action.back'|trans }}</a>
 
     <header class="page-header">
         <div>
             <h1>{{ equipment.name }}</h1>
-            <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.processingMode.value)|trans }}</p>
+            <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.category.processingMode.value)|trans }}</p>
         </div>
         <div class="actions">
             <a class="button button--secondary" href="{{ path('equipment_edit', params) }}">{{ 'equipment.action.edit'|trans }}</a>
@@ -31,11 +31,11 @@
         <h2 id="details-title">{{ 'equipment.show.details'|trans }}</h2>
         <dl class="plate">
             <dt>{{ 'equipment.field.category'|trans }}</dt>
-            <dd><a href="{{ path('category_show', {slug: association.slug.value, id: equipment.categoryId}) }}">{{ equipment.category.name }}</a></dd>
-            {% if equipment.processingMode.value == 'quantity' %}
+            <dd><a href="{{ path('category_show', {slug: association.slug.value, id: equipment.category.id}) }}">{{ equipment.category.name }}</a></dd>
+            {% if equipment.category.processingMode.value == 'quantity' %}
                 <dt>{{ 'equipment.field.quantity'|trans }}</dt>
                 <dd>{{ equipment.quantity }}</dd>
-            {% elseif equipment.processingMode.value == 'individual' %}
+            {% elseif equipment.category.processingMode.value == 'individual' %}
                 <dt>{{ 'equipment.field.serial_number'|trans }}</dt>
                 <dd>{{ equipment.serialNumber ?? 'equipment.show.none'|trans }}</dd>
             {% endif %}

@@ -46,10 +46,10 @@ final class EquipmentTest extends TestCase
         $equipment = Equipment::quantity($category, self::details(), 24, EquipmentState::Planned);
 
         self::assertSame($this->association, $equipment->association);
-        self::assertSame((string) $this->association->id, (string) $equipment->associationId);
+        self::assertSame((string) $this->association->id, (string) $equipment->association->id);
         self::assertSame($category, $equipment->category);
-        self::assertSame((string) $category->id, (string) $equipment->categoryId);
-        self::assertSame(ProcessingMode::Quantity, $equipment->processingMode);
+        self::assertSame((string) $category->id, (string) $equipment->category->id);
+        self::assertSame(ProcessingMode::Quantity, $equipment->category->processingMode);
         self::assertSame('Plots', $equipment->name);
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $equipment->inventoryEntryDate);
         self::assertSame('2022', $equipment->manufacturingYear?->value);
@@ -78,7 +78,7 @@ final class EquipmentTest extends TestCase
     {
         $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
 
-        self::assertSame(ProcessingMode::Pooled, $equipment->processingMode);
+        self::assertSame(ProcessingMode::Pooled, $equipment->category->processingMode);
         self::assertNull($equipment->state);
         self::assertNull($equipment->quantity);
         self::assertSame([], $equipment->units());

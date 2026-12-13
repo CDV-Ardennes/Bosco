@@ -259,7 +259,7 @@ final class CategoryCrudTest extends WebTestCase
         $this->client->request('GET', $this->url('/categories'));
         $this->client->request('POST', $path.'/delete', ['_token' => 'csrf-token']);
         self::assertResponseStatusCodeSame(404);
-        self::assertCount(1, $this->categories()->listByAssociation($other->associationId));
+        self::assertCount(1, $this->categories()->listByAssociation($other->association->id));
     }
 
     private function category(string $name, ProcessingMode $processingMode = ProcessingMode::Quantity, ?string $description = null): Category

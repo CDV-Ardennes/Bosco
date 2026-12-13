@@ -5,8 +5,6 @@ namespace App\Domain\Model;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\ValueObject\EquipmentDetails;
-use App\Domain\ValueObject\Id\AssociationId;
-use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
@@ -46,21 +44,9 @@ class Equipment
     #[JoinColumn(name: 'association_id', nullable: false, onDelete: 'CASCADE')]
     public private(set) Association $association;
 
-    public AssociationId $associationId {
-        get => $this->association->id;
-    }
-
     #[ManyToOne(targetEntity: Category::class)]
     #[JoinColumn(name: 'category_id', nullable: false, onDelete: 'CASCADE')]
     public private(set) Category $category;
-
-    public CategoryId $categoryId {
-        get => $this->category->id;
-    }
-
-    public ProcessingMode $processingMode {
-        get => $this->category->processingMode;
-    }
 
     #[Column(length: EquipmentDetails::NAME_MAX_LENGTH)]
     public private(set) string $name;
@@ -173,8 +159,8 @@ class Equipment
      */
     public function applyTransition(StateMachine $stateMachine, string $transition): void
     {
-        if (ProcessingMode::Pooled === $this->processingMode) {
-            throw EquipmentException::wrongProcessingMode($this->processingMode, 'a state on the equipment');
+        if (ProcessingMode::Pooled === $this->category->processingMode) {
+            throw EquipmentException::wrongProcessingMode($this->category->processingMode, 'a state on the equipment');
         }
 
         try {
@@ -260,8 +246,8 @@ class Equipment
 
     private function assertMode(ProcessingMode $expected, string $operation): void
     {
-        if ($this->processingMode !== $expected) {
-            throw EquipmentException::wrongProcessingMode($this->processingMode, $operation);
+        if ($this->category->processingMode !== $expected) {
+            throw EquipmentException::wrongProcessingMode($this->category->processingMode, $operation);
         }
     }
 

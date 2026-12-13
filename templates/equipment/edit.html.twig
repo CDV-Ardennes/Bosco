@@ -8,7 +8,7 @@
     <header class="page-header">
         <div>
             <h1>{{ 'equipment.edit.title'|trans({'%name%': equipment.name}) }}</h1>
-            <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.processingMode.value)|trans }}</p>
+            <p class="page-header__context">{{ equipment.category.name }} · {{ ('processing_mode.' ~ equipment.category.processingMode.value)|trans }}</p>
         </div>
     </header>
 

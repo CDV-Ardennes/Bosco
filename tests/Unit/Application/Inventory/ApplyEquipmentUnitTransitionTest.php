@@ -20,10 +20,10 @@ final class ApplyEquipmentUnitTransitionTest extends EquipmentUseCaseTestCase
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $unit = $item->addUnit('M1', EquipmentState::InService);
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
-        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->association->id, $item->id)->willReturn($item);
         $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
+        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
 
         self::assertSame(EquipmentState::InMaintenance, $unit->state);
     }
@@ -38,6 +38,6 @@ final class ApplyEquipmentUnitTransitionTest extends EquipmentUseCaseTestCase
 
         $this->expectException(EquipmentException::class);
 
-        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::COMMISSION);
+        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, $unit->id, EquipmentState::COMMISSION);
     }
 }

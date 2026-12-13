@@ -38,7 +38,7 @@
                     <tr>
                         <td><a href="{{ path('equipment_show', slug|merge({id: equipment.id})) }}">{{ equipment.name }}</a></td>
                         <td>{{ equipment.category.name }}</td>
-                        {% if equipment.processingMode.value == 'pooled' %}
+                        {% if equipment.category.processingMode.value == 'pooled' %}
                             {% set units = equipment.units %}
                             {% set counts = {} %}
                             {% for unit in units %}

@@ -60,7 +60,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         self::assertSame('Doe', $loaded->lastName);
         self::assertSame('hash', $loaded->getPassword());
         self::assertSame(Role::AssociationAdmin, $loaded->role);
-        self::assertSame((string) $association->id, (string) $loaded->associationId);
+        self::assertSame((string) $association->id, (string) $loaded->association?->id);
         self::assertTrue($this->em->getUnitOfWork()->isUninitializedObject($loaded->association), 'Reading the association id loaded the association.');
         self::assertSame('Club de voile', $loaded->association?->name);
         self::assertEquals($user->createdAt, $loaded->createdAt);

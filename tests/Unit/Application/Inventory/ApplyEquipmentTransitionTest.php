@@ -19,10 +19,10 @@ final class ApplyEquipmentTransitionTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::quantity(self::category(ProcessingMode::Quantity), self::details(), 1, EquipmentState::Planned);
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
-        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->association->id, $item->id)->willReturn($item);
         $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, EquipmentState::COMMISSION);
+        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, EquipmentState::COMMISSION);
 
         self::assertSame(EquipmentState::InService, $item->state);
     }
@@ -36,6 +36,6 @@ final class ApplyEquipmentTransitionTest extends EquipmentUseCaseTestCase
 
         $this->expectException(EquipmentException::class);
 
-        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, EquipmentState::RETURN_TO_SERVICE);
+        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, EquipmentState::RETURN_TO_SERVICE);
     }
 }
