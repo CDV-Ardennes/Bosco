@@ -12,6 +12,7 @@ services:
         }
     volumes:
       - '.:/app:rw'
+      - './.infra/docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/app.ini:ro'
       - './.infra/docker/php/conf.d/symfony.dev.ini:/usr/local/etc/php/conf.d/symfony.ini:ro'
 
   worker:
@@ -21,6 +22,7 @@ services:
       XDEBUG_MODE: off
     volumes:
       - '.:/app:rw'
+      - './.infra/docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/app.ini:ro'
       - './.infra/docker/php/conf.d/symfony.dev.ini:/usr/local/etc/php/conf.d/symfony.ini:ro'
 
   database:

@@ -287,6 +287,26 @@ final class InventoryTest extends WebTestCase
         self::assertSelectorTextContains('form[name=inventory_sheet]', 'Envoyez une photo au format JPEG, PNG, WebP ou HEIC.');
     }
 
+    public function testAPhotoOfMoreThan10MbIsRefused(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Individual);
+        $inventory = $this->start($equipment);
+        $path = tempnam(sys_get_temp_dir(), 'photo').'.png';
+        // PHP accepts up to 32 MB (app.ini): the validator of the form enforces 10 MB.
+        file_put_contents($path, self::PNG.str_repeat("\0", 11_000_000));
+
+        $crawler = $this->client->request('GET', $this->url($equipment, $inventory).'/fiches/new');
+        $form = $crawler->selectButton('Enregistrer en brouillon')->form();
+        $photo = $form['inventory_sheet[photo]'];
+        \assert($photo instanceof FileFormField);
+        $photo->upload($path);
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form[name=inventory_sheet]', '10 MB');
+        self::assertSame([], $this->inventories($equipment)[0]->sheets());
+    }
+
     public function testADraftIsDeleted(): void
     {
         $equipment = $this->equipment(ProcessingMode::Individual, ['name' => 'Minibus']);

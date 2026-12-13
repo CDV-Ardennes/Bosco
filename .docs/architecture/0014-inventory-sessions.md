@@ -91,8 +91,10 @@ duplicate is harmful, with a new ADR.
   after the database deletion (`ON DELETE CASCADE` deletes the rows).
 - A photo is stored before the transaction, and deleted when the transaction
   fails.
-- The form accepts JPEG, PNG, WebP and HEIC, up to 10 MB. The PHP limits
-  (`upload_max_filesize`, `post_max_size`) allow it.
+- The form accepts JPEG, PNG, WebP and HEIC, up to 10 MB: the validator of the
+  form enforces the size of each file. The PHP limits (`upload_max_filesize`,
+  `post_max_size`) are higher, in `.infra/docker/php/conf.d/app.ini`, the PHP
+  settings that dev and prod share.
 - `ShowInventorySheetPhoto` serves a photo with `#[IsGranted(AssociationVoter::MEMBER)]`,
   after loading the session with the `AssociationId` of the route. The bucket
   is never public, and the response is `private`.

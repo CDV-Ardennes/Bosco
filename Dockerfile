@@ -24,6 +24,7 @@ RUN set -eux; \
       ; \
     sync
 
+COPY --chown=www-data:www-data .infra/docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/app.ini
 COPY --chown=www-data:www-data .infra/docker/php/conf.d/symfony.prod.ini /usr/local/etc/php/conf.d/symfony.ini
 COPY --chown=www-data:www-data .infra/docker/php/Caddyfile /etc/caddy/Caddyfile
 COPY --chown=www-data:www-data .infra/docker/php/docker-entrypoint /usr/local/bin/docker-entrypoint
