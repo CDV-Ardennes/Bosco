@@ -1,0 +1,7 @@
+{# The actions at the end of a form: the submit button, then a link that leaves without saving. #}
+<div class="form-actions">
+    <button class="button" type="submit">{{ submit_label }}</button>
+    {% if cancel_path is defined %}
+        <a class="form-actions__cancel" href="{{ cancel_path }}">{{ 'form.cancel'|trans }}</a>
+    {% endif %}
+</div>

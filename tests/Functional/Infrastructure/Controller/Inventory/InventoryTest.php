@@ -94,7 +94,7 @@ final class InventoryTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url($equipment, $inventory).'/fiches/new');
         self::assertSelectorTextContains('#inventory_sheet_quantity_help', 'Quantité possédée actuellement : 24.');
         self::assertCount(0, $crawler->filter('#inventory_sheet_photo'));
-        self::assertSelectorTextSame('label[for=inventory_sheet_comment]', 'Notes');
+        self::assertSelectorTextSame('label[for=inventory_sheet_comment]', 'Notes (facultatif)');
         $this->client->submitForm('Enregistrer en brouillon', ['inventory_sheet[quantity]' => 22, 'inventory_sheet[comment]' => 'Deux perdus.']);
 
         self::assertResponseRedirects($this->url($equipment, $inventory));
@@ -228,6 +228,11 @@ final class InventoryTest extends WebTestCase
         self::assertSame(
             ['En service', 'Hors-service', 'En maintenance', 'Manquante', 'Décommissionné'],
             $crawler->filter('#inventory_sheet_state label')->each(static fn ($label): string => $label->text()),
+        );
+        self::assertSame(
+            ['state state--available', 'state state--repair', 'state state--out', 'state state--missing', 'state state--retired'],
+            $crawler->filter('#inventory_sheet_state .choice .state')->each(static fn ($tag): ?string => $tag->attr('class')),
+            'Each state choice shows the band of its state.',
         );
         $form = $crawler->selectButton('Enregistrer et valider')->form([
             'inventory_sheet[state]' => 'in_maintenance',

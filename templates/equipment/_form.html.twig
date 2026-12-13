@@ -1,4 +1,27 @@
-{{ form_start(form, {attr: {class: 'plate'}}) }}
-    {{ form_widget(form) }}
-    <button class="button" type="submit">{{ 'equipment.action.save'|trans }}</button>
+{{ form_start(form, {attr: {class: 'plate form'}}) }}
+    <section class="form-section" aria-labelledby="equipment-essentials">
+        <h2 id="equipment-essentials">{{ 'equipment.form.essentials'|trans }}</h2>
+        {{ form_row(form.name) }}
+        <div class="field-group">
+            {{ form_row(form.inventoryEntryDate) }}
+            {% if form.quantity is defined %}{{ form_row(form.quantity) }}{% endif %}
+        </div>
+        {% if form.serialNumber is defined %}{{ form_row(form.serialNumber) }}{% endif %}
+        {% if form.state is defined %}{{ form_row(form.state) }}{% endif %}
+    </section>
+
+    <section class="form-section" aria-labelledby="equipment-details">
+        <h2 id="equipment-details">{{ 'equipment.form.details'|trans }}</h2>
+        <div class="field-group">
+            {{ form_row(form.manufacturingYear) }}
+            {{ form_row(form.purchaseValue) }}
+        </div>
+        <div class="field-group">
+            {{ form_row(form.location) }}
+            {{ form_row(form.internalReference) }}
+        </div>
+        {{ form_row(form.notes) }}
+    </section>
+
+    {{ include('form/_actions.html.twig', {submit_label: 'equipment.action.save'|trans}) }}
 {{ form_end(form) }}

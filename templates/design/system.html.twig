@@ -116,31 +116,60 @@
 
         <section class="section" aria-labelledby="guide-form">
             <h2 id="guide-form">Formulaire <span class="guide__sample">Exemple</span></h2>
-            <form class="plate" action="#guide-form" onsubmit="return false">
-                <div>
-                    <div>
+            <form class="plate form" action="#guide-form" onsubmit="return false">
+                <div class="form-summary" aria-labelledby="guide-summary-title">
+                    <h2 id="guide-summary-title">Corrigez les 2 erreurs ci-dessous.</h2>
+                    <ul>
+                        <li><a href="#guide-name">Nom</a></li>
+                        <li><a href="#guide-year">Année de fabrication</a></li>
+                    </ul>
+                </div>
+                <section class="form-section" aria-labelledby="guide-essentials">
+                    <h2 id="guide-essentials">L’essentiel</h2>
+                    <div class="field field--invalid">
                         <label for="guide-name">Nom</label>
-                        <input id="guide-name" type="text" value="Gilets de sauvetage">
+                        <input id="guide-name" type="text" aria-invalid="true" aria-describedby="guide-name-error">
+                        <ul class="field__errors" id="guide-name-error"><li>Cette valeur ne doit pas être vide.</li></ul>
                     </div>
-                    <div>
-                        <label for="guide-siret">SIRET</label>
-                        <input id="guide-siret" type="text" value="123" aria-invalid="true" aria-describedby="guide-siret-error">
-                        <ul id="guide-siret-error"><li>Numéro SIRET invalide.</li></ul>
-                    </div>
-                    <div>
-                        <label>Mode de traitement des matériels</label>
-                        <div>
-                            <input type="radio" id="guide-mode-1" name="guide-mode" checked><label for="guide-mode-1">Quantité</label>
-                            <input type="radio" id="guide-mode-2" name="guide-mode"><label for="guide-mode-2">Unités identifiées</label>
-                            <input type="radio" id="guide-mode-3" name="guide-mode"><label for="guide-mode-3">Pièce unique</label>
+                    <fieldset class="field field--choices">
+                        <legend class="field__legend">Mode de traitement des matériels</legend>
+                        <div class="choices">
+                            <label class="choice" for="guide-mode-1"><input type="radio" id="guide-mode-1" name="guide-mode"><span class="choice__text"><span class="choice__label">Quantité</span><span class="choice__help">Un stock compté, sans identifier chaque pièce. Par exemple des plots ou des bouées.</span></span></label>
+                            <label class="choice" for="guide-mode-2"><input type="radio" id="guide-mode-2" name="guide-mode" checked><span class="choice__text"><span class="choice__label">Unités identifiées</span><span class="choice__help">Des pièces identifiées une à une, comme les gilets M1, M2 ou XL1.</span></span></label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="field field--choices">
+                        <legend class="field__legend">État constaté</legend>
+                        <div class="choices">
+                            <label class="choice" for="guide-state-1"><input type="radio" id="guide-state-1" name="guide-state" checked><span class="choice__text"><span class="state state--available">En service</span></span></label>
+                            <label class="choice" for="guide-state-2"><input type="radio" id="guide-state-2" name="guide-state"><span class="choice__text"><span class="state state--repair">Hors-service</span></span></label>
+                            <label class="choice" for="guide-state-3"><input type="radio" id="guide-state-3" name="guide-state"><span class="choice__text"><span class="state state--out">En maintenance</span></span></label>
+                        </div>
+                    </fieldset>
+                </section>
+                <section class="form-section" aria-labelledby="guide-details-form">
+                    <h2 id="guide-details-form">Détails</h2>
+                    <div class="field-group">
+                        <div class="field field--invalid">
+                            <label for="guide-year">Année de fabrication <span class="field__optional">(facultatif)</span></label>
+                            <input id="guide-year" type="text" inputmode="numeric" value="19" aria-invalid="true" aria-describedby="guide-year-error">
+                            <ul class="field__errors" id="guide-year-error"><li>Année de fabrication invalide.</li></ul>
+                        </div>
+                        <div class="field">
+                            <label for="guide-value">Valeur d’achat (€) <span class="field__optional">(facultatif)</span></label>
+                            <input id="guide-value" type="text" inputmode="decimal">
                         </div>
                     </div>
-                    <div>
-                        <label for="guide-description">Description</label>
-                        <textarea id="guide-description">Gilets numérotés, toutes tailles.</textarea>
+                    <div class="field">
+                        <label for="guide-photo">Photo <span class="field__optional">(facultatif)</span></label>
+                        <div class="help-text" id="guide-photo-help">JPEG, PNG, WebP ou HEIC, 10 Mo au plus.</div>
+                        <input id="guide-photo" type="file" aria-describedby="guide-photo-help">
                     </div>
+                </section>
+                <div class="form-actions">
+                    <button class="button" type="submit">Enregistrer</button>
+                    <a class="form-actions__cancel" href="#guide-form">Annuler</a>
                 </div>
-                <button class="button" type="submit">Enregistrer</button>
             </form>
         </section>
 

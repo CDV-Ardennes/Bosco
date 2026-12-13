@@ -1,0 +1,137 @@
+{#
+ # The Bosco form theme (DESIGN.md, "Inputs and forms").
+ #
+ # - A row is the label, the help, the widget, then the errors under the widget.
+ # - An optional field says so in its label: a required field is the default.
+ # - Expanded choices are a fieldset of choice plates. Give a field the block prefix "equipment_state" to show each
+ #   choice with its state band, or "processing_mode" to show the explanation of each mode.
+ # - A submitted form with errors starts with a summary when two fields or more are wrong, or when the form itself
+ #   has an error.
+ #}
+{% extends 'form_div_layout.html.twig' %}
+
+{%- block form_start -%}
+    {{- parent() -}}
+    {%- if form is rootform and submitted and not valid -%}
+        {{- block('form_summary') -}}
+    {%- endif -%}
+{%- endblock form_start -%}
+
+{%- block form_summary -%}
+    {%- set invalid_children = form.children|filter(child => not (child.vars.valid ?? true)) -%}
+    {%- if errors|length > 0 or invalid_children|length > 1 -%}
+        <div class="form-summary" id="{{ id }}_summary" tabindex="-1" aria-labelledby="{{ id }}_summary_title">
+            <h2 id="{{ id }}_summary_title">{{ 'form.summary.title'|trans({'%count%': errors|length + invalid_children|length}) }}</h2>
+            <ul>
+                {%- for error in errors -%}
+                    <li>{{ error.message }}</li>
+                {%- endfor -%}
+                {%- for child in invalid_children -%}
+                    <li><a href="#{{ child.vars.id }}">{{ _self.label_text(child) }}</a></li>
+                {%- endfor -%}
+            </ul>
+        </div>
+    {%- endif -%}
+{%- endblock form_summary -%}
+
+{# The root errors are in the summary. #}
+{%- block form_widget_compound -%}
+    <div {{ block('widget_container_attributes') }}>
+        {{- block('form_rows') -}}
+        {{- form_rest(form) -}}
+    </div>
+{%- endblock form_widget_compound -%}
+
+{%- block form_row_render -%}
+    {%- set row_class = ('field ' ~ (errors|length > 0 ? 'field--invalid ' : '') ~ row_attr.class|default(''))|trim -%}
+    <div{% with {attr: row_attr|merge({class: row_class})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_help(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row_render -%}
+
+{%- block form_label_content -%}
+    {{- parent() -}}
+    {%- if not (required ?? true) and not (form.parent.vars.expanded|default(false)) -%}
+        {{ ' ' }}<span class="field__optional">{{ 'form.optional'|trans }}</span>
+    {%- endif -%}
+{%- endblock form_label_content -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="field__errors">
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{# Expanded choices: a fieldset, with the label as its legend. #}
+{%- block choice_row -%}
+    {%- if expanded -%}
+        {%- set aria_describedby = (help ? [id ~ '_help'] : [])|merge(errors|map((_, index) => id ~ '_error' ~ (index + 1))) -%}
+        <fieldset class="field field--choices{{ errors|length > 0 ? ' field--invalid' }}"{% if aria_describedby is not empty %} aria-describedby="{{ aria_describedby|join(' ') }}"{% endif %}{% if disabled %} disabled{% endif %}>
+            <legend class="field__legend">{{ _self.label_text(form) }}
+                {%- if not required %} <span class="field__optional">{{ 'form.optional'|trans }}</span>{% endif -%}
+            </legend>
+            {{- form_help(form) -}}
+            {{- form_widget(form) -}}
+            {{- form_errors(form) -}}
+        </fieldset>
+    {%- else -%}
+        {{- block('form_row') -}}
+    {%- endif -%}
+{%- endblock choice_row -%}
+
+{%- block choice_widget_expanded -%}
+    {%- set state_tones = state_tones|default(false) -%}
+    {%- set help_prefix = choice_help_prefix|default(null) -%}
+    {%- set attr = attr|merge({class: ('choices ' ~ attr.class|default(''))|trim}) -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form -%}
+            {%- set choice_help = help_prefix ? (help_prefix ~ child.vars.value)|trans : null -%}
+            {%- set child_attr = choice_help ? child.vars.attr|merge({'aria-describedby': child.vars.id ~ '_help'}) : child.vars.attr -%}
+            <label class="choice" for="{{ child.vars.id }}">
+                {{- form_widget(child, {attr: child_attr}) -}}
+                <span class="choice__text">
+                    {%- set text = _self.label_text(child, choice_translation_domain) -%}
+                    {%- if state_tones -%}
+                        {%- set tones = {in_service: 'available', present: 'available', out_of_service: 'repair', in_maintenance: 'out', missing: 'missing', decommissioned: 'retired'} -%}
+                        <span class="state{{ tones[child.vars.value] is defined ? ' state--' ~ tones[child.vars.value] }}">{{ text }}</span>
+                    {%- else -%}
+                        <span class="choice__label">{{ text }}</span>
+                    {%- endif -%}
+                    {%- if choice_help -%}
+                        <span class="choice__help" id="{{ child.vars.id }}_help">{{ choice_help }}</span>
+                    {%- endif -%}
+                </span>
+            </label>
+        {%- endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{# The state of a piece of equipment: each choice shows its state band, as the state tag does (equipment/_state.html.twig). #}
+{%- block equipment_state_widget -%}
+    {%- set state_tones = true -%}
+    {{- block('choice_widget') -}}
+{%- endblock equipment_state_widget -%}
+
+{%- block processing_mode_widget -%}
+    {%- set choice_help_prefix = 'processing_mode_help.' -%}
+    {{- block('choice_widget') -}}
+{%- endblock processing_mode_widget -%}
+
+{%- macro label_text(field, domain = null) -%}
+    {%- set vars = field.vars -%}
+    {%- set domain = domain ?? vars.translation_domain -%}
+    {%- if vars.label is same as(false) or vars.label is null -%}
+        {{- vars.name|humanize -}}
+    {%- elseif domain is same as(false) -%}
+        {{- vars.label -}}
+    {%- else -%}
+        {{- vars.label|trans(vars.label_translation_parameters, domain) -}}
+    {%- endif -%}
+{%- endmacro -%}

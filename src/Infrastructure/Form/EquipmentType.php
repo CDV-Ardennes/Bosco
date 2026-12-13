@@ -59,6 +59,7 @@ final class EquipmentType extends AbstractType
                 'label' => 'equipment.field.initial_state',
                 'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
                 'expanded' => true,
+                'block_prefix' => 'equipment_state',
             ]);
         }
 

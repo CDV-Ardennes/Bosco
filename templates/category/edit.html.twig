@@ -3,9 +3,9 @@
 {% block title %}{{ 'category.edit.title'|trans({'%name%': category.name}) }} | {{ association.name }}{% endblock %}
 
 {% block content %}
-    <a class="back-link" href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.cancel'|trans }}</a>
+    <a class="back-link" href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ 'form.back_to'|trans({'%name%': category.name}) }}</a>
 
     <h1>{{ 'category.edit.title'|trans({'%name%': category.name}) }}</h1>
 
-    {{ include('category/_form.html.twig') }}
+    {{ include('category/_form.html.twig', {cancel_path: path('category_show', {slug: association.slug.value, id: category.id})}) }}
 {% endblock %}

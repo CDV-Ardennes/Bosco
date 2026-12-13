@@ -19,3 +19,6 @@ if (sidebar && toggle) {
         toggle.setAttribute('aria-expanded', String(sidebar.classList.toggle('is-open')));
     });
 }
+
+// After a submission with errors, move the focus to the summary of the errors, or to the field when only one is wrong.
+document.querySelector('.form-summary, form [aria-invalid="true"]')?.focus();

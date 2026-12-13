@@ -133,18 +133,39 @@ dd {
 }
 
 /*
- * Forms. Symfony renders a div per field, with the label, the widget and the errors.
+ * Forms. templates/form/theme.html.twig renders each field as a .field: the label, the help, the widget, then the
+ * errors under the widget. components.css styles the choice plates, the sections and the actions.
  */
 
-form > div > div,
 .field {
     display: grid;
+    align-content: start;
     gap: var(--space-2);
-    margin-bottom: var(--space-5);
+    min-width: 0;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    border: 0;
 }
 
-label {
+label,
+.field__legend {
     font-weight: 600;
+    font-size: var(--text-sm);
+}
+
+.field__legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+}
+
+.field__optional {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+.help-text {
+    margin-top: calc(-1 * var(--space-1));
+    color: var(--color-muted);
     font-size: var(--text-sm);
 }
 
@@ -153,13 +174,20 @@ select,
 textarea {
     width: 100%;
     max-width: 32rem;
-    padding: var(--space-3);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-ink-soft);
     border-radius: var(--radius-control);
     background-color: var(--color-plate);
     color: var(--color-ink);
     font: inherit;
-    transition: box-shadow var(--duration) var(--ease);
+    transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
+}
+
+.field input:not([type="radio"], [type="checkbox"]),
+.field select,
+.field textarea {
+    max-width: none;
 }
 
 textarea {
@@ -174,39 +202,43 @@ textarea:focus-visible {
     box-shadow: 0 0 0 2px var(--color-plate), 0 0 0 4px var(--color-ink);
 }
 
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+    border-color: var(--color-red);
+}
+
+input[type="file"] {
+    padding: var(--space-1);
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+    margin-right: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+input[type="file"]:hover::file-selector-button {
+    background-color: var(--color-sunk);
+}
+
 input[type="radio"],
 input[type="checkbox"] {
+    flex: none;
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
     accent-color: var(--color-ink);
 }
 
-/* Expanded choices (radio buttons): one bordered row per choice. */
-
-form div > input[type="radio"] + label,
-form div > input[type="checkbox"] + label {
-    font-weight: 400;
-    font-size: var(--text-md);
-}
-
-form div:has(> input[type="radio"]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    max-width: 32rem;
-}
-
-form div:has(> input[type="radio"]) > input[type="radio"] {
-    margin-left: var(--space-3);
-}
-
-form div:has(> input[type="radio"]) > input[type="radio"]:first-child {
-    margin-left: 0;
-}
-
-form ul {
+.field__errors {
     margin: 0;
     padding: 0;
     list-style: none;

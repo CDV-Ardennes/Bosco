@@ -12,5 +12,5 @@
         </div>
     </header>
 
-    {{ include('equipment/_form.html.twig') }}
+    {{ include('equipment/_form.html.twig', {cancel_path: path('equipment_index', {slug: association.slug.value})}) }}
 {% endblock %}
