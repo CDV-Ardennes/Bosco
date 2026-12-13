@@ -33,7 +33,7 @@ use Twig\Environment;
 final readonly class EditEquipment
 {
     public function __construct(
-        private EquipmentRepository $equipment,
+        private EquipmentRepository $equipmentRepository,
         private UpdateEquipment $updateEquipment,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
@@ -44,7 +44,7 @@ final readonly class EditEquipment
     public function __invoke(Association $association, string $id, Request $request): Response
     {
         try {
-            $equipment = $this->equipment->get($association->id, new EquipmentId($id));
+            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }

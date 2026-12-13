@@ -34,7 +34,7 @@ use Twig\Environment;
 final readonly class CreateEquipment
 {
     public function __construct(
-        private CategoryRepository $categories,
+        private CategoryRepository $categoryRepository,
         private CreateEquipmentUseCase $createEquipment,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
@@ -46,7 +46,7 @@ final readonly class CreateEquipment
     public function __invoke(Association $association, string $categoryId, Request $request): Response
     {
         try {
-            $category = $this->categories->get($association->id, new CategoryId($categoryId));
+            $category = $this->categoryRepository->get($association->id, new CategoryId($categoryId));
         } catch (CategoryException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }

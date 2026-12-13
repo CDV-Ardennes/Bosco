@@ -34,8 +34,8 @@ use Twig\Environment;
 final readonly class EditCategory
 {
     public function __construct(
-        private CategoryRepository $categories,
-        private EquipmentRepository $equipment,
+        private CategoryRepository $categoryRepository,
+        private EquipmentRepository $equipmentRepository,
         private UpdateCategory $updateCategory,
         private FormFactoryInterface $forms,
         private UrlGeneratorInterface $urls,
@@ -46,14 +46,14 @@ final readonly class EditCategory
     public function __invoke(Association $association, string $id, Request $request): Response
     {
         try {
-            $category = $this->categories->get($association->id, new CategoryId($id));
+            $category = $this->categoryRepository->get($association->id, new CategoryId($id));
         } catch (CategoryException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
         $data = CategoryData::fromCategory($category);
         $form = $this->forms->create(CategoryType::class, $data, [
-            'processing_mode_locked' => $this->equipment->existsInCategory($association->id, $category->id),
+            'processing_mode_locked' => $this->equipmentRepository->existsInCategory($association->id, $category->id),
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

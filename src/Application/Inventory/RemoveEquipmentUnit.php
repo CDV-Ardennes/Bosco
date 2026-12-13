@@ -10,14 +10,14 @@ use App\Domain\ValueObject\Id\EquipmentUnitId;
 
 final readonly class RemoveEquipmentUnit
 {
-    public function __construct(private EquipmentRepository $equipment)
+    public function __construct(private EquipmentRepository $equipmentRepository)
     {
     }
 
     public function __invoke(AssociationId $associationId, EquipmentId $id, EquipmentUnitId $unitId): void
     {
-        $equipment = $this->equipment->get($associationId, $id);
+        $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->removeUnit($unitId);
-        $this->equipment->save($equipment);
+        $this->equipmentRepository->save($equipment);
     }
 }

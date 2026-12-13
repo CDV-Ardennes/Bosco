@@ -27,8 +27,8 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     use ClockSensitiveTrait;
 
     private EquipmentRepository $repository;
-    private CategoryRepository $categories;
-    private AssociationRepository $associations;
+    private CategoryRepository $categoryRepository;
+    private AssociationRepository $associationRepository;
     private SlugGenerator $slugGenerator;
     private EntityManagerInterface $em;
 
@@ -36,8 +36,8 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     {
         self::bootKernel();
         $this->repository = self::getContainer()->get(EquipmentRepository::class);
-        $this->categories = self::getContainer()->get(CategoryRepository::class);
-        $this->associations = self::getContainer()->get(AssociationRepository::class);
+        $this->categoryRepository = self::getContainer()->get(CategoryRepository::class);
+        $this->associationRepository = self::getContainer()->get(AssociationRepository::class);
         $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
@@ -188,7 +188,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->equipment($this->category($association, ProcessingMode::Quantity, 'Plots'), 'Plots');
         $this->em->clear();
 
-        $this->categories->remove($this->categories->get($association->id, $category->id));
+        $this->categoryRepository->remove($this->categoryRepository->get($association->id, $category->id));
 
         $connection = $this->em->getConnection();
         self::assertSame(['Plots'], $connection->fetchFirstColumn('SELECT name FROM equipment'));
@@ -198,7 +198,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     private function association(string $name): Association
     {
         $association = Association::register($name, $this->slugGenerator);
-        $this->associations->save($association);
+        $this->associationRepository->save($association);
 
         return $association;
     }
@@ -206,7 +206,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     private function category(Association $association, ProcessingMode $processingMode = ProcessingMode::Quantity, string $name = 'Catégorie'): Category
     {
         $category = new Category($association, $name, $processingMode);
-        $this->categories->save($category);
+        $this->categoryRepository->save($category);
 
         return $category;
     }

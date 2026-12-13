@@ -22,14 +22,14 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  */
 final readonly class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
 {
-    public function __construct(private UserRepository $users)
+    public function __construct(private UserRepository $userRepository)
     {
     }
 
     public function loadUserByIdentifier(string $identifier): User
     {
         try {
-            $user = $this->users->findByEmail(new Email($identifier));
+            $user = $this->userRepository->findByEmail(new Email($identifier));
         } catch (ValueObjectException) {
             $user = null;
         }
@@ -65,6 +65,6 @@ final readonly class UserProvider implements UserProviderInterface, PasswordUpgr
         }
 
         $user->changePassword($newHashedPassword);
-        $this->users->save($user);
+        $this->userRepository->save($user);
     }
 }

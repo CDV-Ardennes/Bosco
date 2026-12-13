@@ -27,8 +27,8 @@ use Twig\Environment;
 final readonly class ListEquipment
 {
     public function __construct(
-        private EquipmentRepository $equipment,
-        private CategoryRepository $categories,
+        private EquipmentRepository $equipmentRepository,
+        private CategoryRepository $categoryRepository,
         private Environment $twig,
     ) {
     }
@@ -38,7 +38,7 @@ final readonly class ListEquipment
         $category = null;
         if (null !== $categoryId) {
             try {
-                $category = $this->categories->get($association->id, new CategoryId($categoryId));
+                $category = $this->categoryRepository->get($association->id, new CategoryId($categoryId));
             } catch (CategoryException $e) {
                 throw new NotFoundHttpException($e->getMessage(), $e);
             }
@@ -47,7 +47,7 @@ final readonly class ListEquipment
         return new Response($this->twig->render('equipment/index.html.twig', [
             'association' => $association,
             'category' => $category,
-            'equipment_list' => $this->equipment->listByAssociation($association->id, $category?->id),
+            'equipment_list' => $this->equipmentRepository->listByAssociation($association->id, $category?->id),
         ]));
     }
 }

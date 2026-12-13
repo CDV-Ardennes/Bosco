@@ -23,7 +23,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     use ClockSensitiveTrait;
 
     private UserRepository $repository;
-    private AssociationRepository $associations;
+    private AssociationRepository $associationRepository;
     private SlugGenerator $slugGenerator;
     private EntityManagerInterface $em;
 
@@ -31,7 +31,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     {
         self::bootKernel();
         $this->repository = self::getContainer()->get(UserRepository::class);
-        $this->associations = self::getContainer()->get(AssociationRepository::class);
+        $this->associationRepository = self::getContainer()->get(AssociationRepository::class);
         $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
@@ -140,7 +140,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     private function association(string $name): Association
     {
         $association = Association::register($name, $this->slugGenerator);
-        $this->associations->save($association);
+        $this->associationRepository->save($association);
 
         return $association;
     }

@@ -32,7 +32,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class ApplyEquipmentUnitTransition
 {
     public function __construct(
-        private EquipmentRepository $equipment,
+        private EquipmentRepository $equipmentRepository,
         private ApplyEquipmentUnitTransitionUseCase $applyTransition,
         private UrlGeneratorInterface $urls,
     ) {
@@ -41,7 +41,7 @@ final readonly class ApplyEquipmentUnitTransition
     public function __invoke(Association $association, string $id, string $unitId, string $transition, Request $request): Response
     {
         try {
-            $equipment = $this->equipment->get($association->id, new EquipmentId($id));
+            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
             $unit = $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);

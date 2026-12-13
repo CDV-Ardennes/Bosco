@@ -21,12 +21,12 @@ final class CreateEquipmentTest extends EquipmentUseCaseTestCase
     public function testItCreatesAQuantityEquipmentInTheCategoryOfTheAssociation(): void
     {
         $category = self::category(ProcessingMode::Quantity);
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->once())->method('get')->with($category->associationId, $category->id)->willReturn($category);
-        $equipment = $this->createMock(EquipmentRepository::class);
-        $equipment->expects($this->once())->method('save')->with(self::isInstanceOf(Equipment::class));
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->once())->method('get')->with($category->associationId, $category->id)->willReturn($category);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->once())->method('save')->with(self::isInstanceOf(Equipment::class));
 
-        $created = new CreateEquipment($categories, $equipment)($category->associationId, $category->id, self::details(), EquipmentState::Planned, 24, 'ignored');
+        $created = new CreateEquipment($categoryRepository, $equipmentRepository)($category->associationId, $category->id, self::details(), EquipmentState::Planned, 24, 'ignored');
 
         self::assertSame($category, $created->category);
         self::assertSame(24, $created->quantity);
@@ -37,10 +37,10 @@ final class CreateEquipmentTest extends EquipmentUseCaseTestCase
     public function testItCreatesAPooledEquipmentWithoutState(): void
     {
         $category = self::category(ProcessingMode::Pooled);
-        $categories = self::createStub(CategoryRepository::class);
-        $categories->method('get')->willReturn($category);
+        $categoryRepository = self::createStub(CategoryRepository::class);
+        $categoryRepository->method('get')->willReturn($category);
 
-        $created = new CreateEquipment($categories, self::createStub(EquipmentRepository::class))($category->associationId, $category->id, self::details(), EquipmentState::InService, 24);
+        $created = new CreateEquipment($categoryRepository, self::createStub(EquipmentRepository::class))($category->associationId, $category->id, self::details(), EquipmentState::InService, 24);
 
         self::assertNull($created->state);
         self::assertNull($created->quantity);
@@ -49,10 +49,10 @@ final class CreateEquipmentTest extends EquipmentUseCaseTestCase
     public function testItCreatesAnIndividualEquipmentWithItsSerialNumber(): void
     {
         $category = self::category(ProcessingMode::Individual);
-        $categories = self::createStub(CategoryRepository::class);
-        $categories->method('get')->willReturn($category);
+        $categoryRepository = self::createStub(CategoryRepository::class);
+        $categoryRepository->method('get')->willReturn($category);
 
-        $created = new CreateEquipment($categories, self::createStub(EquipmentRepository::class))($category->associationId, $category->id, self::details(), EquipmentState::InService, null, 'AB-123-CD');
+        $created = new CreateEquipment($categoryRepository, self::createStub(EquipmentRepository::class))($category->associationId, $category->id, self::details(), EquipmentState::InService, null, 'AB-123-CD');
 
         self::assertSame('AB-123-CD', $created->serialNumber);
         self::assertSame(EquipmentState::InService, $created->state);
@@ -61,27 +61,27 @@ final class CreateEquipmentTest extends EquipmentUseCaseTestCase
     public function testAQuantityEquipmentNeedsAQuantity(): void
     {
         $category = self::category(ProcessingMode::Quantity);
-        $categories = self::createStub(CategoryRepository::class);
-        $categories->method('get')->willReturn($category);
-        $equipment = $this->createMock(EquipmentRepository::class);
-        $equipment->expects($this->never())->method('save');
+        $categoryRepository = self::createStub(CategoryRepository::class);
+        $categoryRepository->method('get')->willReturn($category);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectExceptionObject(EquipmentException::invalidQuantity());
 
-        new CreateEquipment($categories, $equipment)($category->associationId, $category->id, self::details(), EquipmentState::InService);
+        new CreateEquipment($categoryRepository, $equipmentRepository)($category->associationId, $category->id, self::details(), EquipmentState::InService);
     }
 
     public function testItDoesNotCreateAnEquipmentInACategoryOfAnotherAssociation(): void
     {
         $associationId = AssociationId::create();
         $categoryId = CategoryId::create();
-        $categories = self::createStub(CategoryRepository::class);
-        $categories->method('get')->willThrowException(CategoryException::notFound($associationId, $categoryId));
-        $equipment = $this->createMock(EquipmentRepository::class);
-        $equipment->expects($this->never())->method('save');
+        $categoryRepository = self::createStub(CategoryRepository::class);
+        $categoryRepository->method('get')->willThrowException(CategoryException::notFound($associationId, $categoryId));
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectException(CategoryException::class);
 
-        new CreateEquipment($categories, $equipment)($associationId, $categoryId, self::details(), EquipmentState::InService, 1);
+        new CreateEquipment($categoryRepository, $equipmentRepository)($associationId, $categoryId, self::details(), EquipmentState::InService, 1);
     }
 }

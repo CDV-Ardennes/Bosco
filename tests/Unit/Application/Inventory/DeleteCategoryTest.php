@@ -29,22 +29,22 @@ final class DeleteCategoryTest extends TestCase
 
     public function testItDeletesTheCategory(): void
     {
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->once())->method('get')->with($this->category->associationId, $this->category->id)->willReturn($this->category);
-        $categories->expects($this->once())->method('remove')->with($this->category);
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->once())->method('get')->with($this->category->associationId, $this->category->id)->willReturn($this->category);
+        $categoryRepository->expects($this->once())->method('remove')->with($this->category);
 
-        new DeleteCategory($categories)($this->category->associationId, $this->category->id);
+        new DeleteCategory($categoryRepository)($this->category->associationId, $this->category->id);
     }
 
     public function testItDoesNotRemoveACategoryThatIsNotFound(): void
     {
         $otherAssociationId = AssociationId::create();
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->method('get')->willThrowException(CategoryException::notFound($otherAssociationId, $this->category->id));
-        $categories->expects($this->never())->method('remove');
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->method('get')->willThrowException(CategoryException::notFound($otherAssociationId, $this->category->id));
+        $categoryRepository->expects($this->never())->method('remove');
 
         $this->expectException(CategoryException::class);
 
-        new DeleteCategory($categories)($otherAssociationId, $this->category->id);
+        new DeleteCategory($categoryRepository)($otherAssociationId, $this->category->id);
     }
 }

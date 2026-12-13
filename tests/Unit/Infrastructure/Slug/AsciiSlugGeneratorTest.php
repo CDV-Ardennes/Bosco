@@ -21,9 +21,9 @@ final class AsciiSlugGeneratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $associations = self::createStub(AssociationRepository::class);
-        $associations->method('slugExists')->willReturnCallback(fn (Slug $slug): bool => \in_array($slug->value, $this->usedSlugs, true));
-        $this->generator = new AsciiSlugGenerator($associations, new AsciiSlugger());
+        $associationRepository = self::createStub(AssociationRepository::class);
+        $associationRepository->method('slugExists')->willReturnCallback(fn (Slug $slug): bool => \in_array($slug->value, $this->usedSlugs, true));
+        $this->generator = new AsciiSlugGenerator($associationRepository, new AsciiSlugger());
     }
 
     #[TestWith(['Club de voile', 'club-de-voile'])]

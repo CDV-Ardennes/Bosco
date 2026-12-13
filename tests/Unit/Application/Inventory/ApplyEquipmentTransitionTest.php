@@ -18,11 +18,11 @@ final class ApplyEquipmentTransitionTest extends EquipmentUseCaseTestCase
     public function testItAppliesTheTransitionAndSaves(): void
     {
         $item = Equipment::quantity(self::category(ProcessingMode::Quantity), self::details(), 1, EquipmentState::Planned);
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
-        $repository->expects($this->once())->method('save')->with($item);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new ApplyEquipmentTransition($repository, new StateMachine())($item->associationId, $item->id, EquipmentState::COMMISSION);
+        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, EquipmentState::COMMISSION);
 
         self::assertSame(EquipmentState::InService, $item->state);
     }
@@ -30,12 +30,12 @@ final class ApplyEquipmentTransitionTest extends EquipmentUseCaseTestCase
     public function testItDoesNotSaveARefusedTransition(): void
     {
         $item = Equipment::quantity(self::category(ProcessingMode::Quantity), self::details(), 1, EquipmentState::Planned);
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->method('get')->willReturn($item);
-        $repository->expects($this->never())->method('save');
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->method('get')->willReturn($item);
+        $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectException(EquipmentException::class);
 
-        new ApplyEquipmentTransition($repository, new StateMachine())($item->associationId, $item->id, EquipmentState::RETURN_TO_SERVICE);
+        new ApplyEquipmentTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, EquipmentState::RETURN_TO_SERVICE);
     }
 }

@@ -19,11 +19,11 @@ final class ApplyEquipmentUnitTransitionTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $unit = $item->addUnit('M1', EquipmentState::InService);
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
-        $repository->expects($this->once())->method('save')->with($item);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new ApplyEquipmentUnitTransition($repository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
+        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
 
         self::assertSame(EquipmentState::InMaintenance, $unit->state);
     }
@@ -32,12 +32,12 @@ final class ApplyEquipmentUnitTransitionTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $unit = $item->addUnit('M1', EquipmentState::InService);
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->method('get')->willReturn($item);
-        $repository->expects($this->never())->method('save');
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->method('get')->willReturn($item);
+        $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectException(EquipmentException::class);
 
-        new ApplyEquipmentUnitTransition($repository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::COMMISSION);
+        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->associationId, $item->id, $unit->id, EquipmentState::COMMISSION);
     }
 }

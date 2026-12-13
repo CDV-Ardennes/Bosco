@@ -17,11 +17,11 @@ final class AddEquipmentUnitTest extends EquipmentUseCaseTestCase
     public function testItAddsAUnitAndSaves(): void
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
-        $repository->expects($this->once())->method('save')->with($item);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        $unit = new AddEquipmentUnit($repository)($item->associationId, $item->id, 'M1', EquipmentState::Planned);
+        $unit = new AddEquipmentUnit($equipmentRepository)($item->associationId, $item->id, 'M1', EquipmentState::Planned);
 
         self::assertSame([$unit], $item->units());
         self::assertSame(EquipmentState::Planned, $unit->state);
@@ -31,12 +31,12 @@ final class AddEquipmentUnitTest extends EquipmentUseCaseTestCase
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
         $item->addUnit('M1', EquipmentState::InService);
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->method('get')->willReturn($item);
-        $repository->expects($this->never())->method('save');
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->method('get')->willReturn($item);
+        $equipmentRepository->expects($this->never())->method('save');
 
         $this->expectExceptionObject(EquipmentException::duplicateUnitLabel());
 
-        new AddEquipmentUnit($repository)($item->associationId, $item->id, 'm1', EquipmentState::InService);
+        new AddEquipmentUnit($equipmentRepository)($item->associationId, $item->id, 'm1', EquipmentState::InService);
     }
 }

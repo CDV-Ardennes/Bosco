@@ -11,15 +11,15 @@ use App\Domain\ValueObject\Id\EquipmentId;
 
 final readonly class AddEquipmentUnit
 {
-    public function __construct(private EquipmentRepository $equipment)
+    public function __construct(private EquipmentRepository $equipmentRepository)
     {
     }
 
     public function __invoke(AssociationId $associationId, EquipmentId $id, string $label, EquipmentState $state): EquipmentUnit
     {
-        $equipment = $this->equipment->get($associationId, $id);
+        $equipment = $this->equipmentRepository->get($associationId, $id);
         $unit = $equipment->addUnit($label, $state);
-        $this->equipment->save($equipment);
+        $this->equipmentRepository->save($equipment);
 
         return $unit;
     }

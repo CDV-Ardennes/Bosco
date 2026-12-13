@@ -19,8 +19,8 @@ use Twig\Environment;
 final readonly class ShowDashboard
 {
     public function __construct(
-        private CategoryRepository $categories,
-        private UserRepository $users,
+        private CategoryRepository $categoryRepository,
+        private UserRepository $userRepository,
         private ClockInterface $clock,
         private Environment $twig,
     ) {
@@ -30,8 +30,8 @@ final readonly class ShowDashboard
     {
         return new Response($this->twig->render('dashboard/show.html.twig', [
             'association' => $association,
-            'categories' => $this->categories->listByAssociation($association->id),
-            'member_count' => \count($this->users->listByAssociation($association->id)),
+            'categories' => $this->categoryRepository->listByAssociation($association->id),
+            'member_count' => \count($this->userRepository->listByAssociation($association->id)),
             'today' => $this->clock->now(),
         ]));
     }

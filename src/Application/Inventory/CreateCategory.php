@@ -12,8 +12,8 @@ use App\Domain\ValueObject\Id\AssociationId;
 final readonly class CreateCategory
 {
     public function __construct(
-        private AssociationRepository $associations,
-        private CategoryRepository $categories,
+        private AssociationRepository $associationRepository,
+        private CategoryRepository $categoryRepository,
     ) {
     }
 
@@ -23,8 +23,8 @@ final readonly class CreateCategory
         ProcessingMode $processingMode,
         ?string $description = null,
     ): Category {
-        $category = new Category($this->associations->get($associationId), $name, $processingMode, $description);
-        $this->categories->save($category);
+        $category = new Category($this->associationRepository->get($associationId), $name, $processingMode, $description);
+        $this->categoryRepository->save($category);
 
         return $category;
     }

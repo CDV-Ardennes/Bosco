@@ -16,8 +16,8 @@ use App\Domain\ValueObject\Id\CategoryId;
 final readonly class CreateEquipment
 {
     public function __construct(
-        private CategoryRepository $categories,
-        private EquipmentRepository $equipment,
+        private CategoryRepository $categoryRepository,
+        private EquipmentRepository $equipmentRepository,
     ) {
     }
 
@@ -34,14 +34,14 @@ final readonly class CreateEquipment
         ?int $quantity = null,
         ?string $serialNumber = null,
     ): Equipment {
-        $category = $this->categories->get($associationId, $categoryId);
+        $category = $this->categoryRepository->get($associationId, $categoryId);
 
         $equipment = match ($category->processingMode) {
             ProcessingMode::Quantity => Equipment::quantity($category, $details, $quantity ?? throw EquipmentException::invalidQuantity(), $state),
             ProcessingMode::Pooled => Equipment::pooled($category, $details),
             ProcessingMode::Individual => Equipment::individual($category, $details, $serialNumber, $state),
         };
-        $this->equipment->save($equipment);
+        $this->equipmentRepository->save($equipment);
 
         return $equipment;
     }

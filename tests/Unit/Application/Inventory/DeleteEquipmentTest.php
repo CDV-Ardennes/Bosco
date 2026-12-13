@@ -16,22 +16,22 @@ final class DeleteEquipmentTest extends EquipmentUseCaseTestCase
     public function testItRemovesTheEquipment(): void
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
-        $repository->expects($this->once())->method('remove')->with($item);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->once())->method('get')->with($item->associationId, $item->id)->willReturn($item);
+        $equipmentRepository->expects($this->once())->method('remove')->with($item);
 
-        new DeleteEquipment($repository)($item->associationId, $item->id);
+        new DeleteEquipment($equipmentRepository)($item->associationId, $item->id);
     }
 
     public function testItRemovesNothingWhenTheEquipmentIsNotFound(): void
     {
         $item = Equipment::pooled(self::category(ProcessingMode::Pooled), self::details());
-        $repository = $this->createMock(EquipmentRepository::class);
-        $repository->method('get')->willThrowException(EquipmentException::notFound($item->associationId, $item->id));
-        $repository->expects($this->never())->method('remove');
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->method('get')->willThrowException(EquipmentException::notFound($item->associationId, $item->id));
+        $equipmentRepository->expects($this->never())->method('remove');
 
         $this->expectException(EquipmentException::class);
 
-        new DeleteEquipment($repository)($item->associationId, $item->id);
+        new DeleteEquipment($equipmentRepository)($item->associationId, $item->id);
     }
 }

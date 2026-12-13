@@ -9,12 +9,12 @@ use App\Domain\ValueObject\Id\EquipmentId;
 
 final readonly class DeleteEquipment
 {
-    public function __construct(private EquipmentRepository $equipment)
+    public function __construct(private EquipmentRepository $equipmentRepository)
     {
     }
 
     public function __invoke(AssociationId $associationId, EquipmentId $id): void
     {
-        $this->equipment->remove($this->equipment->get($associationId, $id));
+        $this->equipmentRepository->remove($this->equipmentRepository->get($associationId, $id));
     }
 }

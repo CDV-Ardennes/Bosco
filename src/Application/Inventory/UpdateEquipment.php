@@ -13,7 +13,7 @@ use App\Domain\ValueObject\Id\EquipmentId;
 
 final readonly class UpdateEquipment
 {
-    public function __construct(private EquipmentRepository $equipment)
+    public function __construct(private EquipmentRepository $equipmentRepository)
     {
     }
 
@@ -28,7 +28,7 @@ final readonly class UpdateEquipment
         ?int $quantity = null,
         ?string $serialNumber = null,
     ): Equipment {
-        $equipment = $this->equipment->get($associationId, $id);
+        $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->describe($details);
 
         match ($equipment->processingMode) {
@@ -36,7 +36,7 @@ final readonly class UpdateEquipment
             ProcessingMode::Individual => $equipment->changeSerialNumber($serialNumber),
             ProcessingMode::Pooled => null,
         };
-        $this->equipment->save($equipment);
+        $this->equipmentRepository->save($equipment);
 
         return $equipment;
     }

@@ -17,7 +17,7 @@ use Twig\Environment;
 final readonly class ListCategories
 {
     public function __construct(
-        private CategoryRepository $categories,
+        private CategoryRepository $categoryRepository,
         private Environment $twig,
     ) {
     }
@@ -26,7 +26,7 @@ final readonly class ListCategories
     {
         return new Response($this->twig->render('category/index.html.twig', [
             'association' => $association,
-            'categories' => $this->categories->listByAssociation($association->id),
+            'categories' => $this->categoryRepository->listByAssociation($association->id),
         ]));
     }
 }

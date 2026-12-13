@@ -22,12 +22,12 @@ final class CreateCategoryTest extends TestCase
     public function testItCreatesACategoryInTheAssociation(): void
     {
         $association = self::association();
-        $associations = $this->createMock(AssociationRepository::class);
-        $associations->expects($this->once())->method('get')->with($association->id)->willReturn($association);
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->once())->method('save')->with(self::isInstanceOf(Category::class));
+        $associationRepository = $this->createMock(AssociationRepository::class);
+        $associationRepository->expects($this->once())->method('get')->with($association->id)->willReturn($association);
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->once())->method('save')->with(self::isInstanceOf(Category::class));
 
-        $category = new CreateCategory($associations, $categories)($association->id, 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
+        $category = new CreateCategory($associationRepository, $categoryRepository)($association->id, 'Bateaux', ProcessingMode::Individual, 'Dériveurs');
 
         self::assertSame($association, $category->association);
         self::assertSame('Bateaux', $category->name);
@@ -38,14 +38,14 @@ final class CreateCategoryTest extends TestCase
     public function testItRejectsAnUnknownAssociation(): void
     {
         $id = AssociationId::create();
-        $associations = self::createStub(AssociationRepository::class);
-        $associations->method('get')->willThrowException(AssociationException::notFound($id));
-        $categories = $this->createMock(CategoryRepository::class);
-        $categories->expects($this->never())->method('save');
+        $associationRepository = self::createStub(AssociationRepository::class);
+        $associationRepository->method('get')->willThrowException(AssociationException::notFound($id));
+        $categoryRepository = $this->createMock(CategoryRepository::class);
+        $categoryRepository->expects($this->never())->method('save');
 
         $this->expectException(AssociationException::class);
 
-        new CreateCategory($associations, $categories)($id, 'Bateaux', ProcessingMode::Individual);
+        new CreateCategory($associationRepository, $categoryRepository)($id, 'Bateaux', ProcessingMode::Individual);
     }
 
     private static function association(): Association

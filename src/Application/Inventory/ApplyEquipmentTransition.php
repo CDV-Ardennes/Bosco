@@ -12,16 +12,16 @@ use Finite\StateMachine;
 final readonly class ApplyEquipmentTransition
 {
     public function __construct(
-        private EquipmentRepository $equipment,
+        private EquipmentRepository $equipmentRepository,
         private StateMachine $stateMachine,
     ) {
     }
 
     public function __invoke(AssociationId $associationId, EquipmentId $id, string $transition): Equipment
     {
-        $equipment = $this->equipment->get($associationId, $id);
+        $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->applyTransition($this->stateMachine, $transition);
-        $this->equipment->save($equipment);
+        $this->equipmentRepository->save($equipment);
 
         return $equipment;
     }

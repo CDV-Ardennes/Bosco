@@ -14,8 +14,8 @@ use App\Domain\ValueObject\Id\CategoryId;
 final readonly class UpdateCategory
 {
     public function __construct(
-        private CategoryRepository $categories,
-        private EquipmentRepository $equipment,
+        private CategoryRepository $categoryRepository,
+        private EquipmentRepository $equipmentRepository,
     ) {
     }
 
@@ -29,16 +29,16 @@ final readonly class UpdateCategory
         ProcessingMode $processingMode,
         ?string $description,
     ): Category {
-        $category = $this->categories->get($associationId, $id);
+        $category = $this->categoryRepository->get($associationId, $id);
         $category->rename($name);
         if ($processingMode !== $category->processingMode) {
-            if ($this->equipment->existsInCategory($associationId, $id)) {
+            if ($this->equipmentRepository->existsInCategory($associationId, $id)) {
                 throw CategoryException::processingModeLocked();
             }
             $category->changeProcessingMode($processingMode);
         }
         $category->describe($description);
-        $this->categories->save($category);
+        $this->categoryRepository->save($category);
 
         return $category;
     }

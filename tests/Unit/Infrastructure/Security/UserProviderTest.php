@@ -23,11 +23,11 @@ final class UserProviderTest extends TestCase
     protected function setUp(): void
     {
         $this->admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
-        $users = self::createStub(UserRepository::class);
-        $users->method('findByEmail')->willReturnCallback(
+        $userRepository = self::createStub(UserRepository::class);
+        $userRepository->method('findByEmail')->willReturnCallback(
             fn (Email $email): ?User => 'admin@example.com' === $email->value ? $this->admin : null,
         );
-        $this->provider = new UserProvider($users);
+        $this->provider = new UserProvider($userRepository);
     }
 
     #[TestWith(['admin@example.com'])]
@@ -66,10 +66,10 @@ final class UserProviderTest extends TestCase
 
     public function testItUpgradesAPassword(): void
     {
-        $users = $this->createMock(UserRepository::class);
-        $users->expects($this->once())->method('save')->with($this->admin);
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects($this->once())->method('save')->with($this->admin);
 
-        new UserProvider($users)->upgradePassword($this->admin, 'new-hash');
+        new UserProvider($userRepository)->upgradePassword($this->admin, 'new-hash');
 
         self::assertSame('new-hash', $this->admin->getPassword());
     }

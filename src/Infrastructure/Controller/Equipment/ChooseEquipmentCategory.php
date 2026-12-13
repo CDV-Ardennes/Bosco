@@ -20,7 +20,7 @@ use Twig\Environment;
 final readonly class ChooseEquipmentCategory
 {
     public function __construct(
-        private CategoryRepository $categories,
+        private CategoryRepository $categoryRepository,
         private Environment $twig,
     ) {
     }
@@ -29,7 +29,7 @@ final readonly class ChooseEquipmentCategory
     {
         return new Response($this->twig->render('equipment/choose_category.html.twig', [
             'association' => $association,
-            'categories' => $this->categories->listByAssociation($association->id),
+            'categories' => $this->categoryRepository->listByAssociation($association->id),
         ]));
     }
 }

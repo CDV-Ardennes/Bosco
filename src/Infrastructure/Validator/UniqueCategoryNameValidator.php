@@ -12,7 +12,7 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 final class UniqueCategoryNameValidator extends ConstraintValidator
 {
-    public function __construct(private readonly CategoryRepository $categories)
+    public function __construct(private readonly CategoryRepository $categoryRepository)
     {
     }
 
@@ -31,7 +31,7 @@ final class UniqueCategoryNameValidator extends ConstraintValidator
             return;
         }
 
-        if ($this->categories->nameExists($value->associationId, $value->name, $value->categoryId)) {
+        if ($this->categoryRepository->nameExists($value->associationId, $value->name, $value->categoryId)) {
             $this->context->buildViolation($constraint->message)
                 ->atPath('name')
                 ->setInvalidValue($value->name)
