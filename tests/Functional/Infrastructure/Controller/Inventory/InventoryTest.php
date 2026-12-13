@@ -190,6 +190,19 @@ final class InventoryTest extends WebTestCase
         self::assertSelectorTextContains('.units tbody tr:nth-child(3) .state--missing', 'Manquante');
     }
 
+    public function testARemainingUnitOpensItsBlankSheet(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Pooled, ['unitLabels' => ['M1', 'M2']]);
+        $m2 = $equipment->units()[1];
+        $inventory = $this->start($equipment);
+
+        $this->client->request('GET', $this->url($equipment, $inventory));
+        $crawler = $this->client->click($this->client->getCrawler()->filter('#remaining-title + ul a')->reduce(static fn (Crawler $a): bool => 'M2' === $a->text())->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame((string) $m2->id, $crawler->filter('#inventory_sheet_unit option[selected]')->attr('value'));
+    }
+
     public function testAUnitThatNoTransitionTakesOutOfServiceIsRefused(): void
     {
         $equipment = $this->equipment(ProcessingMode::Pooled);

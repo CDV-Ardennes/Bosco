@@ -43,9 +43,10 @@
             {% if remaining_units is empty %}
                 <p class="empty">{{ 'inventory.show.no_remaining_unit'|trans }}</p>
             {% else %}
+                {# The router converts the path parameters to strings, not the query parameters: "unite" is cast here. #}
                 <ul class="actions unit-links" aria-label="{{ 'inventory.show.remaining_units'|trans }}">
                     {% for unit in remaining_units %}
-                        <li><a class="button button--secondary" href="{{ path('inventory_sheet_new', inventory_params|merge({unite: unit.id})) }}">{{ unit.label }}</a></li>
+                        <li><a class="button button--secondary" href="{{ path('inventory_sheet_new', inventory_params|merge({unite: unit.id ~ ''})) }}">{{ unit.label }}</a></li>
                     {% endfor %}
                 </ul>
             {% endif %}
