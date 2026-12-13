@@ -11,7 +11,7 @@ related_targets: ["templates/layout.html.twig","templates/layout/_sidebar.html.t
 - Mode: Operate.
 - Audience: volunteer equipment managers of French associations, on a computer, about once a month, no training. Members on phones outdoors.
 - Job of the dashboard today: show the association, its categories and how each is tracked, its members, and the way to the inventory. Only real data: loans and damage reports do not exist yet, and the dashboard does not show placeholders for them.
-- Constraints: Symfony Twig, AssetMapper, plain CSS, no build step, French interface through translations, light and dark from the device setting, club identity is logo only (initials badge until a logo field exists). Must not feel like corporate ERP, a government form, or a toy.
+- Constraints: Symfony Twig, AssetMapper, plain CSS, no build step (no Webpack or Vite; JavaScript, Stimulus and Symfony UX are allowed, ADR 0016), French interface through translations, light and dark from the device setting, club identity is logo only (initials badge until a logo field exists). Must not feel like corporate ERP, a government form, or a toy.
 - Open decisions: logo upload, member self-service booking.
 
 ## Direction contract
