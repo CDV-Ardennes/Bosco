@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Application\Inventory;
 
+use App\Application\Photo\PhotoUpload;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\InventorySheet;

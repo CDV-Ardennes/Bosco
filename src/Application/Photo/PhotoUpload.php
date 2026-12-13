@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Application\Inventory;
+namespace App\Application\Photo;
 
 /**
- * A photo sent with an inventory sheet, without a dependency on HttpFoundation.
+ * A photo sent with an inventory sheet or a defect report, without a dependency on HttpFoundation.
  */
 final readonly class PhotoUpload
 {
