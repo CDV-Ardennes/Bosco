@@ -42,7 +42,7 @@ final readonly class AddEquipmentUnit
         private EquipmentRepository $equipmentRepository,
         private InventoryRepository $inventoryRepository,
         private AddEquipmentUnitUseCase $addUnit,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
     ) {
@@ -60,7 +60,7 @@ final readonly class AddEquipmentUnit
         }
 
         $data = new EquipmentUnitData($equipment);
-        $form = $this->forms->create(EquipmentUnitType::class, $data)->handleRequest($request);
+        $form = $this->formFactory->create(EquipmentUnitType::class, $data)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->label && null !== $data->state);

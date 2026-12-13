@@ -46,7 +46,7 @@ final readonly class EditInventorySheet
     public function __construct(
         private InventoryRepository $inventoryRepository,
         private UpdateInventorySheet $updateSheet,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private Environment $twig,
@@ -68,7 +68,7 @@ final readonly class EditInventorySheet
         $form = null;
         if ($inventory->isInProgress() && $sheet->isDraft()) {
             $data = InventorySheetData::fromSheet($sheet);
-            $form = $this->forms->create(InventorySheetType::class, $data, [
+            $form = $this->formFactory->create(InventorySheetType::class, $data, [
                 'processing_mode' => $inventory->equipment->category->processingMode,
                 'states' => $data->stateChoices(),
                 'current_quantity' => $inventory->equipment->quantity,

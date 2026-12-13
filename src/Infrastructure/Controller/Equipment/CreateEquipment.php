@@ -36,7 +36,7 @@ final readonly class CreateEquipment
     public function __construct(
         private CategoryRepository $categoryRepository,
         private CreateEquipmentUseCase $createEquipment,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
         private ClockInterface $clock,
@@ -53,7 +53,7 @@ final readonly class CreateEquipment
 
         $data = new EquipmentData($category->processingMode);
         $data->inventoryEntryDate = $this->clock->now();
-        $form = $this->forms->create(EquipmentType::class, $data, [
+        $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $category->processingMode,
             'is_new' => true,
         ])->handleRequest($request);

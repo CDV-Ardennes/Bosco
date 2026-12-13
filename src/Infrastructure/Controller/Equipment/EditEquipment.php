@@ -35,7 +35,7 @@ final readonly class EditEquipment
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private UpdateEquipment $updateEquipment,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
     ) {
@@ -50,7 +50,7 @@ final readonly class EditEquipment
         }
 
         $data = EquipmentData::fromEquipment($equipment);
-        $form = $this->forms->create(EquipmentType::class, $data, [
+        $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $equipment->category->processingMode,
         ])->handleRequest($request);
 

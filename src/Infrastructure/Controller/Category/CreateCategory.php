@@ -25,7 +25,7 @@ final readonly class CreateCategory
 {
     public function __construct(
         private CreateCategoryUseCase $createCategory,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
     ) {
@@ -34,7 +34,7 @@ final readonly class CreateCategory
     public function __invoke(Association $association, Request $request): Response
     {
         $data = new CategoryData($association->id);
-        $form = $this->forms->create(CategoryType::class, $data)->handleRequest($request);
+        $form = $this->formFactory->create(CategoryType::class, $data)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->name && null !== $data->processingMode);

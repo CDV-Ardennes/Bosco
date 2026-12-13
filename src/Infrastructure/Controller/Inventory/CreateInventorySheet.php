@@ -49,7 +49,7 @@ final readonly class CreateInventorySheet
     public function __construct(
         private InventoryRepository $inventoryRepository,
         private RecordInventorySheet $recordSheet,
-        private FormFactoryInterface $forms,
+        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
         private Environment $twig,
@@ -79,7 +79,7 @@ final readonly class CreateInventorySheet
             $selected = $request->query->getString('unite');
             $data->unit = array_find($units, static fn (EquipmentUnit $unit): bool => (string) $unit->id === $selected) ?? $units[0];
         }
-        $form = $this->forms->create(InventorySheetType::class, $data, [
+        $form = $this->formFactory->create(InventorySheetType::class, $data, [
             'processing_mode' => $processingMode,
             'units' => ProcessingMode::Pooled === $processingMode ? $units : null,
             'states' => $data->stateChoices(),
