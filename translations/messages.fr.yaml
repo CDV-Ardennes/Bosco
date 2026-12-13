@@ -3,6 +3,18 @@ processing_mode:
     pooled: Unités identifiées
     individual: Pièce unique
 
+processing_mode_help:
+    quantity: Un stock compté, sans identifier chaque pièce. Par exemple des plots ou des bouées.
+    pooled: Des pièces identifiées une à une, comme les gilets M1, M2 ou XL1.
+    individual: Une pièce unique, suivie avec son état et son numéro de série. Par exemple un minibus.
+
+form:
+    optional: (facultatif)
+    cancel: Annuler
+    back_to: Retour à « %name% »
+    summary:
+        title: '{1}Corrigez l’erreur ci-dessous.|]1,Inf[Corrigez les %count% erreurs ci-dessous.'
+
 equipment_state:
     planned: Prévu
     in_service: En service
@@ -36,7 +48,6 @@ category:
         delete: Supprimer
         save: Enregistrer
         back: Retour aux catégories
-        cancel: Annuler
     index:
         title: Catégories de matériel
         empty: Aucune catégorie pour le moment.
@@ -75,7 +86,6 @@ equipment:
         delete: Supprimer
         save: Enregistrer
         back: Retour au matériel
-        cancel: Annuler
         change_category: Choisir une autre catégorie
         add_unit: Ajouter l’unité
         remove_unit: Retirer
@@ -105,6 +115,9 @@ equipment:
         actions: Actions
         none: Non renseigné
         delete_help: La suppression est définitive. Pour garder la trace du matériel, décommissionnez-le.
+    form:
+        essentials: L’essentiel
+        details: Détails
     unit:
         field:
             label: Identifiant

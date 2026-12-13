@@ -27,6 +27,7 @@ final class CategoryType extends AbstractType
                 'label' => 'category.field.processing_mode',
                 'choice_label' => static fn (ProcessingMode $mode): string => 'processing_mode.'.$mode->value,
                 'expanded' => true,
+                'block_prefix' => 'processing_mode',
                 // A disabled field keeps the current value when the form is submitted.
                 'disabled' => $options['processing_mode_locked'],
                 'help' => $options['processing_mode_locked'] ? 'category.field.processing_mode_locked' : null,

@@ -101,8 +101,21 @@ final class CategoryCrudTest extends WebTestCase
 
         self::assertSame(
             ['Quantité', 'Unités identifiées', 'Pièce unique'],
-            $crawler->filter('#category_processingMode label')->each(static fn ($label): string => $label->text()),
+            $crawler->filter('#category_processingMode .choice__label')->each(static fn ($label): string => $label->text()),
         );
+        self::assertSame(
+            'Des pièces identifiées une à une, comme les gilets M1, M2 ou XL1.',
+            $crawler->filter('#category_processingMode_1_help')->text(),
+        );
+        self::assertSame('category_processingMode_1_help', $crawler->filter('#category_processingMode_1')->attr('aria-describedby'));
+    }
+
+    public function testItMarksTheOptionalFields(): void
+    {
+        $this->client->request('GET', $this->url('/categories/new'));
+
+        self::assertSelectorTextSame('label[for=category_name]', 'Nom');
+        self::assertSelectorTextSame('label[for=category_description]', 'Description (facultatif)');
     }
 
     public function testItRejectsAnEmptyNameAndAMissingProcessingMode(): void
@@ -114,6 +127,19 @@ final class CategoryCrudTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Cette valeur ne doit pas être vide.');
         self::assertSelectorTextContains('body', 'Choisissez un mode de traitement des matériels.');
         self::assertSame([], $this->categories()->listByAssociation($this->association->id));
+    }
+
+    public function testItSummarizesTheErrorsWhenTwoFieldsAreWrong(): void
+    {
+        $this->client->request('GET', $this->url('/categories/new'));
+        $crawler = $this->client->submitForm('Enregistrer', ['category[name]' => '  ']);
+
+        self::assertSelectorTextSame('.form-summary h2', 'Corrigez les 2 erreurs ci-dessous.');
+        self::assertSame(
+            [['Nom', '#category_name'], ['Mode de traitement des matériels', '#category_processingMode']],
+            $crawler->filter('.form-summary a')->each(static fn ($link): array => [$link->text(), $link->attr('href')]),
+        );
+        self::assertSelectorTextSame('.field--invalid #category_name_error1', 'Cette valeur ne doit pas être vide.');
     }
 
     public function testItRejectsTheNameOfAnotherCategoryOfTheAssociationWithoutRegardToCase(): void
@@ -128,6 +154,7 @@ final class CategoryCrudTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Une catégorie de l’association porte déjà ce nom.');
+        self::assertSelectorNotExists('.form-summary', 'One wrong field has its error under the field only.');
         self::assertCount(1, $this->categories()->listByAssociation($this->association->id));
     }
 

@@ -39,6 +39,7 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 - Built today: login form, a two-level sidebar, dashboards, association management (platform admins), equipment categories CRUD.
 - Planned (README): booking, damage reports, replacement and maintenance tracking.
 - Stack: Symfony 8.2, PHP 8.4, Twig, AssetMapper, plain CSS, PostgreSQL. Server-rendered pages.
+- Front end (ADR 0016): no build step (no Webpack or Vite). JavaScript through AssetMapper is allowed, with Stimulus and the Symfony UX packages.
 - Interface text is in French and goes through Symfony translations (`translations/messages.fr.yaml`).
 - Code, comments and technical docs are in English.
 

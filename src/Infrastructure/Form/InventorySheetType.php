@@ -66,6 +66,7 @@ final class InventorySheetType extends AbstractType
                     'inventory.sheet.unit_result.out_of_service' => InventorySheetData::OUT_OF_SERVICE,
                 ],
                 'expanded' => true,
+                'block_prefix' => 'equipment_state',
             ]);
         }
         if (ProcessingMode::Individual === $processingMode) {
@@ -75,6 +76,7 @@ final class InventorySheetType extends AbstractType
                 'label' => 'inventory.sheet.field.state',
                 'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
                 'expanded' => true,
+                'block_prefix' => 'equipment_state',
             ]);
         }
 

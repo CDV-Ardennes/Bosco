@@ -23,8 +23,7 @@
     {% endif %}
 
     {% if form %}
-        {{ form_start(form, {attr: {class: 'plate'}}) }}
-            {{ form_errors(form) }}
+        {{ form_start(form, {attr: {class: 'plate form'}}) }}
             {% for child in form %}
                 {% if child.vars.name not in ['draft', 'validate', '_token'] %}
                     {{ form_row(child) }}
@@ -33,7 +32,7 @@
             {% if sheet and sheet.photoPath %}
                 <p><a href="{{ path('inventory_sheet_photo', inventory_params|merge({sheetId: sheet.id})) }}">{{ 'inventory.sheet.action.current_photo'|trans }}</a></p>
             {% endif %}
-            <div class="actions">
+            <div class="form-actions">
                 {{ form_widget(form.draft) }}
                 {{ form_widget(form.validate) }}
             </div>

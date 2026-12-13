@@ -103,9 +103,9 @@
 
         <section class="section" aria-labelledby="add-unit-title">
             <h2 id="add-unit-title">{{ 'equipment.show.add_unit'|trans }}</h2>
-            {{ form_start(unit_form, {attr: {class: 'plate'}}) }}
-                {{ form_widget(unit_form) }}
-                <button class="button" type="submit">{{ 'equipment.action.add_unit'|trans }}</button>
+            {{ form_start(unit_form, {attr: {class: 'plate form'}}) }}
+                {{ form_rest(unit_form) }}
+                {{ include('form/_actions.html.twig', {submit_label: 'equipment.action.add_unit'|trans}) }}
             {{ form_end(unit_form) }}
         </section>
     {% endif %}

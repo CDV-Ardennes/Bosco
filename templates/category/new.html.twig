@@ -7,5 +7,5 @@
 
     <h1>{{ 'category.new.title'|trans }}</h1>
 
-    {{ include('category/_form.html.twig') }}
+    {{ include('category/_form.html.twig', {cancel_path: path('category_index', {slug: association.slug.value})}) }}
 {% endblock %}

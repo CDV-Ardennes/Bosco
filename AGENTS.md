@@ -31,6 +31,8 @@ Key ADRs:
 - `0002-docker-compose-and-makefile.md`: the Docker and Makefile environment.
 - `0005-forms-and-validation.md`: forms bind to data objects, never to
   aggregates, and `#[ValidValueObject]` checks value objects during validation.
+- `0016-frontend-assets-and-javascript.md`: AssetMapper with no build step;
+  JavaScript, Stimulus and Symfony UX are allowed.
 
 ## Data model
 
