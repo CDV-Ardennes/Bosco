@@ -3,6 +3,8 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: true
+      # The image has php.ini-production as php.ini: dev loads php.ini-development instead.
+      PHPRC: /usr/local/etc/php/php.ini-development
       FRANKENPHP_WORKER_CONFIG: watch
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: "${XDEBUG_MODE:-develop}"
@@ -19,6 +21,8 @@ services:
     environment:
       APP_ENV: dev
       APP_DEBUG: true
+      # The image has php.ini-production as php.ini: dev loads php.ini-development instead.
+      PHPRC: /usr/local/etc/php/php.ini-development
       XDEBUG_MODE: off
     volumes:
       - '.:/app:rw'
