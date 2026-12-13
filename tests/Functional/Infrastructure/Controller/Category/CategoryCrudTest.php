@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Infrastructure\Controller\Category;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\User;
 use App\Domain\Repository\CategoryRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
@@ -20,6 +21,7 @@ final class CategoryCrudTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Association $association;
+    private User $user;
 
     protected function setUp(): void
     {
@@ -29,7 +31,8 @@ final class CategoryCrudTest extends WebTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
         $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
-        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+        $this->user = UserFactory::createOne(['association' => $this->association]);
+        $this->client->loginUser($this->user);
     }
 
     protected function tearDown(): void
@@ -262,6 +265,23 @@ final class CategoryCrudTest extends WebTestCase
         self::assertCount(1, $this->categories()->listByAssociation($other->association->id));
     }
 
+    public function testTheCreationAndTheDeletionAreLoggedWithTheUser(): void
+    {
+        $this->client->request('GET', $this->url('/categories/new'));
+        $this->client->submitForm('Enregistrer', ['category[name]' => 'Gilets', 'category[processingMode]' => 'pooled']);
+        $category = $this->categories()->listByAssociation($this->association->id)[0];
+        $this->client->request('GET', $this->url('/categories/'.$category->id));
+        $this->client->submitForm('Supprimer');
+
+        self::assertSame(
+            [
+                ['action' => 'category.created', 'target_id' => (string) $category->id, 'changes' => '{"name": "Gilets", "description": null, "processing_mode": "pooled"}'],
+                ['action' => 'category.deleted', 'target_id' => (string) $category->id, 'changes' => '{"label": "Gilets"}'],
+            ],
+            $this->entriesOfTheUser(),
+        );
+    }
+
     private function category(string $name, ProcessingMode $processingMode = ProcessingMode::Quantity, ?string $description = null): Category
     {
         return CategoryFactory::createOne([
@@ -280,5 +300,16 @@ final class CategoryCrudTest extends WebTestCase
     private function url(string $path): string
     {
         return '/'.$this->association->slug->value.$path;
+    }
+
+    /**
+     * @return list<array<string, mixed>> the action, target id and changes of the entries of the logged-in user
+     */
+    private function entriesOfTheUser(): array
+    {
+        return $this->em->getConnection()->fetchAllAssociative(
+            'SELECT action, target_id, changes FROM audit_log WHERE actor_id = :actor ORDER BY id',
+            ['actor' => (string) $this->user->id],
+        );
     }
 }

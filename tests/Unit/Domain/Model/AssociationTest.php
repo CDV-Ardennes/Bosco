@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Model;
 
+use App\Domain\Event\DomainEvent;
+use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Service\SlugGenerator;
@@ -143,5 +145,62 @@ final class AssociationTest extends TestCase
         $slugGenerator->method('generate')->willReturn(new Slug($slug));
 
         return $slugGenerator;
+    }
+
+    public function testItRecordsItsRegistration(): void
+    {
+        $association = Association::register('Club', self::slugGenerator('club'), new Rna('W751234567'));
+        $events = $association->releaseEvents();
+
+        self::assertSame($association, $events[0]->association());
+        self::assertSame('association', $events[0]->targetType());
+        self::assertSame(
+            [['association.registered', (string) $association->id, ['name' => 'Club', 'slug' => 'club', 'rna' => 'W751234567', 'siret' => null, 'host' => null]]],
+            array_map(static fn (DomainEvent $event): array => [$event->action(), $event->targetId(), $event->changes()], $events),
+        );
+        self::assertSame([], $association->releaseEvents());
+    }
+
+    public function testItRecordsEachChange(): void
+    {
+        $association = Association::register('Club', self::slugGenerator());
+        $association->releaseEvents();
+
+        $association->rename('Club de voile');
+        $association->changeLegalIdentifiers(null, new Siret('73282932000074'));
+        $association->changeHost(new Host('voile.example.com'));
+
+        $id = (string) $association->id;
+        self::assertSame(
+            [
+                ['association.renamed', $id, ['name' => 'Club de voile']],
+                ['association.legal_identifiers_changed', $id, ['rna' => null, 'siret' => '73282932000074']],
+                ['association.host_changed', $id, ['host' => 'voile.example.com']],
+            ],
+            self::released($association),
+        );
+    }
+
+    public function testItRecordsNothingWhenAValueDoesNotChange(): void
+    {
+        $association = Association::register(' Club ', self::slugGenerator(), new Rna('W751234567'), host: new Host('club.example.com'));
+        $association->releaseEvents();
+
+        $association->rename('Club');
+        $association->changeLegalIdentifiers(new Rna('w751234567'), null);
+        $association->changeHost(new Host('CLUB.example.com'));
+
+        self::assertSame([], $association->releaseEvents());
+    }
+
+    /**
+     * @return list<array{string, string, array<string, mixed>}> action, target id and changes of each released event
+     */
+    private static function released(RecordsEvents $aggregate): array
+    {
+        return array_map(
+            static fn (DomainEvent $event): array => [$event->action(), $event->targetId(), $event->changes()],
+            $aggregate->releaseEvents(),
+        );
     }
 }

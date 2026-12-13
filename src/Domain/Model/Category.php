@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
+use App\Domain\Event\CategoryCreated;
+use App\Domain\Event\CategoryDescribed;
+use App\Domain\Event\CategoryProcessingModeChanged;
+use App\Domain\Event\CategoryRenamed;
+use App\Domain\Event\EventRecorder;
+use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\CategoryException;
 use App\Domain\ValueObject\Id\CategoryId;
 use Doctrine\ORM\Mapping\Column;
@@ -21,8 +27,10 @@ use Symfony\Component\Clock\Clock;
  */
 #[Entity]
 #[Table(name: 'category')]
-class Category
+class Category implements RecordsEvents
 {
+    use EventRecorder;
+
     public const int NAME_MAX_LENGTH = 100;
 
     #[Id]
@@ -60,16 +68,24 @@ class Category
         $this->processingMode = $processingMode;
         $this->description = self::normalizedDescription($description);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
+        $this->record(new CategoryCreated($this));
     }
 
     public function rename(string $name): void
     {
-        $this->name = self::validName($name);
+        $name = self::validName($name);
+        if ($name !== $this->name) {
+            $this->record(new CategoryRenamed($this, $name));
+        }
+        $this->name = $name;
         $this->touch();
     }
 
     public function changeProcessingMode(ProcessingMode $processingMode): void
     {
+        if ($processingMode !== $this->processingMode) {
+            $this->record(new CategoryProcessingModeChanged($this, $processingMode));
+        }
         $this->processingMode = $processingMode;
         $this->touch();
     }
@@ -79,7 +95,11 @@ class Category
      */
     public function describe(?string $description): void
     {
-        $this->description = self::normalizedDescription($description);
+        $description = self::normalizedDescription($description);
+        if ($description !== $this->description) {
+            $this->record(new CategoryDescribed($this, $description));
+        }
+        $this->description = $description;
         $this->touch();
     }
 

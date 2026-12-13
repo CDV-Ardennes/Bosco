@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Model;
 
+use App\Domain\Event\DomainEvent;
+use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\UserException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Role;
@@ -181,5 +183,75 @@ final class UserTest extends TestCase
         $slugGenerator->method('generate')->willReturn(new Slug($slug));
 
         return $slugGenerator;
+    }
+
+    public function testItRecordsTheCreationOfAMember(): void
+    {
+        $association = $this->association();
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash', Role::AssociationAdmin);
+
+        $events = $user->releaseEvents();
+
+        self::assertCount(1, $events);
+        self::assertSame($association, $events[0]->association());
+        self::assertSame('user', $events[0]->targetType());
+        self::assertSame(
+            ['user.created', (string) $user->id, ['email' => 'john@example.com', 'first_name' => 'John', 'last_name' => 'Doe', 'role' => 'ROLE_ASSOCIATION_ADMIN']],
+            [$events[0]->action(), $events[0]->targetId(), $events[0]->changes()],
+        );
+    }
+
+    public function testTheCreationOfASuperAdminIsAPlatformEvent(): void
+    {
+        $user = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
+
+        self::assertNull($user->releaseEvents()[0]->association());
+    }
+
+    public function testItRecordsEachChangeWithoutThePasswordHash(): void
+    {
+        $user = $this->member();
+        $user->releaseEvents();
+
+        $user->rename('Jane', 'Doe');
+        $user->changeEmail(new Email('jane@example.com'));
+        $user->changePassword('new-hash');
+        $user->grantAssociationAdmin();
+        $user->revokeAssociationAdmin();
+
+        $id = (string) $user->id;
+        self::assertSame(
+            [
+                ['user.renamed', $id, ['first_name' => 'Jane', 'last_name' => 'Doe']],
+                ['user.email_changed', $id, ['email' => 'jane@example.com']],
+                ['user.password_changed', $id, []],
+                ['user.association_admin_granted', $id, []],
+                ['user.association_admin_revoked', $id, []],
+            ],
+            self::released($user),
+        );
+    }
+
+    public function testItRecordsNothingWhenAValueDoesNotChange(): void
+    {
+        $user = $this->member();
+        $user->releaseEvents();
+
+        $user->rename(' John ', 'Doe');
+        $user->changeEmail(new Email('JOHN@example.com'));
+        $user->revokeAssociationAdmin();
+
+        self::assertSame([], $user->releaseEvents());
+    }
+
+    /**
+     * @return list<array{string, string, array<string, mixed>}> action, target id and changes of each released event
+     */
+    private static function released(RecordsEvents $aggregate): array
+    {
+        return array_map(
+            static fn (DomainEvent $event): array => [$event->action(), $event->targetId(), $event->changes()],
+            $aggregate->releaseEvents(),
+        );
     }
 }

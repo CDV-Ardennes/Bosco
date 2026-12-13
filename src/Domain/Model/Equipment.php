@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
+use App\Domain\Event\EquipmentCreated;
+use App\Domain\Event\EquipmentDescribed;
+use App\Domain\Event\EquipmentQuantityChanged;
+use App\Domain\Event\EquipmentSerialNumberChanged;
+use App\Domain\Event\EquipmentTransitionApplied;
+use App\Domain\Event\EquipmentUnitAdded;
+use App\Domain\Event\EquipmentUnitRemoved;
+use App\Domain\Event\EquipmentUnitTransitionApplied;
+use App\Domain\Event\EventRecorder;
+use App\Domain\Event\RecordsEvents;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentId;
@@ -32,8 +42,10 @@ use Symfony\Component\Clock\Clock;
  */
 #[Entity]
 #[Table(name: 'equipment')]
-class Equipment
+class Equipment implements RecordsEvents
 {
+    use EventRecorder;
+
     public const int SERIAL_NUMBER_MAX_LENGTH = 100;
 
     #[Id]
@@ -111,13 +123,17 @@ class Equipment
         $equipment = new self($category, ProcessingMode::Quantity, $details);
         $equipment->quantity = self::validQuantity($quantity);
         $equipment->state = self::validInitialState($state);
+        $equipment->record(new EquipmentCreated($equipment));
 
         return $equipment;
     }
 
     public static function pooled(Category $category, EquipmentDetails $details): self
     {
-        return new self($category, ProcessingMode::Pooled, $details);
+        $equipment = new self($category, ProcessingMode::Pooled, $details);
+        $equipment->record(new EquipmentCreated($equipment));
+
+        return $equipment;
     }
 
     public static function individual(Category $category, EquipmentDetails $details, ?string $serialNumber, EquipmentState $state): self
@@ -125,12 +141,16 @@ class Equipment
         $equipment = new self($category, ProcessingMode::Individual, $details);
         $equipment->serialNumber = self::validSerialNumber($serialNumber);
         $equipment->state = self::validInitialState($state);
+        $equipment->record(new EquipmentCreated($equipment));
 
         return $equipment;
     }
 
     public function describe(EquipmentDetails $details): void
     {
+        if (!$this->hasDetails($details)) {
+            $this->record(new EquipmentDescribed($this, $details));
+        }
         $this->applyDetails($details);
         $this->touch();
     }
@@ -138,7 +158,11 @@ class Equipment
     public function changeQuantity(int $quantity): void
     {
         $this->assertMode(ProcessingMode::Quantity, 'change the quantity');
-        $this->quantity = self::validQuantity($quantity);
+        $quantity = self::validQuantity($quantity);
+        if ($quantity !== $this->quantity) {
+            $this->record(new EquipmentQuantityChanged($this, $quantity));
+        }
+        $this->quantity = $quantity;
         $this->touch();
     }
 
@@ -148,7 +172,11 @@ class Equipment
     public function changeSerialNumber(?string $serialNumber): void
     {
         $this->assertMode(ProcessingMode::Individual, 'change the serial number');
-        $this->serialNumber = self::validSerialNumber($serialNumber);
+        $serialNumber = self::validSerialNumber($serialNumber);
+        if ($serialNumber !== $this->serialNumber) {
+            $this->record(new EquipmentSerialNumberChanged($this, $serialNumber));
+        }
+        $this->serialNumber = $serialNumber;
         $this->touch();
     }
 
@@ -169,6 +197,7 @@ class Equipment
             throw EquipmentException::transitionNotAllowed($transition, $this->state);
         }
 
+        $this->record(new EquipmentTransitionApplied($this, $transition));
         $this->touch();
     }
 
@@ -202,6 +231,7 @@ class Equipment
 
         $unit = new EquipmentUnit($this, $label, $state);
         $this->units->add($unit);
+        $this->record(new EquipmentUnitAdded($unit));
         $this->touch();
 
         return $unit;
@@ -209,7 +239,9 @@ class Equipment
 
     public function removeUnit(EquipmentUnitId $unitId): void
     {
-        $this->units->removeElement($this->unit($unitId));
+        $unit = $this->unit($unitId);
+        $this->units->removeElement($unit);
+        $this->record(new EquipmentUnitRemoved($unit));
         $this->touch();
     }
 
@@ -218,7 +250,9 @@ class Equipment
      */
     public function applyUnitTransition(StateMachine $stateMachine, EquipmentUnitId $unitId, string $transition): void
     {
-        $this->unit($unitId)->applyTransition($stateMachine, $transition);
+        $unit = $this->unit($unitId);
+        $unit->applyTransition($stateMachine, $transition);
+        $this->record(new EquipmentUnitTransitionApplied($unit, $transition));
         $this->touch();
     }
 
@@ -242,6 +276,17 @@ class Equipment
         $this->location = $details->location;
         $this->internalReference = $details->internalReference;
         $this->purchaseValue = $details->purchaseValue;
+    }
+
+    private function hasDetails(EquipmentDetails $details): bool
+    {
+        return $details->name === $this->name
+            && $details->inventoryEntryDate->format('Y-m-d') === $this->inventoryEntryDate->format('Y-m-d')
+            && $details->manufacturingYear?->value === $this->manufacturingYear?->value
+            && $details->notes === $this->notes
+            && $details->location === $this->location
+            && $details->internalReference === $this->internalReference
+            && $details->purchaseValue === $this->purchaseValue;
     }
 
     private function assertMode(ProcessingMode $expected, string $operation): void

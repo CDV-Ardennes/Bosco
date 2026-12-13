@@ -3,6 +3,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
+use App\Domain\Event\EventRecorder;
+use App\Domain\Event\RecordsEvents;
+use App\Domain\Event\UserAssociationAdminGranted;
+use App\Domain\Event\UserAssociationAdminRevoked;
+use App\Domain\Event\UserCreated;
+use App\Domain\Event\UserEmailChanged;
+use App\Domain\Event\UserPasswordChanged;
+use App\Domain\Event\UserRenamed;
 use App\Domain\Exception\UserException;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Id\UserId;
@@ -21,8 +29,10 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 #[Entity]
 #[Table(name: 'app_user')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, RecordsEvents
 {
+    use EventRecorder;
+
     #[Id]
     #[Column(type: 'user_id')]
     public private(set) UserId $id;
@@ -67,6 +77,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->role = $role;
         $this->association = $association;
         $this->createdAt = $this->updatedAt = Clock::get()->now();
+        $this->record(new UserCreated($this));
     }
 
     public static function forAssociation(
@@ -91,12 +102,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function rename(string $firstName, string $lastName): void
     {
-        [$this->firstName, $this->lastName] = self::validName($firstName, $lastName);
+        [$firstName, $lastName] = self::validName($firstName, $lastName);
+        if ($firstName !== $this->firstName || $lastName !== $this->lastName) {
+            $this->record(new UserRenamed($this, $firstName, $lastName));
+        }
+        $this->firstName = $firstName;
+        $this->lastName = $lastName;
         $this->touch();
     }
 
     public function changeEmail(Email $email): void
     {
+        if ($email->value !== $this->email->value) {
+            $this->record(new UserEmailChanged($this, $email));
+        }
         $this->email = $email;
         $this->touch();
     }
@@ -104,6 +123,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function changePassword(string $hashedPassword): void
     {
         $this->password = $hashedPassword;
+        $this->record(new UserPasswordChanged($this));
         $this->touch();
     }
 
@@ -143,6 +163,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             throw UserException::notAnAssociationMember($this->id);
         }
 
+        if ($role !== $this->role) {
+            $this->record(Role::AssociationAdmin === $role ? new UserAssociationAdminGranted($this) : new UserAssociationAdminRevoked($this));
+        }
         $this->role = $role;
         $this->touch();
     }
