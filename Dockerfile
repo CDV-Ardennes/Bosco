@@ -58,6 +58,7 @@ RUN set -eux; \
     mkdir -p var/cache var/log; \
     composer install --prefer-dist --no-dev --no-progress; \
     composer dump-autoload --optimize --no-dev --classmap-authoritative; \
+    php bin/console asset-map:compile; \
     php bin/console cache:clear; \
     php bin/console cache:warmup -eprod; \
     chmod +x bin/console; \
