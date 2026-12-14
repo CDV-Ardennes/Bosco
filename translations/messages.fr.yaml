@@ -274,6 +274,11 @@ defect_report:
         download: Télécharger le QR code
         unit: QR code
         unit_label: QR code de l’unité %label%
+        print: Imprimer le QR code
+        print_title: QR code de « %name% »
+        print_hint: Imprimez cette page avec Ctrl+P (⌘+P sur Mac). Seule la carte est imprimée, sur une page A4.
+        card_question: Un problème avec l’équipement « %name% » ?
+        card_action: Signalez-le sur
     flash:
         acknowledged: Le signalement a été pris en compte.
         acknowledged_out_of_service: Le signalement a été pris en compte, et le matériel est passé à l’état « Hors-service ».

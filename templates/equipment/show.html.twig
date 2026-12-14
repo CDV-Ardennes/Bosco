@@ -72,6 +72,7 @@
             <div>
                 <p>{{ 'defect_report.qr_code.help'|trans }}</p>
                 <div class="actions">
+                    <a class="button button--secondary" href="{{ path('equipment_qr_code_print', params) }}">{{ 'defect_report.qr_code.print'|trans }}</a>
                     <a class="button button--secondary" href="{{ path('equipment_qr_code', params) }}" download="qr-code-{{ equipment.id }}.svg">{{ 'defect_report.qr_code.download'|trans }}</a>
                     <a class="button button--secondary" href="{{ path('defect_report_new', params) }}">{{ 'defect_report.qr_code.open'|trans }}</a>
                 </div>
@@ -103,7 +104,7 @@
                                     <div class="actions units__actions">
                                         {{ include('equipment/_transitions.html.twig', {subject: unit, route: 'equipment_unit_transition', params: unit_params, unit_label: unit.label}) }}
                                         {% if unit.state.value != 'decommissioned' %}
-                                            <a class="button button--secondary" href="{{ path('equipment_unit_qr_code', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
+                                            <a class="button button--secondary" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
                                         {% endif %}
                                         <form method="post" action="{{ path('equipment_unit_remove', unit_params) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
