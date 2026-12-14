@@ -20,6 +20,9 @@ export default class extends Controller {
         sendUrl: String,
     };
 
+    // Each view of the panel gets a number: a response that arrives after the user changed the view is ignored.
+    #view = 0;
+
     connect() {
         this.state = this.#readState();
         this.stream = '';
@@ -46,14 +49,16 @@ export default class extends Controller {
     }
 
     async showList() {
+        const view = ++this.#view;
         this.#clearError();
         const html = await this.#fetchHtml(this.listUrlValue);
-        if (html !== null) {
+        if (html !== null && view === this.#view) {
             this.bodyTarget.innerHTML = html;
         }
     }
 
     newConversation() {
+        this.#view++;
         this.#clearError();
         this.#saveState({ conversation: null });
         this.conversationFieldTarget.value = '';
@@ -111,14 +116,19 @@ export default class extends Controller {
         this.#clearError();
         const form = event.currentTarget;
         generateCsrfToken(form);
+        const view = ++this.#view;
         const response = await this.#post(form.action, new FormData(form));
         if (!response?.ok) {
             await this.#showErrorOf(response);
 
             return;
         }
+        const html = await response.text();
+        if (view !== this.#view) {
+            return;
+        }
         this.stream = '';
-        this.#renderConversation(await response.text());
+        this.#renderConversation(html);
     }
 
     async delete(event) {
@@ -173,7 +183,11 @@ export default class extends Controller {
     }
 
     async #loadConversation(id) {
+        const view = ++this.#view;
         const html = await this.#fetchHtml(this.conversationUrlValue.replace(ID_PLACEHOLDER, id));
+        if (view !== this.#view) {
+            return;
+        }
         if (html === null) {
             this.#saveState({ conversation: null });
 
