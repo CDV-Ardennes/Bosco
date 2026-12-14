@@ -80,7 +80,8 @@ visitors: they write the defect reports (ADR 0017).
   local tool). `create_defect_report`, `import_equipment` and
   `start_or_resume_inventory` don't run: the toolbox returns "waiting for the
   confirmation of the user" to the model, and the turn saves the call as a
-  pending action. `record_inventory_sheet` runs with no confirmation.
+  pending action. `record_inventory_sheet` and `validate_inventory_sheet` run
+  with no confirmation.
 - The panel shows the action with Confirm and Cancel. Confirm dispatches
   `RunConfirmedChatAction`: the worker calls the tool with the arguments that
   the user saw, puts the result in place of the pending text, then runs a turn

@@ -77,10 +77,11 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   bare list, so that API Platform doesn't build a Hydra collection.
 - `list_categories`, `list_equipment`, `get_equipment` and
   `create_defect_report` need `AssociationVoter::MEMBER`. `import_equipment`,
-  `start_or_resume_inventory` and `record_inventory_sheet` need
-  `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
-  can create equipment and run an inventory: an agent acts quickly and on many
-  items, so the issue keeps these changes for the admins. The `security`
+  `start_or_resume_inventory`, `record_inventory_sheet` and
+  `validate_inventory_sheet` need `AssociationVoter::ADMIN`. This is stricter
+  than the web pages, where a member can create equipment and run an inventory:
+  an agent acts quickly and on many items, so the issue keeps these changes for
+  the admins. The `security`
   expression also hides from `tools/list` the tools that the user can't call.
 - The mutations go through the existing use cases, so the audit log and the
   notifications (ADR 0020) work as in the web pages. The reporter of a defect is
@@ -91,6 +92,10 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - `record_inventory_sheet` finds a unit by its id or by its label
   (`Equipment::unitByLabel()`), and refuses a state that no transition reaches,
   like the form of ADR 0014.
+- `validate_inventory_sheet` validates a draft that exists, by its sheet id,
+  through `Application/Inventory/ValidateInventorySheet`. No tool closes a
+  session: closing marks every unit with no sheet as missing, so it stays in the
+  web pages.
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads

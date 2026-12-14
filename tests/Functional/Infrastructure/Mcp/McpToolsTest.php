@@ -34,7 +34,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory'];
+    private const array ADMIN_TOOLS = ['import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -88,6 +88,7 @@ final class McpToolsTest extends WebTestCase
     #[TestWith(['import_equipment', ['rows' => [['categoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Gilets']]]])]
     #[TestWith(['start_or_resume_inventory', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
     #[TestWith(['record_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
+    #[TestWith(['validate_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'sheetId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d93']])]
     public function testAMemberIsDeniedTheAdminTools(string $tool, array $arguments): void
     {
         self::assertSame('Access Denied.', $this->callToolError($this->memberToken, $tool, $arguments));
@@ -243,6 +244,25 @@ final class McpToolsTest extends WebTestCase
         \assert(null !== $sheet->photoPath);
         self::assertSame(self::PNG, stream_get_contents(self::getContainer()->get(PhotoStorage::class)->read($sheet->photoPath)));
         self::assertContains(['equipment_unit.changed', (string) $this->admin->id], $this->auditEntries('equipment_unit'));
+    }
+
+    public function testAnAdminValidatesADraftSheet(): void
+    {
+        $equipment = $this->pooled('M4', 'M5');
+        $inventoryId = self::text($this->callTool($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $equipment->id]), 'inventory.inventoryId');
+        $draft = $this->callTool($this->adminToken, 'record_inventory_sheet', ['inventoryId' => $inventoryId, 'unitLabel' => 'M4', 'result' => 'out_of_service']);
+        $sheetId = self::text($draft, 'sheet.id');
+
+        $result = $this->callTool($this->adminToken, 'validate_inventory_sheet', ['inventoryId' => $inventoryId, 'sheetId' => $sheetId]);
+
+        self::assertSame(['validated', 'M4', 'out_of_service'], [self::at($result, 'sheet.status'), self::at($result, 'sheet.unitLabel'), self::at($result, 'sheet.state')]);
+        self::assertSame(['validated'], self::column($result, 'inventory.sheets', 'status'));
+        self::assertSame('in_progress', self::at($result, 'inventory.status'), 'Validating a sheet does not close the session.');
+        self::assertSame(['M5'], self::column($result, 'inventory.remainingUnits', 'label'));
+        self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->unitByLabel('M4')->state);
+        self::assertContains(['equipment_unit.changed', (string) $this->admin->id], $this->auditEntries('equipment_unit'));
+
+        self::assertSame('A validated sheet cannot change.', $this->callToolError($this->adminToken, 'validate_inventory_sheet', ['inventoryId' => $inventoryId, 'sheetId' => $sheetId]));
     }
 
     public function testAnIndividualSheetRefusesAStateThatNoTransitionReaches(): void
