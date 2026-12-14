@@ -239,6 +239,7 @@ final class TriageDefectReportTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('Content-Type', 'image/svg+xml');
             self::assertStringContainsString('<svg', (string) $this->client->getResponse()->getContent());
+            self::assertStringContainsString('href="data:image/svg+xml;base64,', (string) $this->client->getResponse()->getContent(), 'The QR code shows the Bosco logo.');
         }
     }
 

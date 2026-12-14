@@ -1,10 +1,15 @@
 # yaml-language-server: $schema=../schema.json
-# The QR codes that open the public defect report form (ADR 0017), served by ShowEquipmentQrCode.
+# The QR codes that open the public defect report form (ADR 0017, ADR 0018), served by ShowEquipmentQrCode.
 endroid_qr_code:
     # The bundle route renders any text as a QR code. The application builds its QR codes itself.
     route_enabled: false
     builders:
         svg:
             writer: Endroid\QrCode\Writer\SvgWriter
-            # A printed sticker wears out: the medium level still reads with 15% of the code damaged.
-            error_correction_level: medium
+            # The logo hides the modules under it, and a printed sticker wears out: the quartile level still reads
+            # with 25% of the code damaged.
+            error_correction_level: quartile
+            # The SVG writer needs both sizes of an SVG logo. They keep the 10:3 ratio of the file, on a 300 px code.
+            logo_path: '%kernel.project_dir%/assets/images/qr-code-logo.svg'
+            logo_resize_to_width: 110
+            logo_resize_to_height: 33
