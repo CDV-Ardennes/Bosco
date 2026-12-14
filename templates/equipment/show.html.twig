@@ -16,7 +16,7 @@
             {% set inventory_in_progress = inventories|filter(inventory => inventory.inProgress)|first %}
             {% if inventory_in_progress or can_start_inventory %}
                 <form method="post" action="{{ path('inventory_start', params) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                     <button class="button" type="submit">{{ (inventory_in_progress ? 'inventory.action.resume' : 'inventory.action.start')|trans }}</button>
                 </form>
             {% endif %}
@@ -115,7 +115,7 @@
                                     <a class="{{ item_class }}" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
                                 {% endif %}
                                 <form method="post" action="{{ path('equipment_unit_remove', unit_params) }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                     <button class="{{ item_class }}" type="submit" aria-label="{{ 'equipment.action.remove_unit_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.remove_unit'|trans }}</button>
                                 </form>
                             {% endset %}
@@ -177,7 +177,7 @@
 
     <form class="danger-zone" method="post" action="{{ path('equipment_delete', params) }}">
         <p>{{ 'equipment.show.delete_help'|trans }}</p>
-        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
         <button class="button button--danger" type="submit">{{ 'equipment.action.delete'|trans }}</button>
     </form>
 {% endblock %}

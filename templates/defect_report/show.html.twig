@@ -51,7 +51,7 @@
         <h2 id="triage-title">{{ 'defect_report.show.triage'|trans }}</h2>
         {% if report.pending %}
             <form class="plate form" method="post" action="{{ path('defect_report_acknowledge', params) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                 {% if report.canPutOutOfService() %}
                     <div class="choices">
                         <label class="choice" for="put_out_of_service">
@@ -68,7 +68,7 @@
                 </div>
             </form>
             <form id="defect-report-ignore" method="post" action="{{ path('defect_report_ignore', params) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
             </form>
         {% else %}
             {% set status = ('defect_report_status.' ~ report.status.value)|trans %}

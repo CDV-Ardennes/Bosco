@@ -28,7 +28,7 @@
                         <span class="state state--repair">{{ 'access_token.state.expired'|trans }}</span>
                     {% else %}
                         <form method="post" action="{{ path('access_token_revoke', {slug: association.slug.value, id: token.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                             <span class="state state--available">{{ 'access_token.state.active'|trans }}</span>
                             <button class="button button--danger" type="submit">{{ 'access_token.action.revoke'|trans }}</button>
                         </form>

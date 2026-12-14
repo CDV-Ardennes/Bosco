@@ -2,7 +2,9 @@ HTTP_PORT ?= 80
 HTTPS_PORT ?= 443
 HTTP3_PORT ?= 443
 DATABASE_PORT ?= 5432
-DOCKER_COMPOSE = EXTERNAL_USER_ID=$(shell id -u) HTTP_PORT=$(HTTP_PORT) HTTPS_PORT=$(HTTPS_PORT) HTTP3_PORT=$(HTTP3_PORT) DATABASE_PORT=$(DATABASE_PORT) docker compose
+# The browser connects to the Mercure hub on the origin of the app, so its URL follows the HTTPS port.
+MERCURE_PUBLIC_URL ?= https://localhost$(if $(filter 443,$(HTTPS_PORT)),,:$(HTTPS_PORT))/.well-known/mercure
+DOCKER_COMPOSE = EXTERNAL_USER_ID=$(shell id -u) HTTP_PORT=$(HTTP_PORT) HTTPS_PORT=$(HTTPS_PORT) HTTP3_PORT=$(HTTP3_PORT) DATABASE_PORT=$(DATABASE_PORT) MERCURE_PUBLIC_URL=$(MERCURE_PUBLIC_URL) docker compose
 
 .PHONY: help
 help: ## Display this help message
@@ -75,6 +77,10 @@ cs-check: ## Check code style without writing (what the CI runs)
 .PHONY: test
 test: vendor/ ## Run the test suite
 	@$(DOCKER_COMPOSE) exec -T php ./vendor/bin/phpunit --testdox --colors=always
+
+.PHONY: e2e
+e2e: ## Run the end-to-end tests (Playwright) against the running app, after `make reset`
+	@$(DOCKER_COMPOSE) run --rm playwright sh -c 'npm ci --no-audit --no-fund && npx playwright test'
 
 .PHONY: stan
 stan: vendor/ ## Run the static analysis

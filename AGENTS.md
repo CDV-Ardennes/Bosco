@@ -33,6 +33,9 @@ Key ADRs:
   aggregates, and `#[ValidValueObject]` checks value objects during validation.
 - `0016-frontend-assets-and-javascript.md`: AssetMapper with no build step;
   JavaScript, Stimulus and Symfony UX are allowed.
+- `0023-test-strategy.md`: the test pyramid, what each level covers, and the
+  rule that an end-to-end test is written only when a functional test can't
+  cover the case.
 
 ## Data model
 
@@ -84,6 +87,7 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   make reset       # rebuild the dev database and load fixtures
   make reset-test  # rebuild the test database
   make test        # PHPUnit
+  make e2e         # Playwright end-to-end tests, against the app after make reset
   make stan        # PHPStan
   make lint        # lint:container, lint:yaml, lint:twig, doctrine:schema:validate
   make cs          # fix code style (php-cs-fixer, twig-cs-fixer)

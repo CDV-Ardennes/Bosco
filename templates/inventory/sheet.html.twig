@@ -41,7 +41,7 @@
         {% if sheet %}
             <form class="danger-zone" method="post" action="{{ path('inventory_sheet_delete', inventory_params|merge({sheetId: sheet.id})) }}">
                 <p>{{ 'inventory.sheet.delete_help'|trans }}</p>
-                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                 <button class="button button--danger" type="submit">{{ 'inventory.sheet.action.delete'|trans }}</button>
             </form>
         {% endif %}

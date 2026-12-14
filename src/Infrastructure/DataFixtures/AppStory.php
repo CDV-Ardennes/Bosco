@@ -86,7 +86,8 @@ final class AppStory extends Story
     }
 
     /**
-     * Creates the association, its admin and three members.
+     * Creates the association, its admin and three members. One member has a known email, membre-<admin>@example.com,
+     * for the end-to-end tests (ADR 0023).
      *
      * @return array{Association, User}
      */
@@ -97,7 +98,8 @@ final class AppStory extends Story
             'association' => $association,
             'email' => new Email($adminLocalPart.'@example.com'),
         ]);
-        UserFactory::createMany(3, ['association' => $association]);
+        UserFactory::createOne(['association' => $association, 'email' => new Email('membre-'.$adminLocalPart.'@example.com')]);
+        UserFactory::createMany(2, ['association' => $association]);
 
         return [$association, $admin];
     }

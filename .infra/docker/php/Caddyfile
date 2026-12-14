@@ -29,6 +29,7 @@
 	header ?Permissions-Policy "browsing-topics=()"
 
 	@phpRoute {
+		not path /.well-known/mercure*
 		not file {path}
 	}
 	rewrite @phpRoute index.php
@@ -45,5 +46,22 @@
 
 	file_server {
 		hide *.php
+	}
+
+	# The hub of the real-time updates (ADR 0022). Publishers and subscribers sign their tokens with the same key, and
+	# every update is private: there is no "anonymous" directive. The default Bolt transport keeps the history in
+	# /data/caddy/mercure.db, and compose mounts /data as a volume.
+	# Both addresses of this site share the hub by its name: the app publishes on php:80, the browser subscribes on HTTPS.
+	mercure {
+		name bosco
+		issuer {$MERCURE_ISSUER} {
+			publisher {
+				jwt {env.MERCURE_JWT_SECRET}
+			}
+			subscriber {
+				jwt {env.MERCURE_JWT_SECRET}
+			}
+		}
+		resource_identifier {$MERCURE_PUBLIC_URL}
 	}
 }

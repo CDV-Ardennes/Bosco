@@ -4,6 +4,11 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Doctrine;
 
 use App\Domain\Event\AssociationDeleted;
+use App\Domain\Event\EquipmentUnitCreated;
+use App\Domain\Event\InventoryCreated;
+use App\Domain\Event\InventorySheetCreated;
+use App\Domain\Event\InventorySheetDeleted;
+use App\Domain\Event\LifecycleEvent;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\DefectReport;
@@ -303,6 +308,41 @@ final class LifecycleEventListenerTest extends KernelTestCase
             ],
             array_map(static fn (array $entry): array => [$entry['action'], $entry['target_id'], $entry['changes']], $entries),
         );
+    }
+
+    public function testTheEventOfAChildEntityCarriesTheIdOfItsParent(): void
+    {
+        $association = $this->association();
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $this->userRepository->save($user);
+        $inventoryRepository = self::getContainer()->get(InventoryRepository::class);
+        $inventory = Inventory::start($equipment, $user);
+        $parents = [];
+        // The dispatcher dispatches each event by its class.
+        foreach ([EquipmentUnitCreated::class, InventoryCreated::class, InventorySheetCreated::class, InventorySheetDeleted::class] as $class) {
+            self::getContainer()->get(EventDispatcherInterface::class)->addListener(
+                $class,
+                static function (LifecycleEvent $event) use (&$parents): void {
+                    $parents[$event->action()] = $event->parentId;
+                },
+            );
+        }
+
+        $this->equipmentRepository->save($equipment);
+        $inventoryRepository->save($inventory);
+        $sheet = $inventory->recordSheet($unit, null, EquipmentState::InService, null, $user);
+        $inventoryRepository->save($inventory);
+        $inventory->removeDraft($sheet->id);
+        $inventoryRepository->save($inventory);
+
+        self::assertSame([
+            'equipment_unit.created' => (string) $equipment->id,
+            'inventory.created' => null,
+            'inventory_sheet.created' => (string) $inventory->id,
+            'inventory_sheet.deleted' => (string) $inventory->id,
+        ], $parents);
     }
 
     public function testDeletingAnAssociationDispatchesAnEventAndDeletesItsAuditLog(): void

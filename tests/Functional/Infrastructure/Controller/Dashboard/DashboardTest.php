@@ -4,9 +4,13 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Infrastructure\Controller\Dashboard;
 
 use App\Domain\Model\Association;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\Inventory;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\InventoryRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -81,6 +85,42 @@ final class DashboardTest extends WebTestCase
         );
         // The processing mode is on the category page, not on the dashboard.
         self::assertSelectorNotExists('.category-bibs .bib__band');
+    }
+
+    public function testItListsTheSessionsInProgressWithTheirDraftsAndRemainingUnits(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
+        $equipment = EquipmentFactory::createOne(['category' => $category, 'name' => 'Gilets', 'unitLabels' => ['M1', 'M2', 'M3']]);
+        $user = UserFactory::createOne(['association' => $this->association]);
+        self::mockTime('2026-12-11 09:00:00');
+        $inventory = Inventory::start($equipment, $user);
+        [$m1] = $equipment->units();
+        $inventory->recordSheet($m1, null, EquipmentState::InService, null, $user);
+        self::getContainer()->get(InventoryRepository::class)->save($inventory);
+        $closed = Inventory::start(EquipmentFactory::createOne(['category' => $category, 'name' => 'Bouées', 'unitLabels' => ['B1']]), $user);
+        $closed->close(null);
+        self::getContainer()->get(InventoryRepository::class)->save($closed);
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        self::assertSame(
+            [['Gilets', 'Commencé le 11/12/2026 · 1 brouillon · 2 unités à inventorier', '/club-de-voile/materiel/'.$equipment->id.'/inventaires/'.$inventory->id]],
+            $crawler->filter('#live-dashboard-sessions li')->each(static fn ($session): array => [
+                $session->filter('.results__name')->text(),
+                $session->filter('.results__detail')->text(),
+                $session->filter('a')->attr('href'),
+            ]),
+        );
+    }
+
+    public function testItSaysWhenNoSessionIsInProgress(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+
+        $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        self::assertSelectorTextSame('#live-dashboard-sessions .empty', 'Aucun inventaire en cours.');
     }
 
     public function testItInvitesToCreateTheFirstCategory(): void

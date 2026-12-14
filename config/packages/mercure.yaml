@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../schema.json
+# The hub that FrankenPHP embeds (ADR 0022). The app publishes to the internal URL, so that the worker and the console
+# commands can publish too. The publisher tokens and the subscriber cookies are signed with the same key.
+mercure:
+    hubs:
+        default:
+            url: '%env(MERCURE_URL)%'
+            public_url: '%env(MERCURE_PUBLIC_URL)%'
+            # In debug mode, the bundle names the cookie "mercure_access_token", for a hub in "playground" mode. The
+            # hub of the Caddyfile has no playground: it reads the name of protocol 1.0 in every environment.
+            cookie_name: '__Secure-mercure_access_token'
+            jwt:
+                secret: '%env(MERCURE_JWT_SECRET)%'
+                publish: ['*']
+                # RFC 9068 claims of protocol 1.0. "iss" is the issuer of the Caddyfile. "aud" defaults to public_url.
+                claims:
+                    iss: '%env(MERCURE_ISSUER)%'
+                    sub: bosco
+                    client_id: bosco

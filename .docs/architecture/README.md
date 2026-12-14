@@ -30,6 +30,8 @@ supersedes the old one, and set the status of the old one to
 | 0019 | [Pagination](0019-pagination.md)                             | Accepted |
 | 0020 | [Association notifications](0020-association-notifications.md) | Accepted |
 | 0021 | [MCP server and personal access tokens](0021-mcp-server-and-personal-access-tokens.md) | Accepted |
+| 0022 | [Real-time updates with Mercure](0022-real-time-updates-with-mercure.md) | Accepted |
+| 0023 | [Test strategy](0023-test-strategy.md)                       | Accepted |
 
 ## Format
 

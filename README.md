@@ -37,25 +37,28 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 `make reset` charge des comptes de démonstration. Leur mot de passe est
 `!ChangeMe!`.
 
-| Compte                     | Rôle                                                                                 |
-|----------------------------|--------------------------------------------------------------------------------------|
-| `admin@example.com`        | Super administrateur de la plateforme                                                |
-| `cvvfcm@example.com`       | Administrateur du Club de Voile des Vieilles-Forges de Charleville-Mézières (CVVFCM) |
-| `ski-lanildut@example.com` | Administrateur du Ski club de Lanildut                                               |
+| Compte                            | Rôle                                                                                 |
+|-----------------------------------|--------------------------------------------------------------------------------------|
+| `admin@example.com`               | Super administrateur de la plateforme                                                |
+| `cvvfcm@example.com`              | Administrateur du Club de Voile des Vieilles-Forges de Charleville-Mézières (CVVFCM) |
+| `ski-lanildut@example.com`        | Administrateur du Ski club de Lanildut                                               |
+| `membre-cvvfcm@example.com`       | Membre du CVVFCM, sans droit d'administration                                        |
+| `membre-ski-lanildut@example.com` | Membre du Ski club de Lanildut, sans droit d'administration                          |
 
 ### Commandes utiles
 
-| Commande          | Effet                                                  |
-|-------------------|--------------------------------------------------------|
-| `make help`       | Liste toutes les commandes                             |
-| `make up`         | Démarre les conteneurs                                 |
-| `make down`       | Arrête les conteneurs                                  |
-| `make reset`      | Recrée la base de développement et charge les fixtures |
-| `make test`       | Lance les tests                                        |
-| `make cs`         | Corrige le style du code                               |
-| `make qa`         | Lance toutes les vérifications de la CI                |
-| `make cli`        | Ouvre un shell dans le conteneur PHP                   |
-| `make clean`      | Arrête les conteneurs et supprime toutes les données   |
+| Commande     | Effet                                                            |
+|--------------|------------------------------------------------------------------|
+| `make help`  | Liste toutes les commandes                                       |
+| `make up`    | Démarre les conteneurs                                           |
+| `make down`  | Arrête les conteneurs                                            |
+| `make reset` | Recrée la base de développement et charge les fixtures           |
+| `make test`  | Lance les tests                                                  |
+| `make e2e`   | Lance les tests de bout en bout (Playwright), après `make reset` |
+| `make cs`    | Corrige le style du code                                         |
+| `make qa`    | Lance toutes les vérifications de la CI                          |
+| `make cli`   | Ouvre un shell dans le conteneur PHP                             |
+| `make clean` | Arrête les conteneurs et supprime toutes les données             |
 
 ## Contribuer
 

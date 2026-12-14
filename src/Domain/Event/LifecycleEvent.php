@@ -18,6 +18,8 @@ abstract readonly class LifecycleEvent
      * @param array<string, mixed> $changes     by column name: the values for a creation, [old, new] for a change,
      *                                          a label for a deletion. Never a password hash.
      * @param User|null            $actor       the logged-in user, null for a console command, a fixture or a worker
+     * @param string|null          $parentId    UUID of the parent of a child entity: the inventory of a sheet, the
+     *                                          equipment of a unit (ADR 0022). Null for an aggregate root.
      */
     public function __construct(
         public ?Association $association,
@@ -25,6 +27,7 @@ abstract readonly class LifecycleEvent
         public array $changes,
         public ?User $actor,
         public \DateTimeImmutable $occurredAt,
+        public ?string $parentId = null,
     ) {
     }
 

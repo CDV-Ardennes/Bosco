@@ -353,3 +353,11 @@ html:has(> body > .app) {
         padding: var(--space-5) var(--space-4) var(--space-7);
     }
 }
+
+/*
+ * A region of the page that the hub keeps up to date (ADR 0022). The wrapper only marks the region: its children stay
+ * in the grid of the main column.
+ */
+.live-region {
+    display: contents;
+}

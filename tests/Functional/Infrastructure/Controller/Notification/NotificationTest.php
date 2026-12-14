@@ -19,12 +19,14 @@ use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Mime\Email as MimeEmail;
 use Symfony\Component\Mime\RawMessage;
 
@@ -112,6 +114,44 @@ final class NotificationTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.notification--unread'));
         self::assertCount(0, $crawler->selectButton('Tout marquer comme lu'));
         self::assertSame(0, $this->unread());
+    }
+
+    public function testTheSidebarShowsTheUnreadCountToTheAdminsOnEveryPage(): void
+    {
+        $this->notify($this->equipment(ProcessingMode::Individual, 'Minibus'), 'Voyant moteur allumé');
+        $this->client->loginUser($this->admin);
+
+        $crawler = $this->client->request('GET', '/club-de-voile/materiel');
+
+        self::assertSelectorTextSame('#live-sidebar-notifications .count', '1');
+        self::assertSame('1 notification non lue', $crawler->filter('#live-sidebar-notifications .count')->attr('aria-label'));
+    }
+
+    public function testCreatingAndReadingANotificationIsAPrivateSignalToTheAdmins(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Quantity, 'Plots', ['quantity' => 24]);
+        $inventory = Inventory::start($equipment, $this->member);
+        self::getContainer()->get(InventoryRepository::class)->save($inventory);
+        $this->client->loginUser($this->member);
+        $this->client->request('GET', '/club-de-voile/materiel/'.$equipment->id.'/inventaires/'.$inventory->id.'/fiches/new');
+        $this->client->submitForm('Enregistrer en brouillon', ['inventory_sheet[quantity]' => 22]);
+        $this->client->loginUser($this->admin);
+        $crawler = $this->client->request('GET', '/club-de-voile/notifications');
+        $this->client->submit($crawler->filter('tr.notification--unread form')->form());
+        $this->notify($equipment, 'Pneu crevé');
+        $this->client->request('GET', '/club-de-voile/notifications');
+        $this->client->submitForm('Tout marquer comme lu');
+
+        $topic = 'http://localhost/associations/'.$this->association->id.'/notifications';
+        $updates = array_values(array_filter(
+            TestHub::in(self::getContainer())->updates(),
+            static fn (Update $update): bool => [$topic] === $update->getTopics(),
+        ));
+        self::assertSame(
+            ['notification.created', 'notification.read', 'notification.all_read'],
+            array_map(static fn (Update $update): mixed => ((array) json_decode($update->getData(), true, flags: \JSON_THROW_ON_ERROR))['type'] ?? null, $updates),
+        );
+        self::assertSame([true, true, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $updates));
     }
 
     public function testAMemberWhoIsNotAnAdminSeesNoNotification(): void
