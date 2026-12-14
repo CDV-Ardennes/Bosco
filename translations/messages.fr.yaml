@@ -322,8 +322,6 @@ dashboard:
     quick_links: Accès rapides
     categories: Classer le matériel de l’association et choisir comment il est suivi.
     first_category: Créer la première catégorie
-    association: L’association
-    members: '{0}membre|{1}membre|]1,Inf[membres'
 
 admin:
     dashboard:

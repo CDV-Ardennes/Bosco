@@ -52,19 +52,6 @@
     gap: var(--space-7);
 }
 
-.dashboard__columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    gap: var(--space-6);
-    align-items: start;
-}
-
-@media (max-width: 64rem) {
-    .dashboard__columns {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
 /* Style guide */
 
 .guide {

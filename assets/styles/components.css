@@ -378,6 +378,14 @@
     list-style: none;
 }
 
+/* On a phone, two bibs per row keep a list of categories within one or two screens. */
+@media (max-width: 48rem) {
+    .bib-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+}
+
 /* A dashed plate invites to add the first item of a list. */
 
 .bib--empty {

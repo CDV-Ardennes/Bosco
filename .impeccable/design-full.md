@@ -267,7 +267,7 @@ Text sizes come from the scale `--text-xs` 0.8125rem, `--text-sm` 0.875rem, `--t
 - **Narrow screens (48rem and below):** the rail becomes a compact top bar: the mark, the club (2rem badge, name in one muted line with an ellipsis) and a "Menu" button. The button opens the navigation and the footer (`.sidebar.is-open`). The button exists only when JavaScript runs (`.has-menu-toggle` on `<html>`, set by `assets/app.js`); without JavaScript the rail stays expanded. The page padding becomes 1.5rem 1rem 3rem.
 - **Page header:** title and context on the left, actions on the right, aligned to the bottom; one column below 40rem.
 - **Bib grid:** `repeat(auto-fill, minmax(12rem, 1fr))` with a 1rem gap.
-- **Dashboard:** main column and a 20rem side column, one column below 64rem.
+- **Dashboard:** one column: the page header, then the category bibs. Below 48rem, the bib grid has two columns with a 0.75rem gap.
 - **Spacing:** one scale in 4px steps (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4rem). Sections inside a page are 2rem to 3rem apart; items inside a section are 0.75rem to 1rem apart.
 - **Forms:** one field per row, inputs at most 32rem wide, 1.5rem between fields. A form on a plate is at most 40rem wide.
 
@@ -298,7 +298,7 @@ Flat. Plates sit on the ground with one soft shadow, the way a bib lies on a jer
 The race bib: the unit that shows a piece of equipment, a category or a count.
 - **Shape:** a plate (6px radius, plate shadow) with a 10px band on top, painted as a background so it follows the radius. Padding 26px (band plus 1rem) on top, 1rem on the sides and bottom. Two pin holes under the band.
 - **Content:** the number is the focal element. `bib__number` (Archivo Narrow 700, 2.75rem, or 3.75rem with `bib--large`), then `bib__title` (Archivo 700, 1.25rem), `bib__label` (700) and `bib__meta` (0.875rem, muted).
-- **Banded:** `bib--banded` replaces the 10px band with a 1.5rem `bib__band` that prints one word in uppercase plate-coloured text. Categories use it for their tracking mode, with an ink band and their position as the number. The pin holes move under the wider band.
+- **Banded:** `bib--banded` replaces the 10px band with a 1.5rem `bib__band` that prints one word in uppercase plate-coloured text. The band stays ink when the word is not an equipment state. The pin holes move under the wider band. No page uses it at the moment: the dashboard shows the categories as plain bibs, with their position as the number.
 - **States:** `bib--available` (green band), `bib--out` (blue), `bib--repair` (red), `bib--retired` (ink). Without a modifier the band is ink.
 - **Link:** when a bib contains a link, the whole plate is the target (the link's `::after` covers it). Hover lifts the plate by 2px with `--shadow-lift`; focus draws a 2px ink outline around the plate. With `prefers-reduced-motion: reduce` the plate does not move.
 - **Empty:** `bib--empty` has no band, no pin holes and no shadow, and a 2px dashed line border. It invites to add the first item.
@@ -308,7 +308,7 @@ The race bib: the unit that shows a piece of equipment, a category or a count.
 The band of a bib at text size, for tables and lists: a 1.1rem by 0.8rem swatch whose top 40% is the state colour, followed by the state name (600). The "to repair" tag also colours its text red.
 
 ### Results
-A list ranked like a race result, on a plate. Each row has the rank (Archivo Narrow 700, 1.25rem, muted), the name (600) with an optional muted detail, and a value (Archivo Narrow 700, tabular). `results__value--late` turns the value red. Rows are separated by 1px lines. `results--plain` drops the rank column: the rows are facts (counts, totals), not a ranking. A name in a results row can be a link, underlined on hover only. The dashboard uses a plain results list for the association's member and category counts.
+A list ranked like a race result, on a plate. Each row has the rank (Archivo Narrow 700, 1.25rem, muted), the name (600) with an optional muted detail, and a value (Archivo Narrow 700, tabular). `results__value--late` turns the value red. Rows are separated by 1px lines. `results--plain` drops the rank column: the rows are facts (counts, totals), not a ranking. A name in a results row can be a link, underlined on hover only. The platform dashboard uses a plain results list for its quick links.
 
 ### Buttons
 - **Primary** (`.button`, and a `<button type="submit">` without a class in a form): ink background, on-ink text, 700, 2px ink border, 4px radius, minimum height 2.75rem. Hover: ink soft.
