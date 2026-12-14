@@ -117,6 +117,20 @@ components:
   button-danger-hover:
     backgroundColor: "{colors.bosco-red}"
     textColor: "{colors.on-red}"
+  menu:
+    backgroundColor: "{colors.plate}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.plate}"
+    padding: "0.25rem"
+    width: "14rem"
+  menu-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0.5rem 0.75rem"
+    height: "2.75rem"
+  menu-item-hover:
+    backgroundColor: "{colors.sunk}"
   bib:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.ink}"
@@ -303,6 +317,14 @@ A list ranked like a race result, on a plate. Each row has the rank (Archivo Nar
 - **Disabled:** 45% opacity, `not-allowed` cursor.
 - `.actions` groups buttons with a 0.75rem gap.
 
+### Menu button
+A list of more than 2 actions on one subject (a row of a table, the state of an equipment) opens from one secondary button, so that the row stays short. A list of 1 or 2 actions keeps its buttons. The partial is `templates/_action_menu.html.twig`.
+- **Button:** a secondary button with a chevron drawn with CSS borders, pointing down. In a unit row, its accessible name includes the unit ("Actions : unité M1").
+- **Menu:** an HTML popover. The browser opens it, and closes it on Escape or on a click outside, without JavaScript. CSS anchor positioning places it 0.25rem under the button, and flips it above or to the left when the screen is too small. Without anchor positioning, the browser shows it in the middle of the screen. A plate (6px radius, 1px line, `--shadow-plate`), 0.25rem padding, at least 14rem wide.
+- **Items:** the full width of the menu, minimum height 2.75rem, label typography (600, 0.875rem), left aligned, 4px radius. Hover: sunk background. A destructive item (`menu__item--danger`) has red text, and a red background with on-red text on hover, like the danger button. It comes last in its group.
+- **Groups:** when the menu holds two kinds of actions, each group starts with a muted section label (800, 0.8125rem, uppercase, 0.1em tracking). A 1px line separates the groups.
+- **Motion:** the menu fades in and moves down by 0.25rem, with the one duration and easing curve.
+
 ### Danger zone
 A destructive action stands alone at the end of the page: 3rem below the content, above a 1px line, with a short muted explanation on the left and the danger button on the right.
 
@@ -347,6 +369,7 @@ Flashes are 4px-radius boxes with a 1px border: green border and green tint for 
 - **Do** keep the band ink (`--color-ink`) when the bib has no state.
 - **Do** use the ink button (`.button`) for the one primary action of a page, and `.button--secondary` for the others.
 - **Do** put a destructive action alone in a `.danger-zone`, as a `.button--danger` outlined in red.
+- **Do** group a list of more than 2 actions in a menu button, and keep a list of 1 or 2 actions as buttons.
 - **Do** animate with `var(--duration)` (160ms) and `var(--ease)` (`cubic-bezier(0.16, 1, 0.3, 1)`), and only `background-color`, `color`, `box-shadow` and `transform`. Under `prefers-reduced-motion: reduce`, transitions are cut and nothing moves.
 - **Do** put text on a red fill in `var(--color-on-red)`, never a fixed white.
 - **Do** make the number the focal element of a bib; the title sits under it in Archivo.
