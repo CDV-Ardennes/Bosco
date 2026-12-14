@@ -150,7 +150,7 @@ visitors: they write the defect reports (ADR 0017).
 
 - In dev and test, `AI_MODEL=fake` answers with `Infrastructure/Ai/Fake/FakeModel`
   through `FakeOrRealPlatform`: no call to a provider. A developer who sets a
-  real key and model in `.env.local` talks to Mistral. `make e2e` runs against
+  real key and model in `.env.dev.local` talks to Mistral. `make e2e` runs against
   the fake model.
 - A test can queue the results of the fake model, such as tool calls. In the
   test environment, `KernelPsr18Client` sends the MCP requests of a turn to the
