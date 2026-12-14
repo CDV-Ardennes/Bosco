@@ -226,7 +226,7 @@ final class ChatTest extends WebTestCase
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
             'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
-            'bosco_record_inventory_sheet', 'bosco_start_or_resume_inventory',
+            'bosco_record_inventory_sheet', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
 

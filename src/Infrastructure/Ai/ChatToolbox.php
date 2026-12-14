@@ -19,7 +19,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * "assistant" has no local tool, so this class replaces it.
  *
  * - A write that needs a confirmation doesn't run: the model reads that it waits for the user, and the turn saves it
- *   as a pending action. Only record_inventory_sheet writes with no confirmation.
+ *   as a pending action. Only record_inventory_sheet and validate_inventory_sheet write with no
+ *   confirmation.
  * - The model can't copy the bytes of a photo into an argument. The tools that take a photo get a "photoId" argument
  *   instead, the id of a photo of the conversation, and the toolbox sends the photo in base64.
  */

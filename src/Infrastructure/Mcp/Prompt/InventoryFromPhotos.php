@@ -43,7 +43,8 @@ final readonly class InventoryFromPhotos
                  me whether to record it out of service. Without my answer, record it as present.
             3. Call record_inventory_sheet with the inventoryId and the unitLabel (or the state, or the quantity),
                a short comment on what you saw, and the photo when your client can send its bytes. Record drafts:
-               validate only when I ask for it.
+               validate only when I ask for it. To validate a draft that exists, call validate_inventory_sheet
+               with its sheet id.
             4. After each sheet, tell me which units remain. At the end, summarise the units found, the units out
                of service, and the units that remain.
 
