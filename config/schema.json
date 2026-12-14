@@ -11788,6 +11788,35 @@
                 },
                 "additionalProperties": false
             },
+            "stimulus": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "controller_paths": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            }
+                        ],
+                        "default": [
+                            "%kernel.project_dir%/assets/controllers"
+                        ]
+                    },
+                    "controllers_json": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "%kernel.project_dir%/assets/controllers.json"
+                    }
+                },
+                "additionalProperties": false
+            },
             "translation": {
                 "anyOf": [
                     {
@@ -13380,6 +13409,9 @@
         "security": {
             "$ref": "#/$defs/nodes/security"
         },
+        "stimulus": {
+            "$ref": "#/$defs/nodes/stimulus"
+        },
         "translation": {
             "$ref": "#/$defs/nodes/translation"
         },
@@ -13455,6 +13487,9 @@
                     "$ref": "#/$defs/nodes/security"
                 },
                 "services": true,
+                "stimulus": {
+                    "$ref": "#/$defs/nodes/stimulus"
+                },
                 "translation": {
                     "$ref": "#/$defs/nodes/translation"
                 },
@@ -13536,6 +13571,9 @@
                     "$ref": "#/$defs/nodes/security"
                 },
                 "services": true,
+                "stimulus": {
+                    "$ref": "#/$defs/nodes/stimulus"
+                },
                 "translation": {
                     "$ref": "#/$defs/nodes/translation"
                 },
@@ -13615,6 +13653,9 @@
                 },
                 "security": {
                     "$ref": "#/$defs/nodes/security"
+                },
+                "stimulus": {
+                    "$ref": "#/$defs/nodes/stimulus"
                 },
                 "translation": {
                     "$ref": "#/$defs/nodes/translation"

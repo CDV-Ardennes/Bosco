@@ -3,6 +3,7 @@
  *
  * The importmap() Twig function of base.html.twig includes this file in the page.
  */
+import './stimulus_bootstrap.js';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';

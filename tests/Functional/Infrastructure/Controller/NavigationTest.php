@@ -103,6 +103,26 @@ final class NavigationTest extends WebTestCase
         self::assertSelectorTextSame('.sidebar__footer form[action="/logout"] button', 'Se déconnecter');
     }
 
+    public function testTheFooterOffersTheThreeThemes(): void
+    {
+        $this->logInMember();
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        $switch = $crawler->filter('.sidebar__footer fieldset.theme-switch');
+        self::assertSame('theme', $switch->attr('data-controller'));
+        // The theme controller shows the selector, so that it stays hidden without JavaScript.
+        self::assertNotNull($switch->attr('hidden'));
+        self::assertSame('Thème', $switch->filter('legend')->text());
+        self::assertSame(
+            [['Auto', 'auto'], ['Clair', 'light'], ['Sombre', 'dark']],
+            $switch->filter('label')->each(static fn (Crawler $label): array => [
+                $label->text(),
+                (string) $label->filter('input[type="radio"][name="theme"]')->attr('value'),
+            ]),
+        );
+    }
+
     private function logInMember(): void
     {
         $this->client->loginUser(UserFactory::createOne([
