@@ -126,7 +126,8 @@ final class ConversationTest extends TestCase
         self::assertSame([], $conversation->pendingActions());
 
         $conversation->completeAction($action->id, '{"defectReportId": "x"}');
-        self::assertSame('{"defectReportId": "x"}', $action->content);
+        // The result of the tool alone can say "pending", such as the status of a defect report: the model must know that the user confirmed.
+        self::assertSame('L’utilisateur a confirmé l’action. Réponse de l’outil : {"defectReportId": "x"}', $action->content);
     }
 
     public function testACancelledActionTellsTheModelThatItDidNotRun(): void

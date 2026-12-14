@@ -35,6 +35,7 @@ class Conversation
     /** The tool result that the model reads while a write waits for the user. */
     public const string PENDING_ACTION_RESULT = 'Action en attente de la confirmation de l’utilisateur. Elle n’a pas encore été exécutée.';
     public const string CANCELLED_ACTION_RESULT = 'L’utilisateur a annulé cette action. Elle n’a pas été exécutée.';
+    public const string CONFIRMED_ACTION_RESULT = 'L’utilisateur a confirmé l’action. Réponse de l’outil : %s';
 
     #[Id]
     #[Column(type: 'conversation_id')]
@@ -214,7 +215,7 @@ class Conversation
             throw ChatException::actionNotConfirmed($actionId);
         }
 
-        $action->complete($result);
+        $action->complete(\sprintf(self::CONFIRMED_ACTION_RESULT, $result));
         $this->touch();
     }
 

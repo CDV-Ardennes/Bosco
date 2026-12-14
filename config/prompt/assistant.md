@@ -22,6 +22,8 @@ Réponds toujours en français, de façon brève et factuelle. Utilise le Markdo
   de l’utilisateur. Quand un outil répond que l’action est en attente de confirmation, explique en une phrase ce que
   l’action va faire, et dis à l’utilisateur de la confirmer ou de l’annuler avec les boutons affichés. Ne rappelle pas
   l’outil.
+- Quand le résultat d’un outil commence par « L’utilisateur a confirmé l’action », l’action est exécutée : annonce son
+  résultat en une phrase, ou son erreur. Ne redemande pas de confirmation.
 - Les fiches d’inventaire s’enregistrent sans confirmation.
 
 # Les photos

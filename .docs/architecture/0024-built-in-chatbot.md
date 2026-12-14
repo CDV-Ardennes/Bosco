@@ -86,6 +86,12 @@ visitors: they write the defect reports (ADR 0017).
   the user saw, puts the result in place of the pending text, then runs a turn
   so that the model reports the result. Cancel saves "cancelled by the user" as
   the result, and runs no turn. A new message cancels the pending actions.
+- The result of a confirmed action starts with "the user confirmed the action".
+  The result of a tool alone can say "pending", such as the status of a new
+  defect report, and the model then asked for the confirmation again.
+- The turn after a confirmation leaves out the text in which the model asked
+  for the confirmation, because no message of the user follows it. Mistral
+  refuses a conversation that ends with a message of the assistant.
 - The toolbox decorates `ai.toolbox.assistant` instead of listening to the
   `ToolCallRequested` event of Symfony AI: the decision and the pending ids stay
   in one class, and the event would need a listener with the state of the turn.

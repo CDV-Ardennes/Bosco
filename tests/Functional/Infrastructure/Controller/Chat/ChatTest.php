@@ -31,6 +31,7 @@ use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallMessage;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
@@ -256,6 +257,7 @@ final class ChatTest extends WebTestCase
     public function testADefectReportWithAPhotoRunsOnlyAfterTheConfirmation(): void
     {
         $equipment = $this->pooled('M4');
+        $lastMessage = null;
         $this->fakeModel()->queue(
             static function (MessageBag $messages) use ($equipment): ToolCallResult {
                 preg_match('/photoId : ([0-9a-f-]{36})/', (string) $messages->getUserMessage()?->asText(), $matches);
@@ -269,7 +271,11 @@ final class ChatTest extends WebTestCase
                 ])]);
             },
             new TextResult('Confirmez le signalement.'),
-            new TextResult('Le signalement est créé.'),
+            static function (MessageBag $messages) use (&$lastMessage): TextResult {
+                $lastMessage = array_last($messages->getMessages());
+
+                return new TextResult('Le signalement est créé.');
+            },
         );
 
         $this->client->loginUser($this->member);
@@ -303,6 +309,10 @@ final class ChatTest extends WebTestCase
         self::assertStringContainsString('defectReportId', $action->content);
         $messages = $conversation->messages();
         self::assertSame('Le signalement est créé.', $messages[\count($messages) - 1]->content);
+        // Mistral refuses a conversation that ends with a message of the assistant: the text that asked for the
+        // confirmation is left out of the follow-up turn.
+        self::assertInstanceOf(ToolCallMessage::class, $lastMessage);
+        self::assertStringContainsString('defectReportId', (string) $lastMessage->asText());
     }
 
     public function testACancelledActionDoesNotRun(): void

@@ -117,6 +117,10 @@ final readonly class SymfonyAiChatAgent implements ChatAgent
     /**
      * The messages of the conversation for the model. The system prompt comes from the configuration of the agent. Only
      * the photo of the last message of the user is sent as an image: the model reads the older ones as a photoId.
+     *
+     * A text of the assistant that no message of the user follows is the request for a confirmation. It is left out:
+     * the turn after the confirmation answers the result of the action, and Mistral refuses a conversation that ends
+     * with a message of the assistant.
      */
     private function history(Conversation $conversation): MessageBag
     {
@@ -129,10 +133,11 @@ final readonly class SymfonyAiChatAgent implements ChatAgent
             }
         }
 
-        foreach ($all as $message) {
+        foreach ($all as $index => $message) {
+            $answered = ConversationRole::User === ($all[$index + 1] ?? null)?->role;
             match ($message->role) {
                 ConversationRole::User => $messages->add($this->userMessage($message, $message === $lastUserMessage)),
-                ConversationRole::Assistant => null !== $message->toolCalls || '' !== $message->content
+                ConversationRole::Assistant => null !== $message->toolCalls || ('' !== $message->content && $answered)
                     ? $messages->add(Message::ofAssistant(...self::assistantParts($message)))
                     : null,
                 ConversationRole::Tool => $messages->add(Message::ofToolCall(
