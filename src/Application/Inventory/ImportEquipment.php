@@ -17,6 +17,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use Symfony\Component\Clock\Clock;
 
 /**
@@ -84,7 +85,9 @@ final readonly class ImportEquipment
             $row->notes,
             $row->location,
             $row->internalReference,
-            $row->purchaseValue,
+            $row->priceAtArrival,
+            null === $row->yearlyDecrease ? null : new YearlyDecrease($row->yearlyDecrease),
+            $row->estimatedReplacementPrice,
         );
         $state = null === $row->state ? EquipmentState::InService : self::state($row->state);
 

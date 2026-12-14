@@ -38,8 +38,14 @@ final class ImportEquipmentRowInput
 
     public ?string $notes = null;
 
-    /** in euro cents */
-    public ?int $purchaseValue = null;
+    /** the value of one item when it entered the inventory, in euro cents */
+    public ?int $priceAtArrival = null;
+
+    /** the percentage of the price at arrival lost each full year, from 0 to 100, with at most two decimals */
+    public ?float $yearlyDecrease = null;
+
+    /** what one item would cost today, in euro cents */
+    public ?int $estimatedReplacementPrice = null;
 
     /** four digits, such as "2021" */
     public ?string $manufacturingYear = null;

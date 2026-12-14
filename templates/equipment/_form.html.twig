@@ -14,7 +14,11 @@
         <h2 id="equipment-details">{{ 'equipment.form.details'|trans }}</h2>
         <div class="field-group">
             {{ form_row(form.manufacturingYear) }}
-            {{ form_row(form.purchaseValue) }}
+            {{ form_row(form.priceAtArrival) }}
+        </div>
+        <div class="field-group">
+            {{ form_row(form.yearlyDecrease) }}
+            {{ form_row(form.estimatedReplacementPrice) }}
         </div>
         <div class="field-group">
             {{ form_row(form.location) }}

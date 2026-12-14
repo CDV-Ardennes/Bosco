@@ -43,7 +43,9 @@ erDiagram
         TEXT notes "nullable"
         VARCHAR(255) location "nullable"
         VARCHAR(100) internal_reference "nullable"
-        INT purchase_value "nullable, euro cents"
+        INT price_at_arrival "nullable, euro cents"
+        NUMERIC yearly_decrease "nullable, percent, NUMERIC(5, 2)"
+        INT estimated_replacement_price "nullable, euro cents"
         VARCHAR(16) state "nullable, null for the pooled mode"
         INT quantity "nullable, quantity mode only"
         VARCHAR(100) serial_number "nullable, individual mode only"
@@ -57,6 +59,7 @@ erDiagram
         UUID id PK
         VARCHAR(50) label UK "unique with equipment_id"
         VARCHAR(16) state
+        INT price_at_arrival "nullable, euro cents"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"

@@ -126,6 +126,27 @@ final class McpToolsTest extends WebTestCase
         self::assertSame($inventoryId, self::at($result, 'inventoryInProgressId'));
     }
 
+    public function testGetEquipmentReturnsThePrices(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
+        $equipment = EquipmentFactory::createOne([
+            'category' => $category,
+            'unitLabels' => ['1'],
+            'priceAtArrival' => 750_000,
+            'yearlyDecrease' => '8,5',
+            'estimatedReplacementPrice' => 1_050_000,
+        ]);
+        $equipment->addUnit('2', EquipmentState::InService, 500_000);
+        self::getContainer()->get(EquipmentRepository::class)->save($equipment);
+
+        $result = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $equipment->id]);
+
+        self::assertSame(750_000, self::at($result, 'priceAtArrival'));
+        self::assertSame(8.5, self::at($result, 'yearlyDecrease'));
+        self::assertSame(1_050_000, self::at($result, 'estimatedReplacementPrice'));
+        self::assertSame([null, 500_000], self::column($result, 'units', 'priceAtArrival'));
+    }
+
     public function testAMemberReportsADefectOnAUnitWithAPhoto(): void
     {
         $equipment = $this->pooled('M4', 'M5');
@@ -195,6 +216,31 @@ final class McpToolsTest extends WebTestCase
         self::assertFalse(self::at($result, 'saved'));
         self::assertSame([1], self::column($result, 'errors', 'row'));
         self::assertSame([], $this->equipmentNames());
+    }
+
+    public function testAnImportSetsThePrices(): void
+    {
+        $individual = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Individual]);
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => [
+            ['categoryId' => (string) $individual->id, 'name' => 'Zodiac', 'priceAtArrival' => 650_000, 'yearlyDecrease' => 12.5, 'estimatedReplacementPrice' => 900_000],
+            ['categoryId' => (string) $individual->id, 'name' => 'Bombard', 'yearlyDecrease' => 12],
+            ['categoryId' => (string) $individual->id, 'name' => 'Laser', 'yearlyDecrease' => 12.345],
+        ]]);
+
+        self::assertFalse(self::at($result, 'saved'));
+        self::assertSame([2], self::column($result, 'errors', 'row'));
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => [
+            ['categoryId' => (string) $individual->id, 'name' => 'Zodiac', 'priceAtArrival' => 650_000, 'yearlyDecrease' => 12.5, 'estimatedReplacementPrice' => 900_000],
+            ['categoryId' => (string) $individual->id, 'name' => 'Bombard', 'yearlyDecrease' => 12],
+        ]]);
+
+        self::assertTrue(self::at($result, 'saved'));
+        $this->em->clear();
+        [$bombard, $zodiac] = self::getContainer()->get(EquipmentRepository::class)->listByAssociation($this->association->id);
+        self::assertSame([650_000, '12.50', 900_000], [$zodiac->priceAtArrival, $zodiac->yearlyDecrease?->value, $zodiac->estimatedReplacementPrice]);
+        self::assertSame('12.00', $bombard->yearlyDecrease?->value);
     }
 
     public function testAnImportHasAMaximumNumberOfRows(): void

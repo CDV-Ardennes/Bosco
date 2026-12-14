@@ -18,6 +18,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -57,7 +58,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $category = $this->category($this->association('Club de voile'), ProcessingMode::Quantity);
         $equipment = Equipment::quantity(
             $category,
-            new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990),
+            new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990, new YearlyDecrease('12,5'), 2490),
             24,
             EquipmentState::Planned,
         );
@@ -77,7 +78,10 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame('Orange', $loaded->notes);
         self::assertSame('Hangar', $loaded->location);
         self::assertSame('PLT-01', $loaded->internalReference);
-        self::assertSame(1990, $loaded->purchaseValue);
+        self::assertSame(1990, $loaded->priceAtArrival);
+        self::assertSame(1250, $loaded->yearlyDecrease?->hundredths);
+        self::assertSame('12.50', $loaded->yearlyDecrease->value);
+        self::assertSame(2490, $loaded->estimatedReplacementPrice);
         self::assertSame(24, $loaded->quantity);
         self::assertSame(EquipmentState::Planned, $loaded->state);
         self::assertEquals($equipment->createdAt, $loaded->createdAt);
@@ -88,8 +92,8 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     {
         $category = $this->category($this->association('Club de voile'), ProcessingMode::Pooled);
         $equipment = Equipment::pooled($category, self::details('Gilets'));
-        $equipment->addUnit('M2', EquipmentState::InService);
-        $m1 = $equipment->addUnit('M1', EquipmentState::Planned);
+        $m2 = $equipment->addUnit('M2', EquipmentState::InService);
+        $m1 = $equipment->addUnit('M1', EquipmentState::Planned, 4500);
         $this->repository->save($equipment);
         $this->em->clear();
 
@@ -98,6 +102,8 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertNull($loaded->state);
         self::assertSame(['M1', 'M2'], array_map(static fn ($unit): string => $unit->label, $loaded->units()));
         self::assertSame(EquipmentState::Planned, $loaded->unit($m1->id)->state);
+        self::assertSame(4500, $loaded->unit($m1->id)->priceAtArrival);
+        self::assertNull($loaded->unit($m2->id)->priceAtArrival);
     }
 
     public function testItSavesTheTransitionsOfAUnitAndItsRemoval(): void
@@ -141,6 +147,27 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
 
         self::assertSame(['Cônes', 'Laser', 'Plots orange'], self::names($this->repository->listByAssociation($association->id)));
         self::assertSame(['Cônes', 'Plots orange'], self::names($this->repository->listByAssociation($association->id, $plots->id)));
+    }
+
+    public function testItListsTheEquipmentForTheValuationSortedByCategoryThenByNameWithTheirUnits(): void
+    {
+        $association = $this->association('Club de voile');
+        $vests = $this->category($association, ProcessingMode::Pooled, 'Gilets');
+        $boats = $this->category($association, ProcessingMode::Individual, 'Bateaux');
+        $this->equipment($vests, 'Gilets M');
+        $this->equipment($boats, 'Laser');
+        $this->equipment($boats, 'Bombard');
+        $tribord = Equipment::pooled($vests, self::details('Gilets L'));
+        $tribord->addUnit('L1', EquipmentState::InService);
+        $tribord->addUnit('L2', EquipmentState::InService);
+        $this->repository->save($tribord);
+        $this->equipment($this->category($this->association('Club de tennis')), 'Balles');
+        $this->em->clear();
+
+        $list = $this->repository->listForValuation($association->id);
+
+        self::assertSame(['Bombard', 'Laser', 'Gilets L', 'Gilets M'], self::names($list));
+        self::assertSame(['L1', 'L2'], array_map(static fn ($unit): string => $unit->label, $list[2]->units()));
     }
 
     public function testItPaginatesTheEquipmentOfOneAssociationSortedByName(): void

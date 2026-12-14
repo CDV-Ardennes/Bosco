@@ -15,6 +15,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
 use App\Domain\ValueObject\Slug;
+use App\Domain\ValueObject\YearlyDecrease;
 use Finite\StateMachine;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -56,7 +57,9 @@ final class EquipmentTest extends TestCase
         self::assertSame('Orange', $equipment->notes);
         self::assertSame('Hangar', $equipment->location);
         self::assertSame('PLT-01', $equipment->internalReference);
-        self::assertSame(1990, $equipment->purchaseValue);
+        self::assertSame(1990, $equipment->priceAtArrival);
+        self::assertNull($equipment->yearlyDecrease);
+        self::assertNull($equipment->estimatedReplacementPrice);
         self::assertSame(24, $equipment->quantity);
         self::assertSame(EquipmentState::Planned, $equipment->state);
         self::assertNull($equipment->serialNumber);
@@ -127,7 +130,7 @@ final class EquipmentTest extends TestCase
         self::assertNull($equipment->notes);
         self::assertNull($equipment->location);
         self::assertNull($equipment->internalReference);
-        self::assertNull($equipment->purchaseValue);
+        self::assertNull($equipment->priceAtArrival);
         self::assertEquals(new \DateTimeImmutable('2026-12-11 10:00:00'), $equipment->createdAt);
         self::assertEquals(new \DateTimeImmutable('2026-12-11 11:00:00'), $equipment->updatedAt);
     }
@@ -456,6 +459,102 @@ final class EquipmentTest extends TestCase
         $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService);
     }
 
+    public function testWithNoDecreaseTheCurrentValueIsThePriceAtArrival(): void
+    {
+        self::mockTime('2026-12-14 10:00:00');
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::priced('2015-02-15', 100_000), null, EquipmentState::InService);
+
+        self::assertSame(100_000, $equipment->currentValue());
+    }
+
+    public function testWithNoPriceAtArrivalThereIsNoCurrentValue(): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::priced('2015-02-15', null, '10'), null, EquipmentState::InService);
+
+        self::assertNull($equipment->currentValue());
+    }
+
+    #[TestWith(['2016-02-14 23:59:59', 100_000], 'the day before the first anniversary')]
+    #[TestWith(['2016-02-15 00:00:00', 90_000], 'the day of the first anniversary')]
+    #[TestWith(['2017-02-15 08:00:00', 80_000], 'the second anniversary')]
+    #[TestWith(['2025-02-15 08:00:00', 0], 'the tenth anniversary')]
+    #[TestWith(['2030-06-01 08:00:00', 0], 'the floor at 0')]
+    public function testTheCurrentValueLosesTheDecreaseOnEachAnniversaryOfTheInventoryEntryDate(string $now, int $expected): void
+    {
+        self::mockTime($now);
+        $equipment = Equipment::quantity($this->category(ProcessingMode::Quantity), self::priced('2015-02-15', 100_000, '10'), 4, EquipmentState::InService);
+
+        self::assertSame($expected, $equipment->currentValue());
+    }
+
+    public function testAUnitWithItsOwnPriceUsesTheDecreaseAndTheEntryDateOfItsEquipment(): void
+    {
+        self::mockTime('2017-03-01 10:00:00');
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::priced('2015-02-15', 100_000, '10'));
+
+        $unit = $equipment->addUnit('M1', EquipmentState::InService, 50_000);
+
+        self::assertSame(50_000, $unit->priceAtArrival);
+        self::assertSame(50_000, $unit->effectivePriceAtArrival());
+        self::assertSame(40_000, $unit->currentValue());
+    }
+
+    public function testAUnitWithNoPriceTakesThePriceOfItsEquipment(): void
+    {
+        self::mockTime('2017-03-01 10:00:00');
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::priced('2015-02-15', 100_000, '10'));
+
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+
+        self::assertNull($unit->priceAtArrival);
+        self::assertSame(100_000, $unit->effectivePriceAtArrival());
+        self::assertSame(80_000, $unit->currentValue());
+    }
+
+    public function testAUnitHasNoCurrentValueWhenNeitherItNorItsEquipmentHasAPrice(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::priced('2015-02-15', null, '10'));
+
+        self::assertNull($equipment->addUnit('M1', EquipmentState::InService)->currentValue());
+    }
+
+    public function testThePriceAtArrivalOfAUnitChanges(): void
+    {
+        $clock = self::mockTime('2026-12-11 10:00:00');
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $clock->sleep(60);
+
+        $equipment->changeUnitPriceAtArrival($unit->id, 4500);
+
+        self::assertSame(4500, $unit->priceAtArrival);
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $unit->updatedAt);
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $equipment->updatedAt);
+
+        $equipment->changeUnitPriceAtArrival($unit->id, null);
+
+        self::assertNull($unit->priceAtArrival);
+    }
+
+    public function testAUnitRejectsANegativePriceAtArrival(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+
+        $this->expectExceptionObject(EquipmentException::negativePriceAtArrival());
+
+        $equipment->addUnit('M1', EquipmentState::InService, -1);
+    }
+
+    public function testTheNewPriceOfAUnitCannotBeNegative(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+
+        $this->expectExceptionObject(EquipmentException::negativePriceAtArrival());
+
+        $equipment->changeUnitPriceAtArrival($unit->id, -1);
+    }
+
     private function category(ProcessingMode $processingMode): Category
     {
         return new Category($this->association, 'Catégorie', $processingMode);
@@ -464,5 +563,15 @@ final class EquipmentTest extends TestCase
     private static function details(): EquipmentDetails
     {
         return new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990);
+    }
+
+    private static function priced(string $inventoryEntryDate, ?int $priceAtArrival, ?string $yearlyDecrease = null): EquipmentDetails
+    {
+        return new EquipmentDetails(
+            'Lasers',
+            new \DateTimeImmutable($inventoryEntryDate),
+            priceAtArrival: $priceAtArrival,
+            yearlyDecrease: null === $yearlyDecrease ? null : new YearlyDecrease($yearlyDecrease),
+        );
     }
 }

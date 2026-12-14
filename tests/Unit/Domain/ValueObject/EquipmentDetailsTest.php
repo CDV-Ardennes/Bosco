@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\ValueObject;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,8 @@ final class EquipmentDetailsTest extends TestCase
             ' Hangar ',
             ' GIL-01 ',
             4500,
+            new YearlyDecrease('12,5'),
+            6000,
         );
 
         self::assertSame('Gilets 50 N', $details->name);
@@ -31,7 +34,9 @@ final class EquipmentDetailsTest extends TestCase
         self::assertSame('Taille adulte', $details->notes);
         self::assertSame('Hangar', $details->location);
         self::assertSame('GIL-01', $details->internalReference);
-        self::assertSame(4500, $details->purchaseValue);
+        self::assertSame(4500, $details->priceAtArrival);
+        self::assertSame(1250, $details->yearlyDecrease?->hundredths);
+        self::assertSame(6000, $details->estimatedReplacementPrice);
     }
 
     public function testEmptyOptionalTextsAreStoredAsNull(): void
@@ -42,7 +47,9 @@ final class EquipmentDetailsTest extends TestCase
         self::assertNull($details->notes);
         self::assertNull($details->location);
         self::assertNull($details->internalReference);
-        self::assertNull($details->purchaseValue);
+        self::assertNull($details->priceAtArrival);
+        self::assertNull($details->yearlyDecrease);
+        self::assertNull($details->estimatedReplacementPrice);
     }
 
     #[TestWith([''])]
@@ -68,15 +75,25 @@ final class EquipmentDetailsTest extends TestCase
         new EquipmentDetails('Gilets', new \DateTimeImmutable(), internalReference: str_repeat('a', EquipmentDetails::INTERNAL_REFERENCE_MAX_LENGTH + 1));
     }
 
-    public function testItAcceptsAPurchaseValueOfZero(): void
+    public function testItAcceptsPricesOfZero(): void
     {
-        self::assertSame(0, new EquipmentDetails('Gilets', new \DateTimeImmutable(), purchaseValue: 0)->purchaseValue);
+        $details = new EquipmentDetails('Gilets', new \DateTimeImmutable(), priceAtArrival: 0, estimatedReplacementPrice: 0);
+
+        self::assertSame(0, $details->priceAtArrival);
+        self::assertSame(0, $details->estimatedReplacementPrice);
     }
 
-    public function testItRejectsANegativePurchaseValue(): void
+    public function testItRejectsANegativePriceAtArrival(): void
     {
-        $this->expectExceptionObject(EquipmentException::negativePurchaseValue());
+        $this->expectExceptionObject(EquipmentException::negativePriceAtArrival());
 
-        new EquipmentDetails('Gilets', new \DateTimeImmutable(), purchaseValue: -1);
+        new EquipmentDetails('Gilets', new \DateTimeImmutable(), priceAtArrival: -1);
+    }
+
+    public function testItRejectsANegativeReplacementPrice(): void
+    {
+        $this->expectExceptionObject(EquipmentException::negativeReplacementPrice());
+
+        new EquipmentDetails('Gilets', new \DateTimeImmutable(), estimatedReplacementPrice: -1);
     }
 }

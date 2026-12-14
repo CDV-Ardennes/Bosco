@@ -69,12 +69,28 @@ final class EquipmentType extends AbstractType
                 'required' => false,
                 'attr' => ['inputmode' => 'numeric', 'maxlength' => 4],
             ])
-            ->add('purchaseValue', MoneyType::class, [
-                'label' => 'equipment.field.purchase_value',
+            ->add('priceAtArrival', MoneyType::class, [
+                'label' => 'equipment.field.price_at_arrival',
+                'help' => 'equipment.field.price_help',
                 'required' => false,
                 'divisor' => 100,
                 'input' => 'integer',
                 // The label says the currency: the symbol of the widget would sit under the input.
+                'currency' => false,
+            ])
+            // A text field: NumberType would round a third decimal instead of refusing it.
+            ->add('yearlyDecrease', TextType::class, [
+                'label' => 'equipment.field.yearly_decrease',
+                'help' => 'equipment.field.yearly_decrease_help',
+                'required' => false,
+                'attr' => ['inputmode' => 'decimal', 'maxlength' => 6],
+            ])
+            ->add('estimatedReplacementPrice', MoneyType::class, [
+                'label' => 'equipment.field.estimated_replacement_price',
+                'help' => 'equipment.field.price_help',
+                'required' => false,
+                'divisor' => 100,
+                'input' => 'integer',
                 'currency' => false,
             ])
             ->add('location', TextType::class, [

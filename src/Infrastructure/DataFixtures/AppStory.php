@@ -32,7 +32,8 @@ use Zenstruck\Foundry\Story;
  * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The ski club has a
  * small catalog with one category of each processing mode, and a closed inventory session of its pooled equipment.
  * Each association has two pending defect reports: one on a unit of a pooled equipment, one on an individual
- * equipment. The admins have a notification of each report: the first one is read.
+ * equipment. The admins have a notification of each report: the first one is read. Some boats of the sailing club
+ * have a price at arrival and a yearly decrease, for the valuation screen.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -117,10 +118,11 @@ final class AppStory extends Story
             'processingMode' => ProcessingMode::Individual,
             'description' => 'Bateaux de sécurité et d’encadrement.',
         ]);
-        $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024);
-        $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021);
-        $this->boat($motorBoats, 'Abeille Forges', 2024, 'Moteur électrique de 1 kW.');
-        $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.');
+        $motorBoatDecrease = ['yearlyDecrease' => '12'];
+        $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024, attributes: $motorBoatDecrease + ['priceAtArrival' => 650_000]);
+        $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease);
+        $this->boat($motorBoats, 'Abeille Forges', 2024, 'Moteur électrique de 1 kW.', attributes: $motorBoatDecrease + ['priceAtArrival' => 200_000]);
+        $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.', attributes: $motorBoatDecrease);
 
         $cruisers = CategoryFactory::createOne([
             'association' => $association,
@@ -148,6 +150,10 @@ final class AppStory extends Story
             'category' => $dinghies,
             'name' => 'Lasers XD régate',
             'unitLabels' => ['207653', '207665', '207666', '207696'],
+            'inventoryEntryDate' => new \DateTimeImmutable('2015-02-15'),
+            'priceAtArrival' => 750_000,
+            'yearlyDecrease' => '8',
+            'estimatedReplacementPrice' => 1_050_000,
         ]);
         $this->putOutOfService($lasers, '207653');
         $declics = EquipmentFactory::createOne([
@@ -255,7 +261,7 @@ final class AppStory extends Story
             'category' => $lifeJackets,
             'name' => 'Gilets 50 N',
             'unitLabels' => ['S1', 'M1', 'M2', 'L1', 'XL1'],
-            'purchaseValue' => 4500,
+            'priceAtArrival' => 4500,
         ]);
         $this->inventory($vests, $admin, [
             'M2' => [EquipmentState::OutOfService, 'Sangle déchirée.'],
@@ -266,7 +272,7 @@ final class AppStory extends Story
             'name' => 'Minibus 9 places',
             'serialNumber' => 'AB-123-CD',
             'manufacturingYear' => '2019',
-            'purchaseValue' => 2_800_000,
+            'priceAtArrival' => 2_800_000,
         ]);
 
         $buckle = DefectReportFactory::createOne([
@@ -293,13 +299,14 @@ final class AppStory extends Story
 
     /**
      * Creates a boat that entered the inventory in the year when it was made. A boat of a pooled category gets the
-     * unit labels.
+     * unit labels. The attributes add the prices of the boat.
      *
-     * @param list<string> $unitLabels
+     * @param list<string>         $unitLabels
+     * @param array<string, mixed> $attributes
      */
-    private function boat(Category $category, string $name, int $year, ?string $notes = null, array $unitLabels = []): Equipment
+    private function boat(Category $category, string $name, int $year, ?string $notes = null, array $unitLabels = [], array $attributes = []): Equipment
     {
-        return EquipmentFactory::createOne([
+        return EquipmentFactory::createOne($attributes + [
             'category' => $category,
             'name' => $name,
             'manufacturingYear' => (string) $year,

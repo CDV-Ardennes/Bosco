@@ -50,6 +50,38 @@ final class NavigationTest extends WebTestCase
         );
     }
 
+    public function testAnAdminSeesTheValuationAndTheNotifications(): void
+    {
+        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        self::assertSame(
+            [
+                ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
+                ['Inventaire', [
+                    ['Matériel', '/club-de-voile/materiel'],
+                    ['Catégories', '/club-de-voile/categories'],
+                    ['Signalements', '/club-de-voile/signalements'],
+                    ['Valorisation', '/club-de-voile/materiel/valorisation'],
+                ]],
+                ['Notifications', '/club-de-voile/notifications'],
+                ['Jetons d’accès', '/club-de-voile/jetons'],
+            ],
+            $this->items($crawler),
+        );
+    }
+
+    public function testTheValuationIsTheOnlyCurrentPageOnTheValuationScreen(): void
+    {
+        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+
+        $this->client->request('GET', '/club-de-voile/materiel/valorisation');
+
+        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Valorisation');
+    }
+
     public function testItMarksTheCurrentPage(): void
     {
         $this->logInMember();

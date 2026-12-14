@@ -43,6 +43,13 @@ interface EquipmentRepository
      */
     public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface;
 
+    /**
+     * The equipment of the association with their category and their units, for the valuation screen (ADR 0012).
+     *
+     * @return list<Equipment> sorted by category name, then by name
+     */
+    public function listForValuation(AssociationId $associationId): array;
+
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool;
 
     public function save(Equipment $equipment): void;

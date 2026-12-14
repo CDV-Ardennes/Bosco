@@ -439,3 +439,31 @@
     margin-bottom: var(--space-2);
     font-weight: 700;
 }
+
+/* Equipment: the valuation screen (ADR 0012) */
+
+.valuation__number {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.valuation__category th {
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+}
+
+.valuation__incomplete {
+    margin-left: var(--space-2);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.valuation__subtotal td,
+.valuation__total td {
+    font-weight: 700;
+}
+
+.valuation__total td {
+    border-top: 2px solid var(--color-ink);
+    border-bottom: 0;
+}

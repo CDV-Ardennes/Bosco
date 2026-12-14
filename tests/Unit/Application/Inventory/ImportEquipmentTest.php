@@ -37,7 +37,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
             [
                 new EquipmentImportRow((string) $pooled->id, 'Gilets M', unitLabels: ['M1', 'M2']),
                 new EquipmentImportRow((string) $quantity->id, 'Verres', inventoryEntryDate: '2024-03-15', state: 'planned', quantity: 24),
-                new EquipmentImportRow((string) $individual->id, 'Zodiac', serialNumber: 'ZX1', purchaseValue: 150000, manufacturingYear: '2021'),
+                new EquipmentImportRow((string) $individual->id, 'Zodiac', serialNumber: 'ZX1', priceAtArrival: 150000, manufacturingYear: '2021', yearlyDecrease: '12.5', estimatedReplacementPrice: 180000),
             ],
             false,
         );
@@ -53,6 +53,9 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $verres->inventoryEntryDate);
         self::assertSame('ZX1', $zodiac->serialNumber);
         self::assertSame('2021', $zodiac->manufacturingYear?->value);
+        self::assertSame(150000, $zodiac->priceAtArrival);
+        self::assertSame('12.50', $zodiac->yearlyDecrease?->value);
+        self::assertSame(180000, $zodiac->estimatedReplacementPrice);
         self::assertEquals(new \DateTimeImmutable('2026-12-14'), $zodiac->inventoryEntryDate);
     }
 
@@ -91,13 +94,14 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
                 new EquipmentImportRow((string) $quantity->id, 'Tasses', inventoryEntryDate: '15/03/2024', quantity: 6),
                 new EquipmentImportRow((string) $quantity->id, 'Bols', state: 'broken', quantity: 6),
                 new EquipmentImportRow((string) $quantity->id, '   ', quantity: 6),
+                new EquipmentImportRow((string) $quantity->id, 'Pichets', quantity: 6, yearlyDecrease: '101'),
             ],
             false,
         );
 
         self::assertFalse($result->saved);
         self::assertCount(1, $result->equipment);
-        self::assertSame([0, 1, 3, 4, 5, 6, 7], array_keys($result->errors));
+        self::assertSame([0, 1, 3, 4, 5, 6, 7, 8], array_keys($result->errors));
         self::assertSame(EquipmentException::duplicateUnitLabel()->getMessage(), $result->errors[0]);
     }
 

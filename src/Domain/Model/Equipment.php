@@ -8,6 +8,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping\Column;
@@ -67,9 +68,16 @@ class Equipment
     #[Column(length: EquipmentDetails::INTERNAL_REFERENCE_MAX_LENGTH, nullable: true)]
     public private(set) ?string $internalReference;
 
-    /** In euro cents. */
+    /** The value of one item when it entered the inventory, in euro cents. */
     #[Column(nullable: true)]
-    public private(set) ?int $purchaseValue;
+    public private(set) ?int $priceAtArrival;
+
+    #[Column(type: 'yearly_decrease', precision: 5, scale: 2, nullable: true)]
+    public private(set) ?YearlyDecrease $yearlyDecrease;
+
+    /** What one item would cost today, in euro cents. An indication only: the current value doesn't use it. */
+    #[Column(nullable: true)]
+    public private(set) ?int $estimatedReplacementPrice;
 
     /** Null for a pooled equipment: its units have the states. */
     #[Column(length: 16, nullable: true, enumType: EquipmentState::class)]
@@ -226,14 +234,41 @@ class Equipment
             ?? throw EquipmentException::unitLabelNotFound($this->id, trim($label));
     }
 
-    public function addUnit(string $label, EquipmentState $state): EquipmentUnit
+    /**
+     * The current value of one item, from its price at arrival and the yearly decrease (ADR 0012). Null when the
+     * equipment has no price at arrival.
+     *
+     * @return int|null in euro cents
+     */
+    public function currentValue(): ?int
+    {
+        return null === $this->priceAtArrival ? null : $this->valueOf($this->priceAtArrival);
+    }
+
+    /**
+     * The current value of a price at arrival, with the yearly decrease and the inventory entry date of this equipment.
+     * The units of a pooled equipment use it with their own price.
+     *
+     * @param int $priceAtArrival in euro cents
+     *
+     * @return int in euro cents
+     */
+    public function valueOf(int $priceAtArrival): int
+    {
+        return $this->yearlyDecrease?->valueAfter($priceAtArrival, $this->inventoryEntryDate, Clock::get()->now()) ?? $priceAtArrival;
+    }
+
+    /**
+     * @param int|null $priceAtArrival in euro cents, null to take the price of the equipment
+     */
+    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null): EquipmentUnit
     {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');
         if ($this->hasUnitLabel($label)) {
             throw EquipmentException::duplicateUnitLabel();
         }
 
-        $unit = new EquipmentUnit($this, $label, $state);
+        $unit = new EquipmentUnit($this, $label, $state, $priceAtArrival);
         $this->units->add($unit);
         $this->touch();
 
@@ -243,6 +278,17 @@ class Equipment
     public function removeUnit(EquipmentUnitId $unitId): void
     {
         $this->units->removeElement($this->unit($unitId));
+        $this->touch();
+    }
+
+    /**
+     * @param int|null $priceAtArrival in euro cents, null to take the price of the equipment
+     *
+     * @throws EquipmentException when the unit is not found, or the price is negative
+     */
+    public function changeUnitPriceAtArrival(EquipmentUnitId $unitId, ?int $priceAtArrival): void
+    {
+        $this->unit($unitId)->changePriceAtArrival($priceAtArrival);
         $this->touch();
     }
 
@@ -290,7 +336,9 @@ class Equipment
         $this->notes = $details->notes;
         $this->location = $details->location;
         $this->internalReference = $details->internalReference;
-        $this->purchaseValue = $details->purchaseValue;
+        $this->priceAtArrival = $details->priceAtArrival;
+        $this->yearlyDecrease = $details->yearlyDecrease;
+        $this->estimatedReplacementPrice = $details->estimatedReplacementPrice;
     }
 
     private function assertMode(ProcessingMode $expected, string $operation): void

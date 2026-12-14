@@ -125,7 +125,9 @@ final class EquipmentCrudTest extends WebTestCase
             'equipment[quantity]' => '24',
             'equipment[state]' => 'planned',
             'equipment[manufacturingYear]' => '2022',
-            'equipment[purchaseValue]' => '19,90',
+            'equipment[priceAtArrival]' => '19,90',
+            'equipment[yearlyDecrease]' => '12,5',
+            'equipment[estimatedReplacementPrice]' => '24,90',
             'equipment[location]' => 'Hangar',
             'equipment[internalReference]' => 'PLT-01',
             'equipment[notes]' => 'Orange fluo',
@@ -138,6 +140,8 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSelectorTextContains('.state', 'Prévu');
         self::assertSelectorTextContains('dl', '24');
         self::assertSelectorTextContains('dl', '19,90');
+        self::assertSelectorTextContains('dl', '12,5');
+        self::assertSelectorTextContains('dl', '24,90');
 
         $equipment = $this->onlyEquipment();
         self::assertSame('Plots orange', $equipment->name);
@@ -145,7 +149,9 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame(24, $equipment->quantity);
         self::assertSame(EquipmentState::Planned, $equipment->state);
         self::assertSame('2022', $equipment->manufacturingYear?->value);
-        self::assertSame(1990, $equipment->purchaseValue);
+        self::assertSame(1990, $equipment->priceAtArrival);
+        self::assertSame('12.50', $equipment->yearlyDecrease?->value);
+        self::assertSame(2490, $equipment->estimatedReplacementPrice);
         self::assertSame('Hangar', $equipment->location);
         self::assertSame('PLT-01', $equipment->internalReference);
         self::assertSame('Orange fluo', $equipment->notes);
@@ -200,7 +206,9 @@ final class EquipmentCrudTest extends WebTestCase
             'equipment[inventoryEntryDate]' => '',
             'equipment[quantity]' => '0',
             'equipment[manufacturingYear]' => '2030',
-            'equipment[purchaseValue]' => '-5',
+            'equipment[priceAtArrival]' => '-5',
+            'equipment[yearlyDecrease]' => '12,345',
+            'equipment[estimatedReplacementPrice]' => '-1',
         ]);
 
         self::assertResponseStatusCodeSame(422);
@@ -208,7 +216,9 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Saisissez la date d’entrée à l’inventaire.');
         self::assertSelectorTextContains('body', 'Année de fabrication invalide.');
         self::assertSelectorTextContains('body', 'Cette valeur doit être strictement positive.');
-        self::assertSelectorTextContains('body', 'Cette valeur doit être supérieure ou égale à zéro.');
+        self::assertSelectorTextContains('#equipment_priceAtArrival_error1', 'Cette valeur doit être supérieure ou égale à zéro.');
+        self::assertSelectorTextContains('#equipment_estimatedReplacementPrice_error1', 'Cette valeur doit être supérieure ou égale à zéro.');
+        self::assertSelectorTextContains('#equipment_yearlyDecrease_error1', 'Entrez un pourcentage de 0 à 100, avec deux décimales au plus.');
         self::assertSame([], $this->repository()->listByAssociation($this->association->id));
     }
 
@@ -239,6 +249,59 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame('Plots orange', $updated->name);
         self::assertSame(30, $updated->quantity);
         self::assertSame(EquipmentState::InService, $updated->state);
+    }
+
+    public function testItUpdatesThePricesOfAnEquipment(): void
+    {
+        $equipment = $this->equipment($this->category('Bateaux', ProcessingMode::Individual), 'Laser', [
+            'priceAtArrival' => 750_000,
+            'yearlyDecrease' => '8',
+            'estimatedReplacementPrice' => 1_050_000,
+        ]);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/edit'));
+        self::assertSame('8,00', $crawler->filter('#equipment_yearlyDecrease')->attr('value'));
+        $this->client->submitForm('Enregistrer', [
+            'equipment[priceAtArrival]' => '',
+            'equipment[yearlyDecrease]' => '100',
+            'equipment[estimatedReplacementPrice]' => '',
+        ]);
+        self::assertResponseRedirects();
+        $this->em->clear();
+        $updated = $this->repository()->get($this->association->id, $equipment->id);
+        self::assertNull($updated->priceAtArrival);
+        self::assertSame(10000, $updated->yearlyDecrease?->hundredths);
+        self::assertNull($updated->estimatedReplacementPrice);
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/edit'));
+        $this->client->submitForm('Enregistrer', ['equipment[yearlyDecrease]' => '100,01']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#equipment_yearlyDecrease_error1', 'Entrez un pourcentage de 0 à 100, avec deux décimales au plus.');
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/edit'));
+        $this->client->submitForm('Enregistrer', ['equipment[yearlyDecrease]' => '']);
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertNull($this->repository()->get($this->association->id, $equipment->id)->yearlyDecrease);
+    }
+
+    public function testTheEquipmentPageShowsThePricesToEveryMember(): void
+    {
+        $equipment = $this->equipment($this->category('Bateaux', ProcessingMode::Individual), 'Laser', [
+            'priceAtArrival' => 750_000,
+            'yearlyDecrease' => '8',
+            'estimatedReplacementPrice' => 1_050_000,
+        ]);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+
+        $details = array_combine(
+            $crawler->filter('dl.plate dt')->each(static fn ($term): string => $term->text()),
+            $crawler->filter('dl.plate dd')->each(static fn ($value): string => $value->text()),
+        );
+        self::assertSame("7\u{202f}500,00\u{a0}€", $details['Prix à l’arrivée (€)']);
+        self::assertSame("8\u{a0}%", $details['Dégressivité par an (%)']);
+        self::assertSame("10\u{202f}500,00\u{a0}€", $details['Prix de remplacement estimé (€)']);
     }
 
     public function testItUpdatesTheSerialNumberOfAnIndividualEquipment(): void
@@ -321,12 +384,16 @@ final class EquipmentCrudTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'L’unité a été ajoutée.');
 
-        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'M1', 'equipment_unit[state]' => 'planned']);
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'M1', 'equipment_unit[state]' => 'planned', 'equipment_unit[priceAtArrival]' => '45']);
         $crawler = $this->client->followRedirect();
         self::assertSame(
-            [['M1', 'Prévu'], ['M2', 'En service']],
-            $crawler->filter('table.units tbody tr')->each(static fn ($row): array => [$row->filter('td')->eq(0)->text(), $row->filter('td')->eq(1)->text()]),
+            [['M1', 'Prévu', "45,00\u{a0}€"], ['M2', 'En service', 'Prix du matériel']],
+            $crawler->filter('table.units tbody tr')->each(static fn ($row): array => [$row->filter('td')->eq(0)->text(), $row->filter('td')->eq(1)->text(), $row->filter('td')->eq(2)->text()]),
         );
+
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'M3', 'equipment_unit[priceAtArrival]' => '-1']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#equipment_unit_priceAtArrival_error1', 'Cette valeur doit être supérieure ou égale à zéro.');
 
         $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'm2']);
         self::assertResponseStatusCodeSame(422);
@@ -344,6 +411,42 @@ final class EquipmentCrudTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'L’unité a été retirée.');
         self::assertSame(['M1'], $crawler->filter('table.units tbody tr td:first-child')->each(static fn ($cell): string => $cell->text()));
+    }
+
+    public function testItChangesThePriceAtArrivalOfAUnit(): void
+    {
+        $equipment = $this->equipment($this->category('Dériveurs', ProcessingMode::Pooled), 'Lasers', ['unitLabels' => ['207653'], 'priceAtArrival' => 750_000]);
+        $unit = $equipment->units()[0];
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        $this->client->click($crawler->filter('a[href$="/units/'.$unit->id.'/modifier"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Prix de l’unité 207653');
+
+        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '-1']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Cette valeur doit être supérieure ou égale à zéro.');
+
+        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '6900']);
+        self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-success', 'Le prix de l’unité a été modifié.');
+        self::assertSame("6\u{202f}900,00\u{a0}€", $crawler->filter('table.units tbody tr td')->eq(2)->text());
+
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/units/'.$unit->id.'/modifier'));
+        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '']);
+        $this->em->clear();
+        self::assertNull($this->repository()->get($this->association->id, $equipment->id)->units()[0]->priceAtArrival);
+    }
+
+    public function testAUnitOfAnotherEquipmentCannotBeEdited(): void
+    {
+        $lasers = $this->equipment($this->category('Dériveurs', ProcessingMode::Pooled), 'Lasers', ['unitLabels' => ['1']]);
+        $vests = $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1']]);
+
+        $this->client->request('GET', $this->url('/materiel/'.$lasers->id.'/units/'.$vests->units()[0]->id.'/modifier'));
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**
@@ -367,12 +470,12 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame($trigger->attr('popovertarget'), $menu->attr('id'));
         self::assertSame(['État', 'Unité'], $menu->filter('.menu__label')->each(static fn ($label): string => $label->text()));
         self::assertSame(
-            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner', 'QR code', 'Retirer'],
+            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner', 'Modifier le prix', 'QR code', 'Retirer'],
             $menu->filter('.menu__item')->each(static fn ($item): string => $item->text()),
         );
 
-        self::assertCount(0, $m2Row->filter('[popover]'), 'A row with one action keeps its button.');
-        self::assertSame(['Retirer'], $m2Row->filter('.button')->each(static fn ($button): string => $button->text()));
+        self::assertCount(0, $m2Row->filter('[popover]'), 'A row with two actions keeps its buttons.');
+        self::assertSame(['Modifier le prix', 'Retirer'], $m2Row->filter('.button')->each(static fn ($button): string => $button->text()));
 
         $this->client->submitForm('Mettre hors-service');
         $crawler = $this->client->followRedirect();
@@ -422,6 +525,9 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         $this->client->request('GET', $path.'/edit');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', $path.'/units/'.$unitId.'/modifier');
         self::assertResponseStatusCodeSame(404);
 
         // A page of the association gives the session that the stateless CSRF check needs.

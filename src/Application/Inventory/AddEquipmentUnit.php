@@ -15,10 +15,13 @@ final readonly class AddEquipmentUnit
     {
     }
 
-    public function __invoke(AssociationId $associationId, EquipmentId $id, string $label, EquipmentState $state): EquipmentUnit
+    /**
+     * @param int|null $priceAtArrival in euro cents, null to take the price of the equipment
+     */
+    public function __invoke(AssociationId $associationId, EquipmentId $id, string $label, EquipmentState $state, ?int $priceAtArrival = null): EquipmentUnit
     {
         $equipment = $this->equipmentRepository->get($associationId, $id);
-        $unit = $equipment->addUnit($label, $state);
+        $unit = $equipment->addUnit($label, $state, $priceAtArrival);
         $this->equipmentRepository->save($equipment);
 
         return $unit;

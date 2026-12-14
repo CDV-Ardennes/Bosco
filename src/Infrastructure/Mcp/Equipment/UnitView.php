@@ -12,11 +12,13 @@ final readonly class UnitView
         /** the mark on the item, such as "M4" */
         public string $label,
         public string $state,
+        /** in euro cents, null when the unit takes the price at arrival of its equipment */
+        public ?int $priceAtArrival,
     ) {
     }
 
     public static function fromUnit(EquipmentUnit $unit): self
     {
-        return new self((string) $unit->id, $unit->label, $unit->state->value);
+        return new self((string) $unit->id, $unit->label, $unit->state->value, $unit->priceAtArrival);
     }
 }

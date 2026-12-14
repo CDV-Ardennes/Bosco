@@ -1,6 +1,7 @@
 {#
  # The items depend on the user: a super admin manages the platform, and a member sees the pages of their association.
- # An item matches the current page by its route, or by the "routes" prefix that its pages share.
+ # An item matches the current page by its route, or by the "routes" prefix that its pages share, except the routes of
+ # its "except" list.
  #}
 {% set user = app.user %}
 {% if user.association is null %}
@@ -12,16 +13,24 @@
     ] %}
 {% else %}
     {% set slug = {slug: user.association.slug.value} %}
+    {% set is_admin = is_granted('ASSOCIATION_ADMIN', user.association) %}
+    {% set inventory_items = [
+        {label: 'navigation.equipment', route: 'equipment_index', params: slug, routes: 'equipment_', except: ['equipment_valuation']},
+        {label: 'navigation.categories', route: 'category_index', params: slug, routes: 'category_'},
+        {label: 'navigation.defect_reports', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
+    ] %}
+    {# The valuation screen is for the admins of the association only (ADR 0012). #}
+    {% if is_admin %}
+        {% set inventory_items = inventory_items|merge([
+            {label: 'navigation.valuation', route: 'equipment_valuation', params: slug},
+        ]) %}
+    {% endif %}
     {% set items = [
         {label: 'navigation.dashboard', route: 'association_dashboard', params: slug},
-        {label: 'navigation.inventory', children: [
-            {label: 'navigation.equipment', route: 'equipment_index', params: slug, routes: 'equipment_'},
-            {label: 'navigation.categories', route: 'category_index', params: slug, routes: 'category_'},
-            {label: 'navigation.defect_reports', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
-        ]},
+        {label: 'navigation.inventory', children: inventory_items},
     ] %}
     {# The notifications are for the admins of the association only, with their unread count (ADR 0020), kept up to date by the hub (ADR 0022). #}
-    {% if is_granted('ASSOCIATION_ADMIN', user.association) %}
+    {% if is_admin %}
         {% set items = items|merge([
             {label: 'navigation.notifications', route: 'notification_index', params: slug, routes: 'notification_', count: unread_notification_count(user.association), live: 'live-sidebar-notifications'},
         ]) %}
@@ -32,7 +41,7 @@
 {% endif %}
 
 {% macro link(item) %}
-    {% set current = app.current_route == item.route or (item.routes is defined and app.current_route starts with item.routes) %}
+    {% set current = app.current_route == item.route or (item.routes is defined and app.current_route starts with item.routes and app.current_route not in (item.except ?? [])) %}
     <a class="sidebar__link" href="{{ path(item.route, item.params) }}"{% if current %} aria-current="page"{% endif %}{% if item.live is defined %} id="{{ item.live }}" data-live-region{% endif %}>
         {{- item.label|trans -}}
         {% if (item.count ?? 0) > 0 %} <span class="count" aria-label="{{ 'navigation.unread_notifications'|trans({'%count%': item.count}) }}">{{ item.count }}</span>{% endif -%}

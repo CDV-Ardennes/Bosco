@@ -95,6 +95,26 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
         return $query;
     }
 
+    public function listForValuation(AssociationId $associationId): array
+    {
+        /** @var list<Equipment> $equipment */
+        $equipment = $this->em->createQueryBuilder()
+            ->select('e', 'c', 'u')
+            ->from(Equipment::class, 'e')
+            ->join('e.category', 'c')
+            ->leftJoin('e.units', 'u')
+            ->where('e.association = :association')
+            ->setParameter('association', $associationId, AssociationIdType::NAME)
+            ->orderBy('c.name')
+            ->addOrderBy('c.id')
+            ->addOrderBy('e.name')
+            ->addOrderBy('e.id')
+            ->getQuery()
+            ->getResult();
+
+        return $equipment;
+    }
+
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool
     {
         $result = $this->em->createQueryBuilder()

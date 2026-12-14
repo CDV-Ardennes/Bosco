@@ -6,6 +6,7 @@ namespace App\Infrastructure\Form;
 use App\Domain\Model\EquipmentState;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -29,7 +30,8 @@ final class EquipmentUnitType extends AbstractType
                 'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
                 'expanded' => true,
                 'block_prefix' => 'equipment_state',
-            ]);
+            ])
+            ->add('priceAtArrival', MoneyType::class, EquipmentUnitPriceType::priceOptions());
     }
 
     public function configureOptions(OptionsResolver $resolver): void
