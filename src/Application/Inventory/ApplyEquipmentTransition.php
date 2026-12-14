@@ -17,10 +17,10 @@ final readonly class ApplyEquipmentTransition
     ) {
     }
 
-    public function __invoke(AssociationId $associationId, EquipmentId $id, string $transition): Equipment
+    public function __invoke(AssociationId $associationId, EquipmentId $id, string $transition, ?string $statusComment = null): Equipment
     {
         $equipment = $this->equipmentRepository->get($associationId, $id);
-        $equipment->applyTransition($this->stateMachine, $transition);
+        $equipment->applyTransition($this->stateMachine, $transition, $statusComment);
         $this->equipmentRepository->save($equipment);
 
         return $equipment;

@@ -3,12 +3,15 @@
  # worker will send: the model can't change them after the confirmation.
  #}
 {% set tool = action.toolName|replace({'bosco_': ''}) %}
-{% set shown = ['title', 'description', 'unitLabel', 'comment', 'state', 'quantity', 'dryRun'] %}
+{% set shown = ['title', 'description', 'unitLabel', 'comment', 'statusComment', 'state', 'quantity', 'dryRun'] %}
 <div class="chat-action chat-action--{{ action.actionStatus.value }}">
     <p class="chat-action__title">{{ ('chat.action.tool.' ~ tool)|trans }}</p>
     <dl class="chat-action__arguments">
         {% for key, value in action.toolArguments ?? [] %}
-            {% if key in shown %}
+            {% if key == 'transition' %}
+                <dt>{{ 'chat.action.argument.transition'|trans }}</dt>
+                <dd>{{ ('equipment_transition.' ~ value)|trans }}</dd>
+            {% elseif key in shown %}
                 <dt>{{ ('chat.action.argument.' ~ key)|trans }}</dt>
                 <dd>{{ value is same as(true) ? 'chat.action.yes'|trans : (value is same as(false) ? 'chat.action.no'|trans : value) }}</dd>
             {% elseif key == 'rows' and value is iterable %}

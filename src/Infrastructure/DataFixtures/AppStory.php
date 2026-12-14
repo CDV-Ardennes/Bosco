@@ -155,13 +155,13 @@ final class AppStory extends Story
             'yearlyDecrease' => '8',
             'estimatedReplacementPrice' => 1_050_000,
         ]);
-        $this->putOutOfService($lasers, '207653');
+        $this->putOutOfService($lasers, '207653', 'Mât fissuré au niveau du vit-de-mulet.');
         $declics = EquipmentFactory::createOne([
             'category' => $dinghies,
             'name' => 'Declics',
             'unitLabels' => ['1', '2'],
         ]);
-        $this->putOutOfService($declics, '2');
+        $this->putOutOfService($declics, '2', 'Coque percée à l’étrave.');
 
         $lifeJackets = CategoryFactory::createOne([
             'association' => $association,
@@ -316,9 +316,9 @@ final class AppStory extends Story
         ]);
     }
 
-    private function putOutOfService(Equipment $equipment, string $label): void
+    private function putOutOfService(Equipment $equipment, string $label, string $statusComment): void
     {
-        ($this->applyUnitTransition)($equipment->association->id, $equipment->id, $this->unit($equipment, $label)->id, EquipmentState::PUT_OUT_OF_SERVICE);
+        ($this->applyUnitTransition)($equipment->association->id, $equipment->id, $this->unit($equipment, $label)->id, EquipmentState::PUT_OUT_OF_SERVICE, $statusComment);
     }
 
     private function unit(Equipment $equipment, string $label): EquipmentUnit

@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -38,7 +39,7 @@ final readonly class ApplyEquipmentUnitTransition
     ) {
     }
 
-    public function __invoke(Association $association, string $id, string $unitId, string $transition, Request $request): Response
+    public function __invoke(Association $association, string $id, string $unitId, string $transition, Request $request, #[MapRequestPayload] ?StatusCommentPayload $payload = null): Response
     {
         try {
             $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
@@ -51,7 +52,7 @@ final readonly class ApplyEquipmentUnitTransition
         \assert($session instanceof FlashBagAwareSessionInterface);
 
         try {
-            ($this->applyTransition)($association->id, $equipment->id, $unit->id, $transition);
+            ($this->applyTransition)($association->id, $equipment->id, $unit->id, $transition, $payload?->statusComment);
             $session->getFlashBag()->add('success', 'equipment.flash.unit_state_changed');
         } catch (EquipmentException) {
             $session->getFlashBag()->add('error', 'equipment.flash.transition_not_allowed');

@@ -47,6 +47,7 @@ erDiagram
         NUMERIC yearly_decrease "nullable, percent, NUMERIC(5, 2)"
         INT estimated_replacement_price "nullable, euro cents"
         VARCHAR(16) state "nullable, null for the pooled mode"
+        TEXT status_comment "nullable, out_of_service and in_maintenance only"
         INT quantity "nullable, quantity mode only"
         VARCHAR(100) serial_number "nullable, individual mode only"
         TIMESTAMP created_at
@@ -60,6 +61,7 @@ erDiagram
         VARCHAR(50) label UK "unique with equipment_id"
         VARCHAR(16) state
         INT price_at_arrival "nullable, euro cents"
+        TEXT status_comment "nullable, out_of_service and in_maintenance only"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"

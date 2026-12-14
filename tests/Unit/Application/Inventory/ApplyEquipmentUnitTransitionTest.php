@@ -23,9 +23,10 @@ final class ApplyEquipmentUnitTransitionTest extends EquipmentUseCaseTestCase
         $equipmentRepository->expects($this->once())->method('get')->with($item->association->id, $item->id)->willReturn($item);
         $equipmentRepository->expects($this->once())->method('save')->with($item);
 
-        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE);
+        new ApplyEquipmentUnitTransition($equipmentRepository, new StateMachine())($item->association->id, $item->id, $unit->id, EquipmentState::SEND_TO_MAINTENANCE, 'Je resserre la vis de la barre.');
 
         self::assertSame(EquipmentState::InMaintenance, $unit->state);
+        self::assertSame('Je resserre la vis de la barre.', $unit->statusComment);
     }
 
     public function testItDoesNotSaveARefusedTransition(): void

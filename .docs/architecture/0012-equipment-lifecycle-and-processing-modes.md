@@ -60,6 +60,26 @@ uniqueness rules in the form validation, with no unique index.
   `yohang/finite` 2.0.2 or later, because 2.0.0 and 2.0.1 call
   `Console\Application::add()`, which Symfony 8 removed.
 
+### Status comment
+
+- An equipment (`Quantity` and `Individual` modes) and a unit (`Pooled` mode)
+  have a status comment: why they are out of service or in maintenance, such as
+  "Je resserre la vis de la barre". The column `status_comment` is a nullable
+  `TEXT`.
+- The comment belongs to the current state: it is not null only in
+  `out_of_service` and `in_maintenance` (`EquipmentState::acceptsStatusComment()`).
+- `send_to_maintenance` and `put_out_of_service` take an optional comment.
+  Every transition replaces the comment with its own, or clears it:
+  `return_to_service` clears it. A comment on another transition is refused
+  with an `EquipmentException`. A comment is trimmed, and an empty comment is no
+  comment.
+- Only the current comment is stored. The audit log keeps the past values,
+  because it records the change set of each column (ADR 0013).
+- In the web pages, the buttons of the two transitions open a native
+  `<dialog>` with the comment field (`status_comment_controller.js`). Without
+  JavaScript, the button posts with no comment. The equipment page shows the
+  comment under the state tag.
+
 ### Rules between categories and equipment
 
 - Deleting a category deletes its equipment and their units

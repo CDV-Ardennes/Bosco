@@ -80,9 +80,9 @@ final readonly class InventorySheetSaver
 
         \assert(null !== $sheet->state);
         if (null !== $sheet->unit) {
-            $equipment->changeUnitStateTo($this->stateMachine, $sheet->unit->id, $sheet->state);
+            $equipment->changeUnitStateTo($this->stateMachine, $sheet->unit->id, $sheet->state, $sheet->comment);
         } else {
-            $equipment->changeStateTo($this->stateMachine, $sheet->state);
+            $equipment->changeStateTo($this->stateMachine, $sheet->state, $sheet->comment);
         }
     }
 }

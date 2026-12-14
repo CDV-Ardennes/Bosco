@@ -15,11 +15,13 @@ use App\Domain\Model\Conversation;
 use App\Domain\Model\ConversationRole;
 use App\Domain\Model\DefectReportStatus;
 use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\Repository\ChatUsageRepository;
 use App\Domain\Repository\ConversationRepository;
 use App\Domain\Repository\DefectReportRepository;
+use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\ValueObject\Id\ConversationId;
@@ -225,7 +227,7 @@ final class ChatTest extends WebTestCase
         sort($seen[1]);
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
-            'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
+            'bosco_apply_equipment_transition', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
             'bosco_record_inventory_sheet', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
@@ -252,6 +254,43 @@ final class ChatTest extends WebTestCase
         self::assertSame([ConversationRole::User, ConversationRole::Assistant, ConversationRole::Tool, ConversationRole::Assistant], $roles);
         self::assertSame('La fiche de M4 est enregistrée.', $conversation->messages()[3]->content);
         self::assertSame(2 * (FakeModel::INPUT_TOKENS + FakeModel::OUTPUT_TOKENS), self::getContainer()->get(ChatUsageRepository::class)->totalForAssociation($this->association->id));
+    }
+
+    public function testAStateChangeRunsOnlyAfterTheConfirmation(): void
+    {
+        $equipment = $this->pooled('M4');
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_apply_equipment_transition', ['equipmentId' => (string) $equipment->id, 'unitLabel' => 'M4', 'transition' => 'send_to_maintenance', 'statusComment' => 'Je resserre la vis de la barre.'])]),
+            new TextResult('Confirmez le changement d’état.'),
+            new TextResult('M4 est en maintenance.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Mets M4 en maintenance.');
+        $this->runTurn($conversationId);
+
+        $equipmentRepository = self::getContainer()->get(EquipmentRepository::class);
+        $this->em->clear();
+        self::assertSame(EquipmentState::InService, $equipmentRepository->get($this->association->id, $equipment->id)->unitByLabel('M4')->state);
+        $action = $this->conversation($conversationId)->pendingActions()[0] ?? null;
+        self::assertNotNull($action);
+        $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action__title', 'Changer l’état du matériel');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Envoyer en maintenance');
+        self::assertSelectorTextContains('.chat-action__arguments', 'M4');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Commentaire d’état');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Je resserre la vis de la barre.');
+
+        $this->client->request('POST', self::SLUG.'/assistant/conversations/'.$conversationId.'/actions/'.$action->id.'/confirmer', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $sent = array_map(static fn ($envelope): object => $envelope->getMessage(), $this->transport()->getSent());
+        $confirmed = end($sent);
+        self::assertInstanceOf(RunConfirmedChatAction::class, $confirmed);
+        self::getContainer()->get(RunConfirmedChatActionHandler::class)($confirmed);
+
+        $this->em->clear();
+        $unit = $equipmentRepository->get($this->association->id, $equipment->id)->unitByLabel('M4');
+        self::assertSame([EquipmentState::InMaintenance, 'Je resserre la vis de la barre.'], [$unit->state, $unit->statusComment]);
     }
 
     public function testADefectReportWithAPhotoRunsOnlyAfterTheConfirmation(): void

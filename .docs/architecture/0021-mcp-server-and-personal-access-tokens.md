@@ -77,11 +77,11 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   bare list, so that API Platform doesn't build a Hydra collection.
 - `list_categories`, `list_equipment`, `get_equipment` and
   `create_defect_report` need `AssociationVoter::MEMBER`. `import_equipment`,
-  `start_or_resume_inventory`, `record_inventory_sheet` and
-  `validate_inventory_sheet` need `AssociationVoter::ADMIN`. This is stricter
-  than the web pages, where a member can create equipment and run an inventory:
-  an agent acts quickly and on many items, so the issue keeps these changes for
-  the admins. The `security`
+  `apply_equipment_transition`, `start_or_resume_inventory`,
+  `record_inventory_sheet` and `validate_inventory_sheet` need
+  `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
+  can create equipment and run an inventory: an agent acts quickly and on many
+  items, so the issue keeps these changes for the admins. The `security`
   expression also hides from `tools/list` the tools that the user can't call.
 - The mutations go through the existing use cases, so the audit log and the
   notifications (ADR 0020) work as in the web pages. The reporter of a defect is
@@ -92,6 +92,15 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - `record_inventory_sheet` finds a unit by its id or by its label
   (`Equipment::unitByLabel()`), and refuses a state that no transition reaches,
   like the form of ADR 0014.
+- `apply_equipment_transition` applies `send_to_maintenance`,
+  `return_to_service` or `put_out_of_service` to an equipment, or to one unit of
+  a pooled equipment found by its id or by its label. The other transitions are
+  not offered: `decommission` is final, `commission` is a decision of the
+  association, and `declare_missing` and `find` are results of an inventory.
+  `send_to_maintenance` and `put_out_of_service` take an optional
+  `statusComment` (ADR 0012). `get_equipment`, `list_equipment` and
+  `apply_equipment_transition` return the status comment of the equipment and
+  of its units.
 - `validate_inventory_sheet` validates a draft that exists, by its sheet id,
   through `Application/Inventory/ValidateInventorySheet`. No tool closes a
   session: closing marks every unit with no sheet as missing, so it stays in the

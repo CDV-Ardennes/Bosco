@@ -74,6 +74,23 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
 
         self::assertSame(EquipmentState::OutOfService, $m1->state);
         self::assertSame(EquipmentState::InService, $m2->state);
+        self::assertSame('Torn strap.', $m1->statusComment, 'The comment of the sheet is the status comment.');
+        self::assertNull($m2->statusComment);
+    }
+
+    public function testADraftLeavesTheStatusCommentUntouched(): void
+    {
+        $item = self::pooled('M1');
+        [$m1] = $item->units();
+        $inventory = self::inventoryOf($item);
+        $inventoryRepository = self::createStub(InventoryRepository::class);
+        $inventoryRepository->method('get')->willReturn($inventory);
+
+        new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository), self::notifyAssociation())(
+            $item->association->id, $inventory->id, $m1->id, null, EquipmentState::OutOfService, 'Torn strap.', null, false, self::user($item),
+        );
+
+        self::assertNull($m1->statusComment);
     }
 
     public function testAValidatedIndividualSheetAppliesTheTransitionToTheState(): void

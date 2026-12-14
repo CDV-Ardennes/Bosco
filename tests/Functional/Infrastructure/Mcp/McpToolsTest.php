@@ -34,7 +34,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
+    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -86,6 +86,7 @@ final class McpToolsTest extends WebTestCase
      * @param array<string, mixed> $arguments
      */
     #[TestWith(['import_equipment', ['rows' => [['categoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Gilets']]]])]
+    #[TestWith(['apply_equipment_transition', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'transition' => 'send_to_maintenance']])]
     #[TestWith(['start_or_resume_inventory', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
     #[TestWith(['record_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
     #[TestWith(['validate_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'sheetId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d93']])]
@@ -320,6 +321,48 @@ final class McpToolsTest extends WebTestCase
         $error = $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => $inventoryId, 'state' => 'out_of_service']);
 
         self::assertSame('The state "out_of_service" cannot be reached from the current state "planned".', $error);
+    }
+
+    public function testAnAdminChangesTheStateOfAUnit(): void
+    {
+        $equipment = $this->pooled('M4', 'M5');
+        $arguments = ['equipmentId' => (string) $equipment->id, 'transition' => 'send_to_maintenance'];
+
+        $result = $this->callTool($this->adminToken, 'apply_equipment_transition', [...$arguments, 'unitLabel' => 'm4', 'statusComment' => 'Je resserre la vis de la barre.']);
+
+        self::assertSame(['in_maintenance', 'in_service'], self::column($result, 'units', 'state'));
+        self::assertSame(['Je resserre la vis de la barre.', null], self::column($result, 'units', 'statusComment'));
+        self::assertSame(['Je resserre la vis de la barre.', null], self::column($this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $equipment->id]), 'units', 'statusComment'));
+        self::assertSame(['in_maintenance' => 1, 'in_service' => 1], self::at($result, 'equipment.unitsByState'));
+        self::assertSame(EquipmentState::InMaintenance, $this->reloaded($equipment)->unitByLabel('M4')->state);
+        self::assertContains(['equipment_unit.changed', (string) $this->admin->id], $this->auditEntries('equipment_unit'));
+
+        $unitId = (string) $equipment->unitByLabel('M4')->id;
+        self::assertStringContainsString('takes no status comment', $this->callToolError($this->adminToken, 'apply_equipment_transition', ['equipmentId' => (string) $equipment->id, 'transition' => 'return_to_service', 'unitId' => $unitId, 'statusComment' => 'Réparé.']));
+        $result = $this->callTool($this->adminToken, 'apply_equipment_transition', ['equipmentId' => (string) $equipment->id, 'transition' => 'return_to_service', 'unitId' => $unitId]);
+        self::assertSame(['in_service', 'in_service'], self::column($result, 'units', 'state'));
+        self::assertSame([null, null], self::column($result, 'units', 'statusComment'));
+
+        self::assertSame('A pooled equipment needs the unitId or the unitLabel of the unit.', $this->callToolError($this->adminToken, 'apply_equipment_transition', $arguments));
+        self::assertStringContainsString('No unit with the label "M9"', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'unitLabel' => 'M9']));
+    }
+
+    public function testAnAdminChangesTheStateOfAnIndividualEquipment(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Individual]);
+        $equipment = EquipmentFactory::createOne(['category' => $category, 'name' => 'Zodiac', 'state' => EquipmentState::InService]);
+        $arguments = ['equipmentId' => (string) $equipment->id, 'transition' => 'put_out_of_service'];
+
+        $result = $this->callTool($this->adminToken, 'apply_equipment_transition', [...$arguments, 'statusComment' => 'Coque percée.']);
+
+        self::assertSame('out_of_service', self::at($result, 'equipment.state'));
+        self::assertSame('Coque percée.', self::at($result, 'equipment.statusComment'));
+        self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->state);
+
+        self::assertSame('The transition "put_out_of_service" is not allowed from the state "out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', $arguments));
+        self::assertSame('Only a pooled equipment has units. Leave out unitId and unitLabel.', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'unitLabel' => 'M4']));
+        self::assertStringContainsString('Value must be one of the allowed values: "send_to_maintenance", "return_to_service", "put_out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'transition' => 'decommission']));
+        self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->state);
     }
 
     public function testTheServerOffersThePromptsForPhotos(): void
