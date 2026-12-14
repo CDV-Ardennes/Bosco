@@ -1,0 +1,23 @@
+{% extends 'layout.html.twig' %}
+
+{% set name = unit ? equipment.name ~ ' · ' ~ unit.label : equipment.name %}
+
+{% block title %}{{ 'defect_report.qr_code.print_title'|trans({'%name%': name}) }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set params = {slug: association.slug.value, id: equipment.id} %}
+    <a class="back-link" href="{{ path('equipment_show', params) }}">{{ 'form.back_to'|trans({'%name%': equipment.name}) }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'defect_report.qr_code.print_title'|trans({'%name%': name}) }}</h1>
+            <p class="page-header__context">{{ 'defect_report.qr_code.print_hint'|trans }}</p>
+        </div>
+    </header>
+
+    <article class="plate qr-print">
+        <p class="qr-print__question">{{ 'defect_report.qr_code.card_question'|trans({'%name%': name}) }}</p>
+        <p class="qr-print__action">{{ 'defect_report.qr_code.card_action'|trans }} <span class="qr-print__brand">Bosco<span class="brand-dot">.</span></span></p>
+        <img src="{{ unit ? path('equipment_unit_qr_code', params|merge({unitId: unit.id})) : path('equipment_qr_code', params) }}" alt="{{ 'defect_report.qr_code.alt'|trans({'%name%': name}) }}">
+    </article>
+{% endblock %}

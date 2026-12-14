@@ -194,6 +194,102 @@
     background-color: #fff;
 }
 
+/* The card that prints the QR code on one A4 page. On paper, the page shows the card only. */
+
+.qr-print {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    max-width: 36rem;
+    padding: var(--space-7) var(--space-6);
+    text-align: center;
+}
+
+.qr-print__question {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.qr-print__action {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+}
+
+.qr-print__brand {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.qr-print img {
+    width: 18rem;
+    height: 18rem;
+    background-color: #fff;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 15mm;
+    }
+
+    html:has(.qr-print),
+    body:has(.qr-print) .app {
+        display: block;
+        background: none;
+    }
+
+    /* The dark theme would print light text on white paper: the card always prints dark ink. */
+    body:has(.qr-print) {
+        background: #fff;
+        color: #111311;
+    }
+
+    body:has(.qr-print) .sidebar,
+    body:has(.qr-print) .app__main > :not(.qr-print) {
+        display: none;
+    }
+
+    body:has(.qr-print) .app__main {
+        max-width: none;
+        padding: 0;
+    }
+
+    .qr-print {
+        gap: 12mm;
+        max-width: none;
+        min-height: 267mm;
+        align-content: center;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        color: inherit;
+        break-inside: avoid;
+        font-size: 12pt;
+    }
+
+    .qr-print__question {
+        font-size: 30pt;
+    }
+
+    .qr-print__action {
+        font-size: 22pt;
+    }
+
+    .qr-print .brand-dot {
+        print-color-adjust: exact;
+    }
+
+    .qr-print img {
+        width: 130mm;
+        height: 130mm;
+    }
+}
+
 /* The status filter of the defect reports. */
 
 .status-filter {
