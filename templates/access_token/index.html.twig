@@ -1,0 +1,31 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'access_token.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'access_token.index.title'|trans }}</h1>
+        <div class="actions">
+            <a class="button" href="{{ path('access_token_create', {slug: association.slug.value}) }}">{{ 'access_token.action.create'|trans }}</a>
+        </div>
+    </header>
+
+    <p class="help-text">{{ 'access_token.index.intro'|trans }}</p>
+
+    {% if tokens is empty %}
+        <p class="empty">{{ 'access_token.index.empty'|trans }}</p>
+    {% else %}
+        {{ include('access_token/_table.html.twig', {tokens: tokens, show_owner: false}) }}
+    {% endif %}
+
+    {% if association_tokens is not null %}
+        <section class="section">
+            <h2>{{ 'access_token.index.association_title'|trans }}</h2>
+            {% if association_tokens is empty %}
+                <p class="empty">{{ 'access_token.index.association_empty'|trans }}</p>
+            {% else %}
+                {{ include('access_token/_table.html.twig', {tokens: association_tokens, show_owner: true}) }}
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

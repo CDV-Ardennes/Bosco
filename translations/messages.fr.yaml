@@ -308,6 +308,7 @@ navigation:
     categories: Catégories
     defect_reports: Signalements
     notifications: Notifications
+    access_tokens: Jetons d’accès
     platform: Plateforme
     associations: Associations
     super_admin: Super administrateur
@@ -373,3 +374,47 @@ admin:
 
 pager:
     label: Pages
+
+access_token:
+    index:
+        title: Jetons d’accès
+        intro: Un jeton d’accès permet à un assistant IA (client MCP) d’agir dans Bosco en votre nom, dans votre association. Révoquez un jeton dès qu’il ne sert plus.
+        empty: Vous n’avez aucun jeton d’accès.
+        association_title: Jetons de l’association
+        association_empty: Aucun membre de l’association n’a de jeton d’accès.
+    new:
+        title: Nouveau jeton d’accès
+    created:
+        title: Jeton d’accès créé
+        warning: Copiez ce jeton maintenant. Il ne sera plus jamais affiché.
+        secret: Jeton « %label% »
+        copied: Copié
+        url: Adresse du serveur MCP
+        usage: Le client MCP envoie le jeton dans l’en-tête « Authorization », après « Bearer ».
+    field:
+        label: Nom
+        label_help: Pour reconnaître le jeton, par exemple le nom de l’assistant qui l’utilise.
+        lifetime: Expiration
+        owner: Membre
+        created_at: Créé le
+        last_used_at: Dernière utilisation
+        expires_at: Expire le
+        state: État
+    lifetime:
+        '30': Dans 30 jours
+        '90': Dans 90 jours
+        '365': Dans un an
+        never: Jamais
+    never_used: Jamais utilisé
+    state:
+        active: Actif
+        revoked: Révoqué
+        expired: Expiré
+    action:
+        create: Créer un jeton
+        revoke: Révoquer
+        copy: Copier
+        back: Retour aux jetons d’accès
+    flash:
+        revoked: Le jeton d’accès a été révoqué.
+        already_revoked: Ce jeton d’accès était déjà révoqué.

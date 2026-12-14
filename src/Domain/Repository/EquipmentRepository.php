@@ -34,6 +34,15 @@ interface EquipmentRepository
      */
     public function paginateByAssociation(AssociationId $associationId, ?CategoryId $categoryId, int $page, int $maxPerPage): PagerfantaInterface;
 
+    /**
+     * The same list as listByAssociation(), filtered, one page at a time.
+     *
+     * @param int $page from 1
+     *
+     * @return PagerfantaInterface<Equipment>
+     */
+    public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface;
+
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool;
 
     public function save(Equipment $equipment): void;

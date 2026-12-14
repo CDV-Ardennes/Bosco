@@ -26,6 +26,9 @@
             {label: 'navigation.notifications', route: 'notification_index', params: slug, routes: 'notification_'},
         ]) %}
     {% endif %}
+    {% set items = items|merge([
+        {label: 'navigation.access_tokens', route: 'access_token_index', params: slug, routes: 'access_token_'},
+    ]) %}
 {% endif %}
 
 {% macro link(item) %}

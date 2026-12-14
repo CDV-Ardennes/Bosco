@@ -66,6 +66,11 @@ final class EquipmentException extends \DomainException implements Exception
         return new self('The quantity of an equipment must be at least 1.');
     }
 
+    public static function invalidImportSize(int $maxRows): self
+    {
+        return new self(\sprintf('An import needs between 1 and %d rows.', $maxRows));
+    }
+
     public static function emptyUnitLabel(): self
     {
         return new self('The identifier of a unit cannot be empty.');
@@ -74,6 +79,11 @@ final class EquipmentException extends \DomainException implements Exception
     public static function unitLabelTooLong(int $maxLength): self
     {
         return new self(\sprintf('The identifier of a unit cannot be longer than %d characters.', $maxLength));
+    }
+
+    public static function unitLabelNotFound(EquipmentId $equipmentId, string $label): self
+    {
+        return new self(\sprintf('No unit with the label "%s" in equipment "%s".', $label, $equipmentId));
     }
 
     public static function duplicateUnitLabel(): self

@@ -1,0 +1,15 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'access_token.new.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set index_path = path('access_token_index', {slug: association.slug.value}) %}
+    <a class="back-link" href="{{ index_path }}">{{ 'access_token.action.back'|trans }}</a>
+
+    <h1>{{ 'access_token.new.title'|trans }}</h1>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'access_token.action.create'|trans, cancel_path: index_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

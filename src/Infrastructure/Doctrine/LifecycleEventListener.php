@@ -25,6 +25,9 @@ use App\Domain\Event\InventorySheetChanged;
 use App\Domain\Event\InventorySheetCreated;
 use App\Domain\Event\InventorySheetDeleted;
 use App\Domain\Event\LifecycleEvent;
+use App\Domain\Event\PersonalAccessTokenChanged;
+use App\Domain\Event\PersonalAccessTokenCreated;
+use App\Domain\Event\PersonalAccessTokenDeleted;
 use App\Domain\Event\UserChanged;
 use App\Domain\Event\UserCreated;
 use App\Domain\Event\UserDeleted;
@@ -35,6 +38,7 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\InventorySheet;
+use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
@@ -53,10 +57,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class LifecycleEventListener
 {
     /**
-     * Fields that the changes leave out: the technical ones, and the password hash, which is a secret. An update of
-     * these fields only dispatches no event.
+     * Fields that the changes leave out: the technical ones, and the password and token hashes, which are secrets. An
+     * update of these fields only dispatches no event.
      */
-    private const array IGNORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'password'];
+    private const array IGNORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'password', 'tokenHash'];
 
     public function __construct(
         private EventDispatcherInterface $dispatcher,
@@ -138,6 +142,11 @@ final readonly class LifecycleEventListener
                 $entity->association,
                 (string) $entity->id,
             ],
+            $entity instanceof PersonalAccessToken => [
+                ['created' => PersonalAccessTokenCreated::class, 'changed' => PersonalAccessTokenChanged::class, 'deleted' => PersonalAccessTokenDeleted::class],
+                $entity->association,
+                (string) $entity->id,
+            ],
             default => null,
         };
     }
@@ -154,6 +163,7 @@ final readonly class LifecycleEventListener
             $entity instanceof Inventory => $entity->equipment->name,
             $entity instanceof InventorySheet => $entity->unit->label ?? $entity->inventory->equipment->name,
             $entity instanceof DefectReport => $entity->title,
+            $entity instanceof PersonalAccessToken => $entity->label,
             default => null,
         };
     }

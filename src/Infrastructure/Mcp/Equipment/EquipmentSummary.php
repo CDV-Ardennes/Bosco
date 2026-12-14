@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Infrastructure\Mcp\Equipment;
+
+use App\Domain\Model\Equipment;
+
+final readonly class EquipmentSummary
+{
+    /**
+     * @param array<string, int> $unitsByState the number of units in each state, for the pooled mode
+     */
+    public function __construct(
+        public string $id,
+        public string $name,
+        public string $categoryId,
+        public string $categoryName,
+        public string $processingMode,
+        /** null for the pooled mode: each unit has its state */
+        public ?string $state,
+        /** for the quantity mode */
+        public ?int $quantity,
+        public ?string $serialNumber,
+        public ?string $internalReference,
+        public ?string $location,
+        public int $unitCount,
+        public array $unitsByState,
+    ) {
+    }
+
+    public static function fromEquipment(Equipment $equipment): self
+    {
+        $units = $equipment->units();
+        $unitsByState = [];
+        foreach ($units as $unit) {
+            $unitsByState[$unit->state->value] = ($unitsByState[$unit->state->value] ?? 0) + 1;
+        }
+        ksort($unitsByState);
+
+        return new self(
+            (string) $equipment->id,
+            $equipment->name,
+            (string) $equipment->category->id,
+            $equipment->category->name,
+            $equipment->category->processingMode->value,
+            $equipment->state?->value,
+            $equipment->quantity,
+            $equipment->serialNumber,
+            $equipment->internalReference,
+            $equipment->location,
+            \count($units),
+            $unitsByState,
+        );
+    }
+}

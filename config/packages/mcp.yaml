@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+# The MCP server for LLM clients (ADR 0021). API Platform adds its tools to this server; the prompts are services of
+# App\Infrastructure\Mcp\Prompt.
+mcp:
+    servers:
+        default:
+            name: bosco
+            instructions: >-
+                Bosco manages the equipment of a French association: categories, equipment, units of pooled
+                equipment, defect reports and inventory sessions. The tools act in the association of the access
+                token, on behalf of its owner. Read the categories and the equipment before you change anything.
+                Answer the user in their language, French by default.
+            registry: ['App\Infrastructure\Mcp\']
+            http:
+                path: /mcp
+                allowed_hosts: '%env(csv:MCP_ALLOWED_HOSTS)%'

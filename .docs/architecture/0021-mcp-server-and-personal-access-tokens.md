@@ -1,0 +1,130 @@
+# 0021. MCP server and personal access tokens
+
+- Status: Accepted
+- Date: 2026-12-14
+
+## Context
+
+Issue #32 asks for an MCP (Model Context Protocol) server, so that LLM clients can
+read the equipment, report defects, import equipment and run an inventory in
+natural language. The first client is the chatbot of the team; other MCP clients
+must work too. The issue asks for API Platform, and for personal access tokens
+that an OAuth2 server can replace later.
+
+Until now, every request comes from a browser with a session (ADR 0011), and the
+association comes from the `/{slug}` prefix of the URL (ADR 0007). An MCP client
+sends JSON-RPC requests to one URL, without a session cookie and without a slug.
+
+## Decision
+
+### Packages and endpoint
+
+- `api-platform/symfony` and `api-platform/mcp` declare the tools.
+  `symfony/mcp-bundle` serves them with the Streamable HTTP transport on `/mcp`
+  (`config/packages/mcp.yaml`). `nyholm/psr7` gives the bundle its PSR-17
+  factories, and `symfony/expression-language` evaluates the `security`
+  expression of each tool. The MCP integration of API Platform is marked
+  experimental upstream.
+- API Platform serves the MCP tools only. It has no REST resource, no
+  documentation and no entrypoint, and its Doctrine integration is off
+  (`config/packages/api_platform.yaml`). The `/api` routes that it still loads
+  (JSON-LD contexts, `genid`) are behind the `main` firewall.
+- The structured content of the tools is JSON-LD, the default of API Platform.
+- `mcp.servers.default.http.allowed_hosts` comes from `MCP_ALLOWED_HOSTS`: the
+  bundle refuses the other hosts, against DNS rebinding.
+- The MCP sessions use the `file` store of the bundle, in the cache directory,
+  like the PHP sessions of the web pages today.
+
+### Personal access tokens
+
+- `PersonalAccessToken` is an aggregate root, in the table
+  `personal_access_token`. It references its association and its owner
+  (`ON DELETE CASCADE` for both), and has a label, an optional expiry date, the
+  time of the last use and the time of the revocation.
+- The secret is `bosco_pat_` followed by 256 random bits in base64url. The prefix
+  lets secret scanners recognise a leaked token. The table stores the SHA-256
+  hash of the secret only: the secret has enough entropy for a fast hash, and the
+  hash allows the lookup of the token. The page shows the secret once, in the
+  response to the form, with `Cache-Control: no-store`.
+- A super admin has no association, so `PersonalAccessToken::issue()` refuses
+  them.
+- The expiry is chosen at the creation: 30, 90 or 365 days, or never.
+- The token is followed by the audit log (ADR 0013), without `token_hash`.
+  `PersonalAccessTokenRepository::markUsed()` writes `last_used_at` in one UPDATE
+  query, outside the unit of work, so a use writes no audit entry.
+- `/{slug}/jetons` lists the tokens of the member. An admin of the association
+  also sees the tokens of every member, and can revoke them
+  (`PersonalAccessTokenVoter::REVOKE`).
+
+### Authentication and tenant
+
+- The `mcp` firewall (`^/mcp`) is stateless and uses the `access_token`
+  authenticator with `PersonalAccessTokenHandler`. An unknown, revoked or
+  expired token gives 401 with `WWW-Authenticate: Bearer`.
+- The user of the request is the owner of the token. The tools read the
+  association from this user (`Infrastructure/Mcp/CurrentMember`), which is the
+  association of the token. No tool has an association argument. This replaces
+  the slug of ADR 0007 for the MCP requests only.
+- OAuth2 can come later as another token handler on the same firewall, with the
+  metadata of RFC 9728, as the API Platform documentation describes. The tools
+  don't change.
+
+### Tools and access
+
+- Each tool is a class of `src/Infrastructure/Mcp/` with `#[McpTool]`: the class
+  is the output, an input class gives the JSON schema, and a state processor
+  calls the use cases and the repositories. A tool returns one object, never a
+  bare list, so that API Platform doesn't build a Hydra collection.
+- `list_categories`, `list_equipment`, `get_equipment` and
+  `create_defect_report` need `AssociationVoter::MEMBER`. `import_equipment`,
+  `start_or_resume_inventory` and `record_inventory_sheet` need
+  `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
+  can create equipment and run an inventory: an agent acts quickly and on many
+  items, so the issue keeps these changes for the admins. The `security`
+  expression also hides from `tools/list` the tools that the user can't call.
+- The mutations go through the existing use cases, so the audit log and the
+  notifications (ADR 0020) work as in the web pages. The reporter of a defect is
+  the owner of the token.
+- `import_equipment` calls `Application/Inventory/ImportEquipment`: up to 50
+  rows, all or nothing, with a `dryRun` flag. The rows reference their category
+  by id.
+- `record_inventory_sheet` finds a unit by its id or by its label
+  (`Equipment::unitByLabel()`), and refuses a state that no transition reaches,
+  like the form of ADR 0014.
+- API Platform hides the message of an exception that is not an HTTP exception
+  and not mapped to a status below 500. `exception_to_status` maps the domain
+  exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads
+  why a call is refused and can fix it.
+
+### Photos and prompts
+
+- A tool receives a photo in base64. `Infrastructure/Mcp/Photo/Base64Photo`
+  checks it with the rules of the forms (JPEG, PNG, WebP or HEIC, up to 10 MB,
+  ADR 0014) and gives a `PhotoUpload` to the use case. The paths in the
+  `PhotoStorage` don't change.
+- Two MCP prompts, `inventory_from_photos` and `report_defect_from_photo`, guide
+  a model with vision: read the mark on the item ("M4"), match it to a unit, ask
+  the user when the mark is unreadable or ambiguous, and send the photo with the
+  sheet or the report. They are services of `Infrastructure/Mcp/Prompt/` with
+  the `#[McpPrompt]` attribute of the MCP SDK, because API Platform has no
+  prompts. They hold no data of the association.
+- The vision runs in the client. The client must send the bytes of the photo in
+  the call: the chatbot of the team does it.
+
+## Consequences
+
+- An LLM client acts in Bosco on behalf of one member, in one association, with
+  the rights of this member. A leaked token gives these rights until it is
+  revoked or expires.
+- A request on `/mcp` reads the token, then writes `last_used_at`: one query
+  more per request.
+- The MCP integration of API Platform is experimental, so a minor version can
+  change its API. The tests call the real endpoint, so they catch such a change.
+- The tool provider of API Platform maps the top level of the arguments only.
+  The rows of `import_equipment` arrive as arrays, already checked against the
+  JSON schema, and the processor reads them as arrays.
+- The `file` session store works on one server. Several servers would need the
+  `cache` or `framework` store on a shared backend, and a new ADR.
+- Clients that can't send the bytes of a photo (such as Claude Desktop with an
+  image in the chat) can read the marks, but can't attach the photo. An upload
+  endpoint that returns a photo id can solve this later.

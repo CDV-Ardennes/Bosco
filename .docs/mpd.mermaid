@@ -132,6 +132,19 @@ erDiagram
         UUID association_id FK "ON DELETE CASCADE"
     }
 
+    personal_access_token {
+        UUID id PK
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID user_id FK "ON DELETE CASCADE"
+        VARCHAR(100) label
+        CHAR(64) token_hash UK
+        TIMESTAMP expires_at "nullable"
+        TIMESTAMP last_used_at "nullable"
+        TIMESTAMP revoked_at "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
     association ||--o{ equipment : "association_id"
@@ -151,3 +164,5 @@ erDiagram
     association |o--o{ audit_log : "association_id"
     app_user |o--o{ audit_log : "actor_id"
     association ||--o{ notification : "association_id"
+    association ||--o{ personal_access_token : "association_id"
+    app_user ||--o{ personal_access_token : "user_id"

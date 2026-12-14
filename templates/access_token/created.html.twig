@@ -1,0 +1,25 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'access_token.created.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('access_token_index', {slug: association.slug.value}) }}">{{ 'access_token.action.back'|trans }}</a>
+
+    <h1>{{ 'access_token.created.title'|trans }}</h1>
+
+    <div class="plate form">
+        <p class="flash flash-success" role="status">{{ 'access_token.created.warning'|trans }}</p>
+
+        <div class="field" {{ stimulus_controller('clipboard') }}>
+            <label for="access-token-secret">{{ 'access_token.created.secret'|trans({'%label%': issued.token.label}) }}</label>
+            <input id="access-token-secret" type="text" value="{{ issued.secret }}" readonly {{ stimulus_target('clipboard', 'source') }}>
+            <button class="button button--secondary" type="button" hidden {{ stimulus_action('clipboard', 'copy') }} {{ stimulus_target('clipboard', 'button') }} data-clipboard-copied-label-value="{{ 'access_token.created.copied'|trans }}">{{ 'access_token.action.copy'|trans }}</button>
+        </div>
+
+        <div class="field">
+            <label for="access-token-url">{{ 'access_token.created.url'|trans }}</label>
+            <input id="access-token-url" type="text" value="{{ mcp_url }}" readonly>
+            <p class="help-text">{{ 'access_token.created.usage'|trans }}</p>
+        </div>
+    </div>
+{% endblock %}

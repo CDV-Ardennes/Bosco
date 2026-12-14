@@ -5,7 +5,9 @@ namespace App\Infrastructure\Repository;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\EquipmentSearch;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
@@ -34,16 +36,22 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     public function listByAssociation(AssociationId $associationId, ?CategoryId $categoryId = null): array
     {
         /** @var list<Equipment> $equipment */
-        $equipment = $this->listQuery($associationId, $categoryId)->getQuery()->getResult();
+        $equipment = $this->listQuery($associationId, new EquipmentSearch($categoryId))->getQuery()->getResult();
 
         return $equipment;
     }
 
     public function paginateByAssociation(AssociationId $associationId, ?CategoryId $categoryId, int $page, int $maxPerPage): PagerfantaInterface
     {
-        // The join is many-to-one: a row is one equipment, so the adapter can skip the query that fetches the ids first.
+        return $this->search($associationId, new EquipmentSearch($categoryId), $page, $maxPerPage);
+    }
+
+    public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface
+    {
+        // The join is many-to-one, and the units are filtered in subqueries: a row is one equipment, so the adapter can
+        // skip the query that fetches the ids first.
         /** @var QueryAdapter<Equipment> $adapter */
-        $adapter = new QueryAdapter($this->listQuery($associationId, $categoryId), fetchJoinCollection: false);
+        $adapter = new QueryAdapter($this->listQuery($associationId, $search), fetchJoinCollection: false);
 
         $pager = new Pagerfanta($adapter);
         $pager->setMaxPerPage($maxPerPage);
@@ -52,7 +60,7 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
         return $pager;
     }
 
-    private function listQuery(AssociationId $associationId, ?CategoryId $categoryId): QueryBuilder
+    private function listQuery(AssociationId $associationId, EquipmentSearch $search): QueryBuilder
     {
         $query = $this->em->createQueryBuilder()
             ->select('e', 'c')
@@ -63,8 +71,25 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
             ->orderBy('e.name')
             ->addOrderBy('e.id');
 
-        if (null !== $categoryId) {
-            $query->andWhere('e.category = :category')->setParameter('category', $categoryId, CategoryIdType::NAME);
+        if (null !== $search->categoryId) {
+            $query->andWhere('e.category = :category')->setParameter('category', $search->categoryId, CategoryIdType::NAME);
+        }
+        if (null !== $search->processingMode) {
+            $query->andWhere('c.processingMode = :processingMode')->setParameter('processingMode', $search->processingMode->value);
+        }
+        if (null !== $search->state) {
+            $query
+                ->andWhere(\sprintf('e.state = :state OR EXISTS (SELECT 1 FROM %s su WHERE su.equipment = e AND su.state = :state)', EquipmentUnit::class))
+                ->setParameter('state', $search->state->value);
+        }
+        $text = trim($search->query ?? '');
+        if ('' !== $text) {
+            $query
+                ->andWhere(\sprintf(
+                    'LOWER(e.name) LIKE :text OR LOWER(e.internalReference) LIKE :text OR LOWER(e.serialNumber) LIKE :text OR LOWER(e.location) LIKE :text OR EXISTS (SELECT 1 FROM %s lu WHERE lu.equipment = e AND LOWER(lu.label) LIKE :text)',
+                    EquipmentUnit::class,
+                ))
+                ->setParameter('text', '%'.addcslashes(mb_strtolower($text), '%_\\').'%');
         }
 
         return $query;

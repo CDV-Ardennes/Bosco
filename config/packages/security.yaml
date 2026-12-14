@@ -19,6 +19,13 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # The MCP clients send a personal access token in the Authorization header (ADR 0021).
+        mcp:
+            pattern: ^/mcp
+            stateless: true
+            provider: app_users
+            access_token:
+                token_handler: App\Infrastructure\Security\PersonalAccessTokenHandler
         main:
             lazy: true
             provider: app_users
