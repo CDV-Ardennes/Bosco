@@ -12,6 +12,10 @@ use App\Domain\ValueObject\Id\EquipmentId;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
+use Pagerfanta\Doctrine\ORM\QueryAdapter;
+use Pagerfanta\Pagerfanta;
+use Pagerfanta\PagerfantaInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 #[AsAlias(EquipmentRepository::class)]
@@ -29,6 +33,27 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
 
     public function listByAssociation(AssociationId $associationId, ?CategoryId $categoryId = null): array
     {
+        /** @var list<Equipment> $equipment */
+        $equipment = $this->listQuery($associationId, $categoryId)->getQuery()->getResult();
+
+        return $equipment;
+    }
+
+    public function paginateByAssociation(AssociationId $associationId, ?CategoryId $categoryId, int $page, int $maxPerPage): PagerfantaInterface
+    {
+        // The join is many-to-one: a row is one equipment, so the adapter can skip the query that fetches the ids first.
+        /** @var QueryAdapter<Equipment> $adapter */
+        $adapter = new QueryAdapter($this->listQuery($associationId, $categoryId), fetchJoinCollection: false);
+
+        $pager = new Pagerfanta($adapter);
+        $pager->setMaxPerPage($maxPerPage);
+        $pager->setCurrentPage($page);
+
+        return $pager;
+    }
+
+    private function listQuery(AssociationId $associationId, ?CategoryId $categoryId): QueryBuilder
+    {
         $query = $this->em->createQueryBuilder()
             ->select('e', 'c')
             ->from(Equipment::class, 'e')
@@ -42,10 +67,7 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
             $query->andWhere('e.category = :category')->setParameter('category', $categoryId, CategoryIdType::NAME);
         }
 
-        /** @var list<Equipment> $equipment */
-        $equipment = $query->getQuery()->getResult();
-
-        return $equipment;
+        return $query;
     }
 
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool

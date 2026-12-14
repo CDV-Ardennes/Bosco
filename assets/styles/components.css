@@ -105,6 +105,51 @@
     gap: var(--space-3);
 }
 
+/* Pager: the page links under a long list (templates/_pager.html.twig). The current page is an ink plate. */
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.pager__item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
+}
+
+a.pager__item:hover {
+    border-color: var(--color-ink);
+    background-color: var(--color-sunk);
+}
+
+.pager__item--current {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-on-ink);
+}
+
+.pager__item--step {
+    padding: 0 var(--space-4);
+}
+
+.pager__gap {
+    padding: 0 var(--space-1);
+    color: var(--color-muted);
+}
+
 /* Menu button: a list of more than 2 actions opens from one button, in a popover (_action_menu.html.twig). */
 
 .menu-button::after {
@@ -378,6 +423,14 @@
     list-style: none;
 }
 
+/* On a phone, two bibs per row keep a list of categories within one or two screens. */
+@media (max-width: 48rem) {
+    .bib-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+}
+
 /* A dashed plate invites to add the first item of a list. */
 
 .bib--empty {
@@ -525,6 +578,15 @@
     font-size: var(--text-xs);
     font-weight: 700;
     text-align: center;
+}
+
+/* A count after a section title: the items of the section that wait for an action. */
+h2 > .count {
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    line-height: 1.5rem;
+    letter-spacing: 0;
+    vertical-align: middle;
 }
 
 /*

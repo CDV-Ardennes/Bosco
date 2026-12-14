@@ -796,6 +796,78 @@
                     }
                 }
             },
+            "babdev_pagerfanta": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "default_view": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "default"
+                    },
+                    "default_sequential_view": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": null,
+                        "description": "The view to render pagers which the default view cannot render (i.e. cursor pagers with a numbered view), defaults to the \"<default_view>_sequential\" view when one exists"
+                    },
+                    "default_twig_template": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "@BabDevPagerfanta/default.html.twig"
+                    },
+                    "exceptions_strategy": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "out_of_range_page": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            "to_http_not_found",
+                                            "custom"
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": "to_http_not_found"
+                            },
+                            "not_valid_current_page": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            "to_http_not_found",
+                                            "custom"
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": "to_http_not_found"
+                            },
+                            "invalid_cursor": {
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            "to_http_bad_request",
+                                            "custom"
+                                        ]
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/param"
+                                    }
+                                ],
+                                "default": "to_http_bad_request"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "default": {
+                            "out_of_range_page": "to_http_not_found",
+                            "not_valid_current_page": "to_http_not_found",
+                            "invalid_cursor": "to_http_bad_request"
+                        }
+                    }
+                },
+                "additionalProperties": false
+            },
             "cache": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -13364,6 +13436,9 @@
         "asset_mapper": {
             "$ref": "#/$defs/nodes/asset_mapper"
         },
+        "babdev_pagerfanta": {
+            "$ref": "#/$defs/nodes/babdev_pagerfanta"
+        },
         "cache": {
             "$ref": "#/$defs/nodes/cache"
         },
@@ -13435,6 +13510,9 @@
             "properties": {
                 "asset_mapper": {
                     "$ref": "#/$defs/nodes/asset_mapper"
+                },
+                "babdev_pagerfanta": {
+                    "$ref": "#/$defs/nodes/babdev_pagerfanta"
                 },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
@@ -13523,6 +13601,9 @@
                 "asset_mapper": {
                     "$ref": "#/$defs/nodes/asset_mapper"
                 },
+                "babdev_pagerfanta": {
+                    "$ref": "#/$defs/nodes/babdev_pagerfanta"
+                },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"
                 },
@@ -13608,6 +13689,9 @@
             "properties": {
                 "asset_mapper": {
                     "$ref": "#/$defs/nodes/asset_mapper"
+                },
+                "babdev_pagerfanta": {
+                    "$ref": "#/$defs/nodes/babdev_pagerfanta"
                 },
                 "cache": {
                     "$ref": "#/$defs/nodes/cache"

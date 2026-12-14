@@ -1,0 +1,22 @@
+{# The table of a list of sheets of the session. The section title says their status, so the table has no status column. #}
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{{ 'inventory.sheet.field.item'|trans }}</th>
+            <th scope="col">{{ 'inventory.sheet.field.result'|trans }}</th>
+            <th scope="col">{{ 'inventory.sheet.field.actor'|trans }}</th>
+            <th scope="col">{{ 'inventory.sheet.field.photo'|trans }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for sheet in sheets %}
+            {% set sheet_params = inventory_params|merge({sheetId: sheet.id}) %}
+            <tr>
+                <td><a href="{{ path('inventory_sheet_edit', sheet_params) }}">{{ sheet.unit ? sheet.unit.label : equipment.name }}</a></td>
+                <td>{{ include('inventory/_result.html.twig') }}</td>
+                <td>{{ sheet.actor ? sheet.actor.firstName ~ ' ' ~ sheet.actor.lastName : '' }}</td>
+                <td>{% if sheet.photoPath %}<a href="{{ path('inventory_sheet_photo', sheet_params) }}">{{ 'inventory.sheet.action.photo'|trans }}</a>{% endif %}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

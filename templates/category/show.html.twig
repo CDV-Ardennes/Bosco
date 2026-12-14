@@ -9,7 +9,6 @@
         <h1>{{ category.name }}</h1>
         <div class="actions">
             <a class="button" href="{{ path('equipment_create', {slug: association.slug.value, categoryId: category.id}) }}">{{ 'category.action.new_equipment'|trans }}</a>
-            <a class="button button--secondary" href="{{ path('equipment_index_category', {slug: association.slug.value, categoryId: category.id}) }}">{{ 'category.action.equipment'|trans }}</a>
             <a class="button button--secondary" href="{{ path('category_edit', {slug: association.slug.value, id: category.id}) }}">{{ 'category.action.edit'|trans }}</a>
         </div>
     </header>
@@ -24,6 +23,18 @@
         <dt>{{ 'category.field.updated_at'|trans }}</dt>
         <dd>{{ category.updatedAt|date('d/m/Y H:i') }}</dd>
     </dl>
+
+    <section class="section" aria-labelledby="equipment-title">
+        <h2 id="equipment-title">{{ 'category.show.equipment'|trans }}</h2>
+        {% if equipment_pager.nbResults == 0 %}
+            <p class="empty">{{ 'category.show.no_equipment'|trans }}</p>
+        {% else %}
+            {{ include('equipment/_table.html.twig', {equipment_list: equipment_pager, show_category: false, slug: {slug: association.slug.value}}) }}
+            {% if equipment_pager.haveToPaginate %}
+                <p><a class="button button--secondary" href="{{ path('equipment_index_category', {slug: association.slug.value, categoryId: category.id}) }}">{{ 'category.action.all_equipment'|trans({'%count%': equipment_pager.nbResults}) }}</a></p>
+            {% endif %}
+        {% endif %}
+    </section>
 
     <form class="danger-zone" method="post" action="{{ path('category_delete', {slug: association.slug.value, id: category.id}) }}">
         <p>{{ 'category.show.delete_help'|trans }}</p>

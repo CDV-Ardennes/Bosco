@@ -120,6 +120,20 @@
             </div>
         </section>
 
+        <section class="section" aria-labelledby="guide-pager">
+            <h2 id="guide-pager">Pages</h2>
+            <p>Une longue liste se lit page par page. La page courante est une plaque à l’encre. La première et la dernière page n’ont pas de lien « Précédent » ou « Suivant ».</p>
+            <nav class="pager" aria-label="Pages">
+                <a class="pager__item pager__item--step" href="#guide-pager" rel="prev">Précédent</a>
+                <a class="pager__item" href="#guide-pager">1</a>
+                <span class="pager__item pager__item--current" aria-current="page">2</span>
+                <a class="pager__item" href="#guide-pager">3</a>
+                <span class="pager__gap" aria-hidden="true">&hellip;</span>
+                <a class="pager__item" href="#guide-pager">12</a>
+                <a class="pager__item pager__item--step" href="#guide-pager" rel="next">Suivant</a>
+            </nav>
+        </section>
+
         <section class="section" aria-labelledby="guide-messages">
             <h2 id="guide-messages">Messages</h2>
             <p class="flash flash-success" role="status">La catégorie a été créée.</p>

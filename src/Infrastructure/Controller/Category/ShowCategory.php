@@ -6,6 +6,7 @@ namespace App\Infrastructure\Controller\Category;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,8 +25,12 @@ use Twig\Environment;
 #[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 final readonly class ShowCategory
 {
+    /** The page shows the first equipment of the category, and links to the full list beyond. */
+    public const int EQUIPMENT_SHOWN = 10;
+
     public function __construct(
         private CategoryRepository $categoryRepository,
+        private EquipmentRepository $equipmentRepository,
         private Environment $twig,
     ) {
     }
@@ -41,6 +46,7 @@ final readonly class ShowCategory
         return new Response($this->twig->render('category/show.html.twig', [
             'association' => $association,
             'category' => $category,
+            'equipment_pager' => $this->equipmentRepository->paginateByAssociation($association->id, $category->id, 1, self::EQUIPMENT_SHOWN),
         ]));
     }
 }

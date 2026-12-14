@@ -131,6 +131,15 @@ components:
     height: "2.75rem"
   menu-item-hover:
     backgroundColor: "{colors.sunk}"
+  pager-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0 0.75rem"
+    height: "2.75rem"
+  pager-item-current:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-ink}"
   bib:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.ink}"
@@ -267,7 +276,7 @@ Text sizes come from the scale `--text-xs` 0.8125rem, `--text-sm` 0.875rem, `--t
 - **Narrow screens (48rem and below):** the rail becomes a compact top bar: the mark, the club (2rem badge, name in one muted line with an ellipsis) and a "Menu" button. The button opens the navigation and the footer (`.sidebar.is-open`). The button exists only when JavaScript runs (`.has-menu-toggle` on `<html>`, set by `assets/app.js`); without JavaScript the rail stays expanded. The page padding becomes 1.5rem 1rem 3rem.
 - **Page header:** title and context on the left, actions on the right, aligned to the bottom; one column below 40rem.
 - **Bib grid:** `repeat(auto-fill, minmax(12rem, 1fr))` with a 1rem gap.
-- **Dashboard:** main column and a 20rem side column, one column below 64rem.
+- **Dashboard:** one column: the page header, then the category bibs. Below 48rem, the bib grid has two columns with a 0.75rem gap.
 - **Spacing:** one scale in 4px steps (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4rem). Sections inside a page are 2rem to 3rem apart; items inside a section are 0.75rem to 1rem apart.
 - **Forms:** one field per row, inputs at most 32rem wide, 1.5rem between fields. A form on a plate is at most 40rem wide.
 
@@ -290,7 +299,7 @@ Flat. Plates sit on the ground with one soft shadow, the way a bib lies on a jer
 - **Pills and circles:** the count badge (999px) and the club badge (50%).
 - **Pin holes:** two 0.45rem circles in the ground colour with a 1px line rim, 0.5rem from each side, just under the band. They show the ground through the plate.
 - **Borders:** 1px line for rules, 2px ink for button outlines and the table header rule, 2px dashed line for empty states.
-- **Chevrons:** drawn with two 2px borders and a rotation (rail groups, back link). No icon font, no glyphs.
+- **Chevrons:** drawn with two 2px borders and a rotation (back link). No icon font, no glyphs.
 
 ## Components
 
@@ -298,7 +307,7 @@ Flat. Plates sit on the ground with one soft shadow, the way a bib lies on a jer
 The race bib: the unit that shows a piece of equipment, a category or a count.
 - **Shape:** a plate (6px radius, plate shadow) with a 10px band on top, painted as a background so it follows the radius. Padding 26px (band plus 1rem) on top, 1rem on the sides and bottom. Two pin holes under the band.
 - **Content:** the number is the focal element. `bib__number` (Archivo Narrow 700, 2.75rem, or 3.75rem with `bib--large`), then `bib__title` (Archivo 700, 1.25rem), `bib__label` (700) and `bib__meta` (0.875rem, muted).
-- **Banded:** `bib--banded` replaces the 10px band with a 1.5rem `bib__band` that prints one word in uppercase plate-coloured text. Categories use it for their tracking mode, with an ink band and their position as the number. The pin holes move under the wider band.
+- **Banded:** `bib--banded` replaces the 10px band with a 1.5rem `bib__band` that prints one word in uppercase plate-coloured text. The band stays ink when the word is not an equipment state. The pin holes move under the wider band. No page uses it at the moment: the dashboard shows the categories as plain bibs, with their position as the number.
 - **States:** `bib--available` (green band), `bib--out` (blue), `bib--repair` (red), `bib--retired` (ink). Without a modifier the band is ink.
 - **Link:** when a bib contains a link, the whole plate is the target (the link's `::after` covers it). Hover lifts the plate by 2px with `--shadow-lift`; focus draws a 2px ink outline around the plate. With `prefers-reduced-motion: reduce` the plate does not move.
 - **Empty:** `bib--empty` has no band, no pin holes and no shadow, and a 2px dashed line border. It invites to add the first item.
@@ -308,7 +317,7 @@ The race bib: the unit that shows a piece of equipment, a category or a count.
 The band of a bib at text size, for tables and lists: a 1.1rem by 0.8rem swatch whose top 40% is the state colour, followed by the state name (600). The "to repair" tag also colours its text red.
 
 ### Results
-A list ranked like a race result, on a plate. Each row has the rank (Archivo Narrow 700, 1.25rem, muted), the name (600) with an optional muted detail, and a value (Archivo Narrow 700, tabular). `results__value--late` turns the value red. Rows are separated by 1px lines. `results--plain` drops the rank column: the rows are facts (counts, totals), not a ranking. A name in a results row can be a link, underlined on hover only. The dashboard uses a plain results list for the association's member and category counts.
+A list ranked like a race result, on a plate. Each row has the rank (Archivo Narrow 700, 1.25rem, muted), the name (600) with an optional muted detail, and a value (Archivo Narrow 700, tabular). `results__value--late` turns the value red. Rows are separated by 1px lines. `results--plain` drops the rank column: the rows are facts (counts, totals), not a ranking. A name in a results row can be a link, underlined on hover only. The platform dashboard uses a plain results list for its quick links.
 
 ### Buttons
 - **Primary** (`.button`, and a `<button type="submit">` without a class in a form): ink background, on-ink text, 700, 2px ink border, 4px radius, minimum height 2.75rem. Hover: ink soft.
@@ -324,6 +333,15 @@ A list of more than 2 actions on one subject (a row of a table, the state of an 
 - **Items:** the full width of the menu, minimum height 2.75rem, label typography (600, 0.875rem), left aligned, 4px radius. Hover: sunk background. A destructive item (`menu__item--danger`) has red text, and a red background with on-red text on hover, like the danger button. It comes last in its group.
 - **Groups:** when the menu holds two kinds of actions, each group starts with a muted section label (800, 0.8125rem, uppercase, 0.1em tracking). A 1px line separates the groups.
 - **Motion:** the menu fades in and moves down by 0.25rem, with the one duration and easing curve.
+
+### Pager
+The page links under a long list (`templates/_pager.html.twig`, rendered by `{{ pagerfanta(pager) }}`, ADR 0019). It shows only when the list has more than one page.
+
+- **Items:** at least 2.75rem by 2.75rem, 700, tabular figures, 4px radius, a 2px line border. Hover: sunk background and ink border.
+- **Current page:** an ink plate with on-ink text (`pager__item--current`, `aria-current="page"`), like the current link of the rail.
+- **Steps:** « Précédent » and « Suivant » have 1rem side padding. The first page has no « Précédent », the last page no « Suivant ».
+- **Gap:** a muted ellipsis between distant pages, hidden from screen readers.
+- The page numbers are not equipment numbers: they stay in Archivo, not Archivo Narrow.
 
 ### Danger zone
 A destructive action stands alone at the end of the page: 3rem below the content, above a 1px line, with a short muted explanation on the left and the danger button on the right.
@@ -342,7 +360,7 @@ Every Symfony form goes through the theme `templates/form/theme.html.twig`. A fi
 Ink background. From top to bottom: the "Bosco." mark (800, 1.5rem, white, red full stop), the club block, the two-level navigation, and the footer with the user, the theme selector and the logout button.
 - **Links:** minimum height 2.5rem, 600, 4px radius. Hover: rail hover. Current page (`aria-current="page"`): a white plate with ink text.
 - **Narrow screens:** a compact top bar with a "Menu" button (rail-line border, white 700 text) that folds the navigation and the footer.
-- **Groups:** a `<details>` with a drawn chevron that turns from right to down. Nested links are indented by 2rem and use weight 400.
+- **Groups:** a title over its links, always open. The title is an `h2` in the section label style (800, 0.8125rem, uppercase, 0.1em tracking) in rail muted, 1.5rem above the group, and its list carries `aria-labelledby`. The links of a group are not indented and keep weight 600.
 - **Focus:** white outline inside the rail.
 - **Logout:** an outlined rail button (1px rail line).
 - **Theme selector:** "Auto", "Clair" and "Sombre" in one segmented bar of radio buttons (1px rail line, 4px radius at the ends). The chosen segment is a white plate with ink text, like the current link. The selector shows only when JavaScript runs.
@@ -357,7 +375,7 @@ The page header holds the `h1`, an optional muted context line, and the actions.
 `.plate` puts content that is not a bib (a form, a definition list) on a plate with 1.5rem padding. A form on a plate is at most 40rem wide. Tables are plates: a sunk header row with a 2px ink rule, 1px line between rows, sunk hover. Definition lists are a two-column grid of muted labels and values.
 
 ### Flash and count
-Flashes are 4px-radius boxes with a 1px border: green border and green tint for success, red border and red tint for errors, ink text in both. The count badge is a red pill with on-red 700 text at 0.8125rem, on a navigation link.
+Flashes are 4px-radius boxes with a 1px border: green border and green tint for success, red border and red tint for errors, ink text in both. The count badge is a red pill with on-red 700 text at 0.8125rem, on a navigation link or after a section title. It counts what waits for an action, such as the draft sheets of an inventory, which block its closing.
 
 ### Empty state
 `.empty`: a 2px dashed line border on a 6px radius, muted centred text, 2rem by 1.5rem padding.

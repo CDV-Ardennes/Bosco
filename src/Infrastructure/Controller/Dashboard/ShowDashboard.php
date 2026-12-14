@@ -5,7 +5,6 @@ namespace App\Infrastructure\Controller\Dashboard;
 
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
-use App\Domain\Repository\UserRepository;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +19,6 @@ final readonly class ShowDashboard
 {
     public function __construct(
         private CategoryRepository $categoryRepository,
-        private UserRepository $userRepository,
         private ClockInterface $clock,
         private Environment $twig,
     ) {
@@ -31,7 +29,6 @@ final readonly class ShowDashboard
         return new Response($this->twig->render('dashboard/show.html.twig', [
             'association' => $association,
             'categories' => $this->categoryRepository->listByAssociation($association->id),
-            'member_count' => \count($this->userRepository->listByAssociation($association->id)),
             'today' => $this->clock->now(),
         ]));
     }

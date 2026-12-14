@@ -46,7 +46,7 @@ final class DashboardTest extends WebTestCase
         self::assertResponseRedirects('/club-de-voile/tableau-de-bord');
     }
 
-    public function testItShowsTheAssociationAndQuickLinks(): void
+    public function testItShowsTheAssociationWithoutAnAction(): void
     {
         self::mockTime('2026-12-11 09:00:00');
         $this->client->loginUser(UserFactory::createOne(['association' => $this->association, 'firstName' => 'Jeanne']));
@@ -58,13 +58,11 @@ final class DashboardTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Club de voile');
         self::assertSelectorTextContains('main', 'Bonjour Jeanne.');
         self::assertSelectorTextContains('.page-header__context', 'Vendredi 11 décembre');
-        self::assertSame(
-            ['/club-de-voile/categories'],
-            $crawler->filter('.quick-links a')->each(static fn ($link): ?string => $link->attr('href')),
-        );
+        self::assertSelectorNotExists('.page-header .actions');
+        self::assertSelectorNotExists('main .results');
     }
 
-    public function testItShowsEachCategoryOfTheAssociationWithItsProcessingMode(): void
+    public function testItShowsEachCategoryOfTheAssociationAsAPlainBib(): void
     {
         CategoryFactory::createOne(['association' => $this->association, 'name' => 'Optimist', 'processingMode' => ProcessingMode::Pooled]);
         CategoryFactory::createOne(['association' => $this->association, 'name' => 'Minibus', 'processingMode' => ProcessingMode::Individual]);
@@ -74,14 +72,15 @@ final class DashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
         self::assertSame(
-            [['1', 'Minibus', 'Pièce unique', '/club-de-voile/categories/'], ['2', 'Optimist', 'Unités identifiées', '/club-de-voile/categories/']],
+            [['1', 'Minibus', '/club-de-voile/categories/'], ['2', 'Optimist', '/club-de-voile/categories/']],
             $crawler->filter('.category-bibs .bib')->each(static fn ($bib): array => [
                 $bib->filter('.bib__number')->text(),
                 $bib->filter('.bib__title')->text(),
-                $bib->filter('.bib__band')->text(),
                 substr((string) $bib->filter('a')->attr('href'), 0, 26),
             ]),
         );
+        // The processing mode is on the category page, not on the dashboard.
+        self::assertSelectorNotExists('.category-bibs .bib__band');
     }
 
     public function testItInvitesToCreateTheFirstCategory(): void
@@ -92,17 +91,5 @@ final class DashboardTest extends WebTestCase
 
         self::assertSelectorTextContains('.category-bibs', 'Aucune catégorie pour le moment.');
         self::assertSame('/club-de-voile/categories/new', $crawler->filter('.category-bibs a')->attr('href'));
-    }
-
-    public function testItShowsTheNumberOfMembers(): void
-    {
-        UserFactory::createMany(2, ['association' => $this->association]);
-        UserFactory::createOne(['association' => AssociationFactory::createOne()]);
-        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
-
-        $this->client->request('GET', '/club-de-voile/tableau-de-bord');
-
-        self::assertSelectorTextSame('.member-count .results__value', '3');
-        self::assertSelectorTextContains('.member-count', 'Membres');
     }
 }

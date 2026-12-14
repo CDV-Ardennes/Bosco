@@ -100,7 +100,9 @@ final class InventoryTest extends WebTestCase
         self::assertResponseRedirects($this->url($equipment, $inventory));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'La fiche a été enregistrée en brouillon.');
-        self::assertSame([['Plots', '22', 'Brouillon', 'Jane Doe', '']], $this->rows($crawler, '#sheets-title + table'));
+        self::assertSelectorTextSame('#drafts-title', 'Brouillons 1');
+        self::assertSame([['Plots', '22', 'Jane Doe', '']], $this->rows($crawler, '#drafts-title + table'));
+        self::assertSelectorNotExists('#validated-title');
         self::assertSame(24, $this->reloaded($equipment)->quantity);
         self::assertSelectorTextContains('#close-title + p', 'Validez-les ou supprimez-les');
 
@@ -109,6 +111,8 @@ final class InventoryTest extends WebTestCase
         self::assertResponseRedirects($this->url($equipment, $inventory));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'La fiche a été validée.');
+        self::assertSelectorNotExists('#drafts-title');
+        self::assertSame([['Plots', '21', 'Jane Doe', '']], $this->rows($this->client->getCrawler(), '#validated-title + table'));
         self::assertSame(21, $this->reloaded($equipment)->quantity);
 
         $this->client->submitForm('Valider l’inventaire');
@@ -160,10 +164,13 @@ final class InventoryTest extends WebTestCase
         self::assertResponseRedirects($this->url($equipment, $inventory).'/fiches/new?unite='.$m3->id);
 
         $crawler = $this->client->request('GET', $this->url($equipment, $inventory));
+        // The drafts come first, in their own table: they must be validated or deleted before the closing.
         self::assertSame(
-            [['M2', 'Hors-service', 'Validée', 'Jane Doe', ''], ['M1', 'En service', 'Brouillon', 'Jane Doe', '']],
-            $this->rows($crawler, '#sheets-title + table'),
+            ['drafts-title', 'validated-title'],
+            $crawler->filter('#sheets-title, #drafts-title, #validated-title')->each(static fn (Crawler $title): string => (string) $title->attr('id')),
         );
+        self::assertSame([['M1', 'En service', 'Jane Doe', '']], $this->rows($crawler, '#drafts-title + table'));
+        self::assertSame([['M2', 'Hors-service', 'Jane Doe', '']], $this->rows($crawler, '#validated-title + table'));
         self::assertCount(0, $crawler->selectButton('Valider l’inventaire'));
 
         // A draft blocks the closing, even when the form is posted.
@@ -427,7 +434,7 @@ final class InventoryTest extends WebTestCase
      */
     private function openSheet(string $item): Crawler
     {
-        $link = $this->client->getCrawler()->filter('#sheets-title + table tbody a')->reduce(static fn (Crawler $a): bool => $item === $a->text());
+        $link = $this->client->getCrawler()->filter('#drafts-title + table tbody a, #validated-title + table tbody a')->reduce(static fn (Crawler $a): bool => $item === $a->text());
 
         return $this->client->click($link->link());
     }

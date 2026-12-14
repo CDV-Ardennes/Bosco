@@ -436,14 +436,82 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertCount(1, $this->repository()->listByAssociation($other->association->id));
     }
 
-    public function testTheCategoryPageLinksToItsEquipment(): void
+    public function testTheCategoryPageListsItsEquipment(): void
+    {
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+        $this->equipment($category, 'Plots orange', ['quantity' => 24]);
+        $this->equipment($category, 'Cônes', ['quantity' => 12]);
+        $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus');
+
+        $crawler = $this->client->request('GET', $this->url('/categories/'.$category->id));
+
+        self::assertSame(['Nom', 'État', 'Quantité possédée'], $crawler->filter('#equipment-title + table th')->each(static fn ($cell): string => $cell->text()));
+        self::assertSame(
+            [['Cônes', 'En service', '12'], ['Plots orange', 'En service', '24']],
+            $crawler->filter('#equipment-title + table tbody tr')->each(static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text())),
+        );
+        self::assertSelectorExists('a[href="'.$this->url('/materiel/new/'.$category->id).'"]');
+        // The whole list is on the page: no link to the list of the category.
+        self::assertSelectorNotExists('a[href="'.$this->url('/materiel/categorie/'.$category->id).'"]');
+    }
+
+    public function testTheCategoryPageShowsTenEquipmentAndLinksToTheFullList(): void
+    {
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+        foreach (range(1, 11) as $number) {
+            $this->equipment($category, \sprintf('Plot %02d', $number));
+        }
+
+        $crawler = $this->client->request('GET', $this->url('/categories/'.$category->id));
+
+        $names = $crawler->filter('#equipment-title + table tbody td:first-child')->each(static fn ($cell): string => $cell->text());
+        self::assertCount(10, $names);
+        self::assertSame(['Plot 01', 'Plot 10'], [$names[0], $names[9]]);
+        $link = $crawler->filter('a[href="'.$this->url('/materiel/categorie/'.$category->id).'"]');
+        self::assertSame('Voir tout le matériel (11)', $link->text());
+    }
+
+    public function testTheCategoryPageSaysWhenItHasNoEquipment(): void
     {
         $category = $this->category('Plots', ProcessingMode::Quantity);
 
         $this->client->request('GET', $this->url('/categories/'.$category->id));
 
-        self::assertSelectorExists('a[href="'.$this->url('/materiel/categorie/'.$category->id).'"]');
-        self::assertSelectorExists('a[href="'.$this->url('/materiel/new/'.$category->id).'"]');
+        self::assertSelectorTextSame('#equipment-title + .empty', 'Aucun matériel dans cette catégorie pour le moment.');
+    }
+
+    public function testTheEquipmentListIsPaginated(): void
+    {
+        $category = $this->category('Plots', ProcessingMode::Quantity);
+        foreach (range(1, 26) as $number) {
+            $this->equipment($category, \sprintf('Plot %02d', $number));
+        }
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/categorie/'.$category->id));
+        self::assertCount(25, $crawler->filter('tbody tr'));
+        self::assertSelectorTextSame('nav.pager [aria-current="page"]', '1');
+        self::assertSelectorNotExists('nav.pager [rel="prev"]');
+        $next = $crawler->filter('nav.pager a[rel="next"]');
+        self::assertSame('Suivant', $next->text());
+
+        $crawler = $this->client->click($next->link());
+        self::assertSame(['Plot 26'], $crawler->filter('tbody td:first-child')->each(static fn ($cell): string => $cell->text()));
+        self::assertSelectorTextSame('nav.pager a[rel="prev"]', 'Précédent');
+        self::assertSelectorNotExists('nav.pager [rel="next"]');
+
+        $this->client->request('GET', $this->url('/materiel?page=3'));
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', $this->url('/materiel?page=0'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAShortListHasNoPager(): void
+    {
+        $this->equipment($this->category('Plots', ProcessingMode::Quantity), 'Plots orange');
+
+        $this->client->request('GET', $this->url('/materiel'));
+
+        self::assertSelectorNotExists('nav.pager');
     }
 
     public function testAChangeOfStateIsLoggedWithTheUserAndAReadIsNot(): void
