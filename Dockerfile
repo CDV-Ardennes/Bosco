@@ -4,6 +4,15 @@ ARG DEBIAN_VERSION=trixie
 
 FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}-${DEBIAN_VERSION} AS app
 
+# The base image sets its own vendor, version, revision and creation date. The empty values hide them, and the CI
+# gives the revision and the creation date of the Bosco build.
+LABEL org.opencontainers.image.vendor="CDV Ardennes"
+LABEL org.opencontainers.image.version=""
+LABEL org.opencontainers.image.revision=""
+LABEL org.opencontainers.image.created=""
+LABEL org.opencontainers.image.title=Bosco
+LABEL org.opencontainers.image.source=https://github.com/CDV-Ardennes/Bosco
+LABEL org.opencontainers.image.url=https://github.com/CDV-Ardennes/Bosco
 LABEL org.opencontainers.image.licenses=AGPL-3.0-or-later
 LABEL org.opencontainers.image.description="An application for managing the equipment of associations: inventory, booking and availability."
 
@@ -58,6 +67,7 @@ RUN set -eux; \
     mkdir -p var/cache var/log; \
     composer install --prefer-dist --no-dev --no-progress; \
     composer dump-autoload --optimize --no-dev --classmap-authoritative; \
+    php bin/console asset-map:compile; \
     php bin/console cache:clear; \
     php bin/console cache:warmup -eprod; \
     chmod +x bin/console; \
