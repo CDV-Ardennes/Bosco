@@ -5,7 +5,8 @@
 {% block content %}
     {% set slug = {slug: association.slug.value} %}
     {% set page = pager.currentPage == 1 ? {} : {page: pager.currentPage} %}
-    <header class="page-header">
+    {# The layout subscribes the admins to the notifications (ADR 0022): the count and the first page follow them. #}
+    <header class="page-header" id="live-notifications-header" data-live-region>
         <h1>{{ 'notification.index.title'|trans }}{% if unread > 0 %} <span class="count">{{ unread }}</span>{% endif %}</h1>
         {% if unread > 0 %}
             <form class="actions" method="post" action="{{ path('notification_mark_all_as_read', slug) }}">
@@ -15,42 +16,45 @@
         {% endif %}
     </header>
 
-    {% if pager.nbResults == 0 %}
-        <p class="empty">{{ 'notification.index.empty'|trans }}</p>
-    {% else %}
-        <table class="notifications">
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'notification.field.notification'|trans }}</th>
-                    <th scope="col">{{ 'notification.field.created_at'|trans }}</th>
-                    <th scope="col">{{ 'notification.field.state'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for notification in pager %}
-                    <tr{% if not notification.read %} class="notification--unread"{% endif %}>
-                        <td>
-                            <a class="notification__title" href="{{ path(notification.actionRoute, notification.actionParams|merge(slug)) }}">{{ notification.title|trans(notification.parameters) }}</a>
-                            <p class="notification__description">{{ notification.description|trans(notification.parameters) }}</p>
-                        </td>
-                        <td>{{ notification.createdAt|date('d/m/Y H:i') }}</td>
-                        <td>
-                            {% if notification.read %}
-                                {{ 'notification.state.read'|trans }}
-                            {% else %}
-                                <form method="post" action="{{ path('notification_mark_as_read', slug|merge({id: notification.id})|merge(page)) }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                    <span class="notification__state">{{ 'notification.state.unread'|trans }}</span>
-                                    <button class="button button--secondary" type="submit">{{ 'notification.action.mark_as_read'|trans }}</button>
-                                </form>
-                            {% endif %}
-                        </td>
+    {# A later page keeps its rows: a new notification would move them to the next page. #}
+    <div class="live-region"{% if pager.currentPage == 1 %} id="live-notifications-list" data-live-region{% endif %}>
+        {% if pager.nbResults == 0 %}
+            <p class="empty">{{ 'notification.index.empty'|trans }}</p>
+        {% else %}
+            <table class="notifications">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'notification.field.notification'|trans }}</th>
+                        <th scope="col">{{ 'notification.field.created_at'|trans }}</th>
+                        <th scope="col">{{ 'notification.field.state'|trans }}</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% if pager.haveToPaginate %}
-            {{ pagerfanta(pager) }}
+                </thead>
+                <tbody>
+                    {% for notification in pager %}
+                        <tr{% if not notification.read %} class="notification--unread"{% endif %}>
+                            <td>
+                                <a class="notification__title" href="{{ path(notification.actionRoute, notification.actionParams|merge(slug)) }}">{{ notification.title|trans(notification.parameters) }}</a>
+                                <p class="notification__description">{{ notification.description|trans(notification.parameters) }}</p>
+                            </td>
+                            <td>{{ notification.createdAt|date('d/m/Y H:i') }}</td>
+                            <td>
+                                {% if notification.read %}
+                                    {{ 'notification.state.read'|trans }}
+                                {% else %}
+                                    <form method="post" action="{{ path('notification_mark_as_read', slug|merge({id: notification.id})|merge(page)) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                        <span class="notification__state">{{ 'notification.state.unread'|trans }}</span>
+                                        <button class="button button--secondary" type="submit">{{ 'notification.action.mark_as_read'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if pager.haveToPaginate %}
+                {{ pagerfanta(pager) }}
+            {% endif %}
         {% endif %}
-    {% endif %}
+    </div>
 {% endblock %}

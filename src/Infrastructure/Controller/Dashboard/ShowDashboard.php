@@ -5,6 +5,7 @@ namespace App\Infrastructure\Controller\Dashboard;
 
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\NotificationRepository;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Clock\ClockInterface;
@@ -21,6 +22,7 @@ final readonly class ShowDashboard
 {
     public function __construct(
         private CategoryRepository $categoryRepository,
+        private InventoryRepository $inventoryRepository,
         private NotificationRepository $notificationRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
         private ClockInterface $clock,
@@ -33,6 +35,7 @@ final readonly class ShowDashboard
         return new Response($this->twig->render('dashboard/show.html.twig', [
             'association' => $association,
             'categories' => $this->categoryRepository->listByAssociation($association->id),
+            'sessions' => $this->inventoryRepository->listInProgressByAssociation($association->id),
             'today' => $this->clock->now(),
             // Null for a member who is not an admin: the notifications are for the admins only (ADR 0020).
             'unread_notifications' => $this->authorizationChecker->isGranted(AssociationVoter::ADMIN, $association)

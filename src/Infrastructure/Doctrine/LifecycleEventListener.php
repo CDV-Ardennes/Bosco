@@ -77,8 +77,8 @@ final readonly class LifecycleEventListener
         $dispatch = function (object $entity, string $lifecycle, array $changes) use ($actor, $occurredAt): void {
             $target = self::target($entity);
             if (null !== $target && [] !== $changes) {
-                [$classes, $association, $id] = $target;
-                $this->dispatcher->dispatch(new ($classes[$lifecycle])($association, $id, $changes, $actor, $occurredAt));
+                [$classes, $association, $id, $parentId] = $target;
+                $this->dispatcher->dispatch(new ($classes[$lifecycle])($association, $id, $changes, $actor, $occurredAt, $parentId));
             }
         };
 
@@ -95,9 +95,10 @@ final readonly class LifecycleEventListener
     }
 
     /**
-     * The event classes, the association and the id of an entity, or null for an entity that is not followed.
+     * The event classes, the association, the id and the id of the parent of an entity, or null for an entity that is not
+     * followed.
      *
-     * @return array{array{created: class-string<LifecycleEvent>, changed: class-string<LifecycleEvent>, deleted: class-string<LifecycleEvent>}, ?Association, string}|null
+     * @return array{array{created: class-string<LifecycleEvent>, changed: class-string<LifecycleEvent>, deleted: class-string<LifecycleEvent>}, ?Association, string, ?string}|null
      */
     private static function target(object $entity): ?array
     {
@@ -106,46 +107,55 @@ final readonly class LifecycleEventListener
                 ['created' => AssociationCreated::class, 'changed' => AssociationChanged::class, 'deleted' => AssociationDeleted::class],
                 $entity,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof User => [
                 ['created' => UserCreated::class, 'changed' => UserChanged::class, 'deleted' => UserDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof Category => [
                 ['created' => CategoryCreated::class, 'changed' => CategoryChanged::class, 'deleted' => CategoryDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof Equipment => [
                 ['created' => EquipmentCreated::class, 'changed' => EquipmentChanged::class, 'deleted' => EquipmentDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof EquipmentUnit => [
                 ['created' => EquipmentUnitCreated::class, 'changed' => EquipmentUnitChanged::class, 'deleted' => EquipmentUnitDeleted::class],
                 $entity->equipment->association,
                 (string) $entity->id,
+                (string) $entity->equipment->id,
             ],
             $entity instanceof Inventory => [
                 ['created' => InventoryCreated::class, 'changed' => InventoryChanged::class, 'deleted' => InventoryDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof InventorySheet => [
                 ['created' => InventorySheetCreated::class, 'changed' => InventorySheetChanged::class, 'deleted' => InventorySheetDeleted::class],
                 $entity->inventory->association,
                 (string) $entity->id,
+                (string) $entity->inventory->id,
             ],
             $entity instanceof DefectReport => [
                 ['created' => DefectReportCreated::class, 'changed' => DefectReportChanged::class, 'deleted' => DefectReportDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             $entity instanceof PersonalAccessToken => [
                 ['created' => PersonalAccessTokenCreated::class, 'changed' => PersonalAccessTokenChanged::class, 'deleted' => PersonalAccessTokenDeleted::class],
                 $entity->association,
                 (string) $entity->id,
+                null,
             ],
             default => null,
         };

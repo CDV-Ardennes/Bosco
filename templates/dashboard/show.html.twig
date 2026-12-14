@@ -1,5 +1,8 @@
 {% extends 'layout.html.twig' %}
 
+{# The sessions in progress change when a member records a sheet (ADR 0022). #}
+{% set live_topics = [live_topic_inventories(association)] %}
+
 {% block title %}{{ 'dashboard.title'|trans }} | {{ association.name }}{% endblock %}
 
 {% block content %}
@@ -13,7 +16,7 @@
             </div>
             {# Only the admins get the notifications (ADR 0020). #}
             {% if unread_notifications is not null %}
-                <div class="actions">
+                <div class="actions" id="live-dashboard-notifications" data-live-region>
                     <a class="button button--secondary" href="{{ path('notification_index', slug) }}">
                         {{- 'dashboard.notifications'|trans -}}
                         {% if unread_notifications > 0 %} <span class="count" aria-label="{{ 'dashboard.unread_notifications'|trans({'%count%': unread_notifications}) }}">{{ unread_notifications }}</span>{% endif -%}
@@ -21,6 +24,28 @@
                 </div>
             {% endif %}
         </header>
+
+        <section class="section" aria-labelledby="sessions-title" id="live-dashboard-sessions" data-live-region>
+            <h2 id="sessions-title">{{ 'dashboard.sessions.title'|trans }}</h2>
+            {% if sessions is empty %}
+                <p class="empty">{{ 'dashboard.sessions.empty'|trans }}</p>
+            {% else %}
+                <ul class="results results--plain sessions-in-progress">
+                    {% for inventory in sessions %}
+                        {% set drafts = inventory.sheets|filter(sheet => sheet.status.value == 'draft')|length %}
+                        <li>
+                            <span>
+                                <a class="results__name" href="{{ path('inventory_show', slug|merge({id: inventory.equipment.id, inventoryId: inventory.id})) }}">{{ inventory.equipment.name }}</a>
+                                <span class="results__detail">
+                                    {{- 'dashboard.sessions.started_at'|trans({'%date%': inventory.startedAt|date('d/m/Y')}) }} · {{ 'dashboard.sessions.drafts'|trans({'%count%': drafts}) -}}
+                                    {% if inventory.equipment.category.processingMode.value == 'pooled' %} · {{ 'dashboard.sessions.remaining_units'|trans({'%count%': inventory.remainingUnits|length}) }}{% endif -%}
+                                </span>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
 
         <section class="section" aria-labelledby="categories-title">
             <h2 id="categories-title">{{ 'category.index.title'|trans }}</h2>

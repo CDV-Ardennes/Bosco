@@ -313,6 +313,7 @@ navigation:
     associations: Associations
     super_admin: Super administrateur
     logout: Se déconnecter
+    unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'
     menu: Menu
     theme:
         label: Thème
@@ -328,6 +329,12 @@ dashboard:
     first_category: Créer la première catégorie
     notifications: Notifications
     unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'
+    sessions:
+        title: Inventaires en cours
+        empty: Aucun inventaire en cours.
+        started_at: Commencé le %date%
+        drafts: '{0}Aucun brouillon|{1}1 brouillon|]1,Inf[%count% brouillons'
+        remaining_units: '{0}Toutes les unités ont une fiche|{1}1 unité à inventorier|]1,Inf[%count% unités à inventorier'
 
 notification:
     index:

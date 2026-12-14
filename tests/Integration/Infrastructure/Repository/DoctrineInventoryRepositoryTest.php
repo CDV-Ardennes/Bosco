@@ -109,6 +109,32 @@ final class DoctrineInventoryRepositoryTest extends KernelTestCase
         self::assertSame([$second, $first], $this->repository->listByEquipment($associationId, $equipment->id));
     }
 
+    public function testItListsTheSessionsInProgressOfTheAssociationTheOldestFirst(): void
+    {
+        $clock = self::mockTime('2026-12-13 10:00:00');
+        $equipment = $this->pooled('M1', 'M2');
+        $associationId = $equipment->association->id;
+        $older = Inventory::start($equipment, null);
+        [$m1] = $equipment->units();
+        $older->recordSheet($m1, null, EquipmentState::InService, null, $this->user($equipment));
+        $this->repository->save($older);
+        $clock->sleep(3600);
+        $other = EquipmentFactory::createOne(['category' => $equipment->category, 'unitLabels' => ['A1']]);
+        $newer = Inventory::start($other, null);
+        $this->repository->save($newer);
+        $closed = Inventory::start(EquipmentFactory::createOne(['category' => $equipment->category, 'unitLabels' => ['B1']]), null);
+        $closed->close(null);
+        $this->repository->save($closed);
+        $this->repository->save(Inventory::start($this->pooled('M1'), null));
+        $this->em->clear();
+
+        $sessions = $this->repository->listInProgressByAssociation($associationId);
+
+        self::assertSame([(string) $older->id, (string) $newer->id], array_map(static fn (Inventory $inventory): string => (string) $inventory->id, $sessions));
+        self::assertTrue($sessions[0]->hasDrafts());
+        self::assertSame(['M2'], array_map(static fn ($unit): string => $unit->label, $sessions[0]->remainingUnits()));
+    }
+
     public function testAnEquipmentHasOneSessionInProgressOnly(): void
     {
         $equipment = $this->pooled('M1');

@@ -23,4 +23,7 @@ return [
     '@symfony/stimulus-bundle' => [
         'path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js',
     ],
+    'idiomorph' => [
+        'version' => '0.8.0',
+    ],
 ];

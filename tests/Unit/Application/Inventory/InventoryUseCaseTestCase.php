@@ -13,6 +13,7 @@ use App\Domain\Model\User;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\LiveUpdatePublisher;
 use App\Domain\Service\NotificationMailer;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\Service\TransactionRunner;
@@ -99,6 +100,7 @@ abstract class InventoryUseCaseTestCase extends EquipmentUseCaseTestCase
         return new NotifyAssociation(
             $notificationRepository ?? self::createStub(NotificationRepository::class),
             $notificationMailer ?? self::createStub(NotificationMailer::class),
+            self::createStub(LiveUpdatePublisher::class),
             new NullLogger(),
         );
     }

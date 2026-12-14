@@ -7,6 +7,12 @@ services:
       SERVER_NAME: ${SERVER_NAME:-localhost}
       APP_SECRET: ${APP_SECRET:-!ChangeMe!}
       DATABASE_URL: '${DATABASE_URL:-postgresql://${DATABASE_USER:-app}:${DATABASE_PASSWORD:-!ChangeMe!}@database:5432/${DATABASE_DB:-app}?serverVersion=18&charset=utf8}'
+      # The hub (Caddyfile) and the app read the same variables (ADR 0022). Their defaults are in .env, which Compose
+      # reads too. Production sets its own key.
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
+      MERCURE_ISSUER: ${MERCURE_ISSUER}
+      MERCURE_URL: ${MERCURE_URL}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL}
     build:
       context: .
       target: app
@@ -22,6 +28,9 @@ services:
       - target: 443
         published: ${HTTP3_PORT:-443}
         protocol: udp
+    volumes:
+      # The history of the Mercure hub, and the certificates of Caddy.
+      - caddy-data:/data
 
   worker:
     image: ${IMAGE_PREFIX:-bosco/}php:${APP_VERSION:-latest}
@@ -49,4 +58,5 @@ services:
       - database-data:/var/lib/postgresql
 
 volumes:
+  caddy-data: ~
   database-data: ~

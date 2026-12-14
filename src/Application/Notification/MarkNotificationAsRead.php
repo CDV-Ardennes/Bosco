@@ -6,13 +6,16 @@ namespace App\Application\Notification;
 use App\Domain\Exception\NotificationException;
 use App\Domain\Model\Notification;
 use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\LiveUpdatePublisher;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\NotificationId;
 
 final readonly class MarkNotificationAsRead
 {
-    public function __construct(private NotificationRepository $notificationRepository)
-    {
+    public function __construct(
+        private NotificationRepository $notificationRepository,
+        private LiveUpdatePublisher $liveUpdatePublisher,
+    ) {
     }
 
     /**
@@ -23,6 +26,8 @@ final readonly class MarkNotificationAsRead
         $notification = $this->notificationRepository->get($associationId, $id);
         $notification->markAsRead();
         $this->notificationRepository->save($notification);
+        // The read state belongs to the association: the counts of the other admins go down.
+        $this->liveUpdatePublisher->notificationsChanged($associationId, LiveUpdatePublisher::NOTIFICATION_READ, $notification->id);
 
         return $notification;
     }

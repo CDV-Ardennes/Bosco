@@ -8,8 +8,11 @@ use App\Domain\Model\Association;
 use App\Domain\Model\Notification;
 use App\Domain\Notification\AssociationNotificationPayload;
 use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\LiveUpdatePublisher;
 use App\Domain\Service\NotificationMailer;
 use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Id\NotificationId;
 use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +29,7 @@ final class NotifyAssociationTest extends TestCase
         $notificationMailer = $this->createMock(NotificationMailer::class);
         $notificationMailer->expects($this->once())->method('sendToAdmins')->with(self::isInstanceOf(Notification::class));
 
-        $notification = new NotifyAssociation($notificationRepository, $notificationMailer, new NullLogger())(self::payload(email: true));
+        $notification = new NotifyAssociation($notificationRepository, $notificationMailer, self::createStub(LiveUpdatePublisher::class), new NullLogger())(self::payload(email: true));
 
         self::assertInstanceOf(Notification::class, $notification);
         self::assertSame('notification.test.title', $notification->title);
@@ -39,7 +42,7 @@ final class NotifyAssociationTest extends TestCase
         $notificationMailer = $this->createMock(NotificationMailer::class);
         $notificationMailer->expects($this->never())->method('sendToAdmins');
 
-        new NotifyAssociation($notificationRepository, $notificationMailer, new NullLogger())(self::payload(email: false));
+        new NotifyAssociation($notificationRepository, $notificationMailer, self::createStub(LiveUpdatePublisher::class), new NullLogger())(self::payload(email: false));
     }
 
     public function testAFailedEmailIsLoggedAndTheNotificationStays(): void
@@ -51,7 +54,7 @@ final class NotifyAssociationTest extends TestCase
             static fn (array $context): bool => $context['exception'] instanceof \RuntimeException,
         ));
 
-        $notification = new NotifyAssociation(self::createStub(NotificationRepository::class), $notificationMailer, $logger)(self::payload(email: true));
+        $notification = new NotifyAssociation(self::createStub(NotificationRepository::class), $notificationMailer, self::createStub(LiveUpdatePublisher::class), $logger)(self::payload(email: true));
 
         self::assertInstanceOf(Notification::class, $notification);
     }
@@ -65,7 +68,26 @@ final class NotifyAssociationTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('error');
 
-        self::assertNull(new NotifyAssociation($notificationRepository, $notificationMailer, $logger)(self::payload(email: true)));
+        $liveUpdatePublisher = $this->createMock(LiveUpdatePublisher::class);
+        $liveUpdatePublisher->expects($this->never())->method('notificationsChanged');
+
+        self::assertNull(new NotifyAssociation($notificationRepository, $notificationMailer, $liveUpdatePublisher, $logger)(self::payload(email: true)));
+    }
+
+    public function testItTellsTheOpenPagesOfTheAdminsAfterTheSaving(): void
+    {
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->once())->method('save');
+        $liveUpdatePublisher = $this->createMock(LiveUpdatePublisher::class);
+        $liveUpdatePublisher->expects($this->once())->method('notificationsChanged')->with(
+            self::isInstanceOf(AssociationId::class),
+            LiveUpdatePublisher::NOTIFICATION_CREATED,
+            self::isInstanceOf(NotificationId::class),
+        );
+
+        $notification = new NotifyAssociation($notificationRepository, self::createStub(NotificationMailer::class), $liveUpdatePublisher, new NullLogger())(self::payload(email: false));
+
+        self::assertInstanceOf(Notification::class, $notification);
     }
 
     private static function payload(bool $email): AssociationNotificationPayload

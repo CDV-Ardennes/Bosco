@@ -37,6 +37,28 @@ final readonly class DoctrineInventoryRepository implements InventoryRepository
         ]);
     }
 
+    public function listInProgressByAssociation(AssociationId $associationId): array
+    {
+        /** @var list<Inventory> $inventories */
+        $inventories = $this->em->createQueryBuilder()
+            ->select('i', 'e', 'c', 'u', 's')
+            ->from(Inventory::class, 'i')
+            ->join('i.equipment', 'e')
+            ->join('e.category', 'c')
+            ->leftJoin('e.units', 'u')
+            ->leftJoin('i.sheets', 's')
+            ->where('i.association = :association')
+            ->andWhere('i.status = :status')
+            ->setParameter('association', $associationId, AssociationIdType::NAME)
+            ->setParameter('status', InventoryStatus::InProgress)
+            ->orderBy('i.startedAt', 'ASC')
+            ->addOrderBy('i.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $inventories;
+    }
+
     public function listByEquipment(AssociationId $associationId, EquipmentId $equipmentId): array
     {
         /** @var list<Inventory> $inventories */

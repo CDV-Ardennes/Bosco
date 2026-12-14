@@ -21,3 +21,11 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # The tests read the published updates instead of sending them to a hub (ADR 0023).
+        App\Tests\Support\TestHub:
+            decorates: mercure.hub.default
+            arguments: ['@.inner']
+            public: true

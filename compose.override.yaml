@@ -16,6 +16,7 @@ services:
       - '.:/app:rw'
       - './.infra/docker/php/conf.d/app.ini:/usr/local/etc/php/conf.d/app.ini:ro'
       - './.infra/docker/php/conf.d/symfony.dev.ini:/usr/local/etc/php/conf.d/symfony.ini:ro'
+      - './.infra/docker/php/Caddyfile:/etc/caddy/Caddyfile:ro'
 
   worker:
     environment:
@@ -48,6 +49,21 @@ services:
       - target: 9090
         published: ${S3MOCK_PORT:-9090}
         protocol: tcp
+
+  # The end-to-end tests (ADR 0023): `make e2e`. The browser uses the network of the host, so it opens the app on its
+  # HTTPS origin, like a user.
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    profiles: [ e2e ]
+    network_mode: host
+    user: '${EXTERNAL_USER_ID:-1000}'
+    working_dir: /e2e
+    environment:
+      BASE_URL: https://localhost:${HTTPS_PORT:-443}
+      CI: ${CI:-}
+      HOME: /tmp
+    volumes:
+      - './tests/E2E:/e2e:rw'
 
 volumes:
   s3mock-data:

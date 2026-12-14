@@ -1,7 +1,23 @@
 {% extends 'base.html.twig' %}
 
+{#
+ # Real-time updates (ADR 0022). Every page load of a member sets the cookie of the hub, with the grants of the whole
+ # association. A page declares the topics it needs in "live_topics", and the layout adds the notifications for an
+ # admin (sidebar count). A page with no topic opens no connection.
+ #}
+{% set live_association = app.user.association %}
+{% if live_association is not null %}
+    {% set live_topics = live_topics ?? [] %}
+    {% if is_granted('ASSOCIATION_ADMIN', live_association) %}
+        {% set live_topics = live_topics|merge([live_topic_notifications(live_association)]) %}
+    {% endif %}
+    {% set live_hub_url = mercure(live_topics, {subscribe: live_grants(live_association)}) %}
+{% else %}
+    {% set live_topics = [] %}
+{% endif %}
+
 {% block body %}
-    <div class="app">
+    <div class="app"{% if live_topics is not empty %} {{ stimulus_controller('mercure', {url: live_hub_url}) }}{% endif %}>
         {{ include('layout/_sidebar.html.twig') }}
 
         <main class="app__main">

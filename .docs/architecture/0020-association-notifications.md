@@ -87,7 +87,9 @@ flush and can't save anything.
   marks one notification as read, `POST /{slug}/notifications/tout-lire` marks
   every unread notification of the association as read in one query.
 - The dashboard shows a link with the unread count to the admins only. The
-  sidebar shows a link without a count, so the other pages run no extra query.
+  sidebar shows the link with the unread count to the admins too, on every page:
+  it runs one more query on each page of an admin. The hub keeps both counts up
+  to date (ADR 0022).
 
 ## Consequences
 
