@@ -42,17 +42,15 @@
     <nav class="sidebar__nav" id="sidebar-nav" aria-label="{{ 'navigation.label'|trans }}">
         <ul class="sidebar__list">
             {% for item in items %}
-                <li>
+                <li{% if item.children is defined %} class="sidebar__group"{% endif %}>
                     {% if item.children is defined %}
-                        {% set open = item.children|filter(child => app.current_route == child.route or (child.routes is defined and app.current_route starts with child.routes))|length > 0 %}
-                        <details class="sidebar__group"{% if open %} open{% endif %}>
-                            <summary class="sidebar__group-label">{{ item.label|trans }}</summary>
-                            <ul class="sidebar__list sidebar__list--nested">
-                                {% for child in item.children %}
-                                    <li>{{ _self.link(child) }}</li>
-                                {% endfor %}
-                            </ul>
-                        </details>
+                        {% set label_id = 'nav-' ~ loop.index %}
+                        <h2 class="sidebar__group-label" id="{{ label_id }}">{{ item.label|trans }}</h2>
+                        <ul class="sidebar__list" aria-labelledby="{{ label_id }}">
+                            {% for child in item.children %}
+                                <li>{{ _self.link(child) }}</li>
+                            {% endfor %}
+                        </ul>
                     {% else %}
                         {{ _self.link(item) }}
                     {% endif %}

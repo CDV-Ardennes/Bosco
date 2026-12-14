@@ -49,20 +49,31 @@ final class NavigationTest extends WebTestCase
         );
     }
 
-    public function testItMarksTheCurrentPageAndOpensItsGroup(): void
+    public function testItMarksTheCurrentPage(): void
+    {
+        $this->logInMember();
+
+        $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Tableau de bord');
+
+        $this->client->request('GET', '/club-de-voile/categories/new');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Catégories');
+
+        $this->client->request('GET', '/club-de-voile/materiel/new');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Matériel');
+    }
+
+    public function testAGroupIsATitleThatLabelsItsLinks(): void
     {
         $this->logInMember();
 
         $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
-        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Tableau de bord');
-        self::assertNull($crawler->filter('.sidebar .sidebar__group')->attr('open'));
 
-        $crawler = $this->client->request('GET', '/club-de-voile/categories/new');
-        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Catégories');
-        self::assertNotNull($crawler->filter('.sidebar .sidebar__group')->attr('open'));
-
-        $this->client->request('GET', '/club-de-voile/materiel/new');
-        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Matériel');
+        // The links of a group are always in the page: no <details> folds them.
+        self::assertSelectorNotExists('.sidebar details');
+        $title = $crawler->filter('.sidebar__group h2.sidebar__group-label');
+        self::assertSame('Inventaire', $title->text());
+        self::assertSame($title->attr('id'), $crawler->filter('.sidebar__group ul')->attr('aria-labelledby'));
     }
 
     public function testASuperAdminSeesThePlatformItems(): void
@@ -139,14 +150,14 @@ final class NavigationTest extends WebTestCase
     private function items(Crawler $crawler): array
     {
         return $crawler->filter('.sidebar__nav > ul > li')->each(static function (Crawler $item): array {
-            $group = $item->filter('details');
-            if (0 === $group->count()) {
+            $title = $item->filter('.sidebar__group-label');
+            if (0 === $title->count()) {
                 return [$item->filter('a')->text(), (string) $item->filter('a')->attr('href')];
             }
 
             return [
-                $group->filter('summary')->text(),
-                $group->filter('li a')->each(static fn (Crawler $link): array => [$link->text(), (string) $link->attr('href')]),
+                $title->text(),
+                $item->filter('li a')->each(static fn (Crawler $link): array => [$link->text(), (string) $link->attr('href')]),
             ];
         });
     }

@@ -290,7 +290,7 @@ Flat. Plates sit on the ground with one soft shadow, the way a bib lies on a jer
 - **Pills and circles:** the count badge (999px) and the club badge (50%).
 - **Pin holes:** two 0.45rem circles in the ground colour with a 1px line rim, 0.5rem from each side, just under the band. They show the ground through the plate.
 - **Borders:** 1px line for rules, 2px ink for button outlines and the table header rule, 2px dashed line for empty states.
-- **Chevrons:** drawn with two 2px borders and a rotation (rail groups, back link). No icon font, no glyphs.
+- **Chevrons:** drawn with two 2px borders and a rotation (back link). No icon font, no glyphs.
 
 ## Components
 
@@ -342,7 +342,7 @@ Every Symfony form goes through the theme `templates/form/theme.html.twig`. A fi
 Ink background. From top to bottom: the "Bosco." mark (800, 1.5rem, white, red full stop), the club block, the two-level navigation, and the footer with the user, the theme selector and the logout button.
 - **Links:** minimum height 2.5rem, 600, 4px radius. Hover: rail hover. Current page (`aria-current="page"`): a white plate with ink text.
 - **Narrow screens:** a compact top bar with a "Menu" button (rail-line border, white 700 text) that folds the navigation and the footer.
-- **Groups:** a `<details>` with a drawn chevron that turns from right to down. Nested links are indented by 2rem and use weight 400.
+- **Groups:** a title over its links, always open. The title is an `h2` in the section label style (800, 0.8125rem, uppercase, 0.1em tracking) in rail muted, 1.5rem above the group, and its list carries `aria-labelledby`. The links of a group are not indented and keep weight 600.
 - **Focus:** white outline inside the rail.
 - **Logout:** an outlined rail button (1px rail line).
 - **Theme selector:** "Auto", "Clair" and "Sombre" in one segmented bar of radio buttons (1px rail line, 4px radius at the ends). The chosen segment is a white plate with ink text, like the current link. The selector shows only when JavaScript runs.
