@@ -46,6 +46,10 @@ class EquipmentUnit
     #[Column(nullable: true)]
     public private(set) ?int $priceAtArrival;
 
+    /** Why the unit is out of service or in maintenance. Null in the other states (ADR 0012). */
+    #[Column(type: 'text', nullable: true)]
+    public private(set) ?string $statusComment = null;
+
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
 
@@ -120,14 +124,30 @@ class EquipmentUnit
     /**
      * @internal use Equipment::applyUnitTransition()
      */
-    public function applyTransition(StateMachine $stateMachine, string $transition): void
+    public function applyTransition(StateMachine $stateMachine, string $transition, ?string $statusComment = null): void
     {
+        $statusComment = EquipmentState::validStatusComment($statusComment);
+        if (null !== $statusComment && !EquipmentState::transitionAcceptsStatusComment($transition)) {
+            throw EquipmentException::statusCommentNotAllowed($transition);
+        }
+
         try {
             $stateMachine->apply($this, $transition);
         } catch (TransitionNotReachableException) {
             throw EquipmentException::transitionNotAllowed($transition, $this->state);
         }
 
+        $this->statusComment = $statusComment;
+        $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * @internal use Equipment::changeUnitStateTo()
+     */
+    public function replaceStatusComment(string $statusComment): void
+    {
+        \assert($this->state->acceptsStatusComment());
+        $this->statusComment = $statusComment;
         $this->updatedAt = Clock::get()->now();
     }
 

@@ -18,6 +18,8 @@ final readonly class EquipmentSummary
         public string $processingMode,
         /** null for the pooled mode: each unit has its state */
         public ?string $state,
+        /** why the equipment is out of service or in maintenance */
+        public ?string $statusComment,
         /** for the quantity mode */
         public ?int $quantity,
         public ?string $serialNumber,
@@ -44,6 +46,7 @@ final readonly class EquipmentSummary
             $equipment->category->name,
             $equipment->category->processingMode->value,
             $equipment->state?->value,
+            $equipment->statusComment,
             $equipment->quantity,
             $equipment->serialNumber,
             $equipment->internalReference,

@@ -84,6 +84,7 @@ equipment:
         location: Emplacement
         internal_reference: Référence interne
         notes: Notes
+        status_comment: Commentaire d’état
         created_at: Créé le
         updated_at: Modifié le
     action:
@@ -126,6 +127,8 @@ equipment:
         unit: Unité
         none: Non renseigné
         delete_help: La suppression est définitive. Pour garder la trace du matériel, décommissionnez-le.
+    status_comment:
+        help: Pourquoi ce changement d’état ? Par exemple « Je resserre la vis de la barre ».
     form:
         essentials: L’essentiel
         details: Détails
@@ -494,10 +497,13 @@ chat:
         'yes': Oui
         'no': Non
         tool:
+            apply_equipment_transition: Changer l’état du matériel
             create_defect_report: Signaler un défaut
             import_equipment: Importer du matériel
             start_or_resume_inventory: Démarrer ou reprendre une session d’inventaire
         argument:
+            transition: Action
+            statusComment: Commentaire d’état
             title: Titre
             description: Description
             unitLabel: Unité

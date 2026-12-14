@@ -51,6 +51,11 @@ duplicate is harmful, with a new ADR.
   `changeUnitStateTo()`. These two methods find the transition of
   `EquipmentState` that leads to the target state, and do nothing when the
   state doesn't change.
+- A validated sheet whose result is `out_of_service` or `in_maintenance` copies
+  its comment into the status comment of the equipment or the unit (ADR 0012),
+  even when the state doesn't change. A sheet with no comment and no state
+  change leaves the status comment as it is. A sheet that changes the state to
+  another state clears it, like a transition.
 - The use case saves the equipment and the session in one transaction, through
   the port `Domain/Service/TransactionRunner`. `DoctrineTransactionRunner`
   implements it with `EntityManager::wrapInTransaction()`. Both are saved, or

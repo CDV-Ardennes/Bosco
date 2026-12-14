@@ -555,6 +555,89 @@ final class EquipmentTest extends TestCase
         $equipment->changeUnitPriceAtArrival($unit->id, -1);
     }
 
+    public function testTheTransitionsToMaintenanceAndOutOfServiceTakeAStatusComment(): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService);
+
+        $equipment->applyTransition($this->stateMachine, EquipmentState::SEND_TO_MAINTENANCE, '  Je resserre la vis de la barre.  ');
+        self::assertSame('Je resserre la vis de la barre.', $equipment->statusComment);
+
+        $equipment->applyTransition($this->stateMachine, EquipmentState::PUT_OUT_OF_SERVICE);
+        self::assertNull($equipment->statusComment, 'A transition with no comment clears the previous one.');
+
+        $equipment->applyTransition($this->stateMachine, EquipmentState::SEND_TO_MAINTENANCE, 'Pièce commandée.');
+        $equipment->applyTransition($this->stateMachine, EquipmentState::RETURN_TO_SERVICE);
+        self::assertNull($equipment->statusComment);
+
+        $equipment->applyTransition($this->stateMachine, EquipmentState::PUT_OUT_OF_SERVICE, ' ');
+        self::assertNull($equipment->statusComment, 'An empty comment is no comment.');
+    }
+
+    public function testTheOtherTransitionsRefuseAStatusComment(): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService);
+        $equipment->applyTransition($this->stateMachine, EquipmentState::SEND_TO_MAINTENANCE, 'Pièce commandée.');
+
+        try {
+            $equipment->applyTransition($this->stateMachine, EquipmentState::RETURN_TO_SERVICE, 'Réparé.');
+            self::fail('The comment is refused.');
+        } catch (EquipmentException $e) {
+            self::assertSame('The transition "return_to_service" takes no status comment. Only send_to_maintenance and put_out_of_service take one.', $e->getMessage());
+        }
+
+        self::assertSame([EquipmentState::InMaintenance, 'Pièce commandée.'], [$equipment->state, $equipment->statusComment]);
+    }
+
+    public function testAUnitHasItsOwnStatusComment(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $m1 = $equipment->addUnit('M1', EquipmentState::InService);
+        $m2 = $equipment->addUnit('M2', EquipmentState::InService);
+
+        $equipment->applyUnitTransition($this->stateMachine, $m1->id, EquipmentState::PUT_OUT_OF_SERVICE, 'Sangle déchirée.');
+
+        self::assertSame('Sangle déchirée.', $m1->statusComment);
+        self::assertNull($m2->statusComment);
+        self::assertNull($equipment->statusComment);
+
+        $this->expectException(EquipmentException::class);
+        $equipment->applyUnitTransition($this->stateMachine, $m1->id, EquipmentState::RETURN_TO_SERVICE, 'Recousue.');
+    }
+
+    public function testATargetStateThatAcceptsACommentReplacesItEvenWithNoStateChange(): void
+    {
+        $clock = self::mockTime('2026-12-11 10:00:00');
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::OutOfService, 'Coque fissurée.');
+        self::assertSame('Coque fissurée.', $equipment->statusComment);
+
+        $clock->sleep(60);
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::OutOfService);
+        self::assertSame('Coque fissurée.', $equipment->statusComment, 'No comment and no state change: nothing changes.');
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:00:00'), $equipment->updatedAt);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::OutOfService, 'Coque fissurée à l’étrave.');
+        self::assertSame('Coque fissurée à l’étrave.', $equipment->statusComment);
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $equipment->updatedAt);
+
+        $equipment->changeStateTo($this->stateMachine, EquipmentState::InService, 'Réparée.');
+        self::assertNull($equipment->statusComment, 'A target state that takes no comment ignores it, and the transition clears it.');
+    }
+
+    public function testAUnitTargetStateReplacesItsStatusComment(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService, 'Clips HS.');
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::OutOfService, 'Clips et sangle HS.');
+        self::assertSame('Clips et sangle HS.', $unit->statusComment);
+
+        $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::Missing, 'Introuvable.');
+        self::assertNull($unit->statusComment);
+    }
+
     private function category(ProcessingMode $processingMode): Category
     {
         return new Category($this->association, 'Catégorie', $processingMode);

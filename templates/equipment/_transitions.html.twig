@@ -2,12 +2,33 @@
  # One form per transition that the state of "subject" allows. Each form posts to "route" with "params".
  # "unit_label", when set, completes the accessible name of each button, so that the buttons of two units differ.
  # "in_menu", when true, renders the buttons as items of _action_menu.html.twig.
+ #
+ # A transition to a state that accepts a status comment (ADR 0012) opens a dialog with the comment field first
+ # (status_comment_controller.js). Without JavaScript, its button posts the form with an empty comment.
  #}
 {% for transition in finite_reachable_transitions(subject) %}
     {% set danger = transition.name == 'decommission' %}
-    <form method="post" action="{{ path(route, params|merge({transition: transition.name})) }}">
+    {% set commented = transition.targetState.acceptsStatusComment() %}
+    {% set transition_label = ('equipment_transition.' ~ transition.name)|trans %}
+    {% set accessible_label = unit_label is defined ? 'equipment.action.unit_transition_label'|trans({'%transition%': transition_label, '%label%': unit_label}) : null %}
+    <form method="post" action="{{ path(route, params|merge({transition: transition.name})) }}"{% if commented %} {{ stimulus_controller('status-comment') }}{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-        <button class="{{ in_menu|default(false) ? 'menu__item' ~ (danger ? ' menu__item--danger') : 'button ' ~ (danger ? 'button--danger' : 'button--secondary') }}" type="submit"{% if unit_label is defined %} aria-label="{{ 'equipment.action.unit_transition_label'|trans({'%transition%': ('equipment_transition.' ~ transition.name)|trans, '%label%': unit_label}) }}"{% endif %}>{{ ('equipment_transition.' ~ transition.name)|trans }}</button>
+        <button class="{{ in_menu|default(false) ? 'menu__item' ~ (danger ? ' menu__item--danger') : 'button ' ~ (danger ? 'button--danger' : 'button--secondary') }}" type="submit"{% if accessible_label %} aria-label="{{ accessible_label }}"{% endif %}{% if commented %} aria-haspopup="dialog" {{ stimulus_action('status-comment', 'open') }}{% endif %}>{{ transition_label }}</button>
+        {% if commented %}
+            {% set dialog_id = 'status-comment-' ~ subject.id ~ '-' ~ transition.name %}
+            <dialog class="dialog" aria-labelledby="{{ dialog_id }}-title" {{ stimulus_target('status-comment', 'dialog') }}>
+                <h2 class="dialog__title" id="{{ dialog_id }}-title">{{ accessible_label ?? transition_label }}</h2>
+                <div class="field">
+                    <label for="{{ dialog_id }}-comment">{{ 'equipment.field.status_comment'|trans }} <span class="field__optional">{{ 'form.optional'|trans }}</span></label>
+                    <p class="help-text" id="{{ dialog_id }}-help">{{ 'equipment.status_comment.help'|trans }}</p>
+                    <textarea id="{{ dialog_id }}-comment" name="statusComment" aria-describedby="{{ dialog_id }}-help" {{ stimulus_target('status-comment', 'comment') }}></textarea>
+                </div>
+                <div class="dialog__actions">
+                    <button class="button" type="submit">{{ transition_label }}</button>
+                    <button class="button button--secondary" type="button" {{ stimulus_action('status-comment', 'close') }}>{{ 'form.cancel'|trans }}</button>
+                </div>
+            </dialog>
+        {% endif %}
     </form>
 {% else %}
     <p class="bib__meta">{{ 'equipment.show.no_transition'|trans }}</p>

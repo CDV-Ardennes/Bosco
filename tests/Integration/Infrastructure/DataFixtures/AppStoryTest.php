@@ -151,6 +151,22 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
+    public function testItLoadsTheStatusCommentsOfTheUnitsOutOfService(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [
+                '2' => 'Coque percée à l’étrave.',
+                '207653' => 'Mât fissuré au niveau du vit-de-mulet.',
+                'M005' => 'Boucle sous-cutale : clips HS.',
+            ],
+            $this->em->getConnection()->fetchAllKeyValue(
+                "SELECT u.label, u.status_comment FROM equipment_unit u WHERE u.status_comment IS NOT NULL AND u.label IN ('M005', '2', '207653') ORDER BY u.label",
+            ),
+        );
+    }
+
     public function testItLoadsAClosedInventoryOfEachLifeJacketEquipment(): void
     {
         AppStory::load();

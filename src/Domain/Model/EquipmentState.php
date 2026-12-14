@@ -65,6 +65,40 @@ enum EquipmentState: string implements State
     }
 
     /**
+     * Whether an equipment or a unit in this state can have a status comment, the reason why it is unusable (ADR 0012).
+     */
+    public function acceptsStatusComment(): bool
+    {
+        return self::OutOfService === $this || self::InMaintenance === $this;
+    }
+
+    /**
+     * Whether the transition of this name leads to a state that accepts a status comment.
+     */
+    public static function transitionAcceptsStatusComment(string $transition): bool
+    {
+        foreach (self::getTransitions() as $candidate) {
+            if ($transition === $candidate->getName()) {
+                $target = $candidate->getTargetState();
+
+                return $target instanceof self && $target->acceptsStatusComment();
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Trims a status comment. An empty comment is no comment.
+     */
+    public static function validStatusComment(?string $statusComment): ?string
+    {
+        $statusComment = null === $statusComment ? null : trim($statusComment);
+
+        return '' === $statusComment ? null : $statusComment;
+    }
+
+    /**
      * Whether one transition leads from this state to the target. The inventory forms use it to refuse a result
      * before the StateMachine applies it.
      */

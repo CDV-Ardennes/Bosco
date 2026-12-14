@@ -83,6 +83,10 @@ class Equipment
     #[Column(length: 16, nullable: true, enumType: EquipmentState::class)]
     public private(set) ?EquipmentState $state = null;
 
+    /** Why the equipment is out of service or in maintenance. Null in the other states, and for a pooled equipment (ADR 0012). */
+    #[Column(type: 'text', nullable: true)]
+    public private(set) ?string $statusComment = null;
+
     /** Set for the Quantity mode only. */
     #[Column(nullable: true)]
     public private(set) ?int $quantity = null;
@@ -162,14 +166,20 @@ class Equipment
     }
 
     /**
-     * Applies a transition of EquipmentState to a quantity or individual equipment.
+     * Applies a transition of EquipmentState to a quantity or individual equipment. The status comment replaces the
+     * previous one; only the transitions to a state that accepts it take one (ADR 0012).
      *
-     * @throws EquipmentException when the transition is unknown or not allowed from the current state
+     * @throws EquipmentException when the transition is unknown or not allowed from the current state, or takes no
+     *                            status comment
      */
-    public function applyTransition(StateMachine $stateMachine, string $transition): void
+    public function applyTransition(StateMachine $stateMachine, string $transition, ?string $statusComment = null): void
     {
         if (ProcessingMode::Pooled === $this->category->processingMode) {
             throw EquipmentException::wrongProcessingMode($this->category->processingMode, 'a state on the equipment');
+        }
+        $statusComment = EquipmentState::validStatusComment($statusComment);
+        if (null !== $statusComment && !EquipmentState::transitionAcceptsStatusComment($transition)) {
+            throw EquipmentException::statusCommentNotAllowed($transition);
         }
 
         try {
@@ -178,25 +188,33 @@ class Equipment
             throw EquipmentException::transitionNotAllowed($transition, $this->state);
         }
 
+        $this->statusComment = $statusComment;
         $this->touch();
     }
 
     /**
-     * Brings a quantity or individual equipment to the target state with the transition that leads to it. Does
-     * nothing when the equipment is already in the target state.
+     * Brings a quantity or individual equipment to the target state with the transition that leads to it, for an
+     * inventory sheet. When the target accepts a status comment, a comment replaces the previous one, even when the
+     * state doesn't change. Otherwise the comment is ignored (ADR 0014).
      *
      * @throws EquipmentException when no transition leads from the current state to the target
      */
-    public function changeStateTo(StateMachine $stateMachine, EquipmentState $target): void
+    public function changeStateTo(StateMachine $stateMachine, EquipmentState $target, ?string $statusComment = null): void
     {
         if (ProcessingMode::Pooled === $this->category->processingMode) {
             throw EquipmentException::wrongProcessingMode($this->category->processingMode, 'a state on the equipment');
         }
+        $statusComment = $target->acceptsStatusComment() ? EquipmentState::validStatusComment($statusComment) : null;
         if ($target === $this->state) {
+            if (null !== $statusComment) {
+                $this->statusComment = $statusComment;
+                $this->touch();
+            }
+
             return;
         }
 
-        $this->applyTransition($stateMachine, self::transitionTo($stateMachine, $this, $this->state, $target));
+        $this->applyTransition($stateMachine, self::transitionTo($stateMachine, $this, $this->state, $target), $statusComment);
     }
 
     /**
@@ -295,26 +313,32 @@ class Equipment
     /**
      * @throws EquipmentException when the unit is not found, or the transition is unknown or not allowed
      */
-    public function applyUnitTransition(StateMachine $stateMachine, EquipmentUnitId $unitId, string $transition): void
+    public function applyUnitTransition(StateMachine $stateMachine, EquipmentUnitId $unitId, string $transition, ?string $statusComment = null): void
     {
-        $this->unit($unitId)->applyTransition($stateMachine, $transition);
+        $this->unit($unitId)->applyTransition($stateMachine, $transition, $statusComment);
         $this->touch();
     }
 
     /**
-     * Brings a unit to the target state with the transition that leads to it. Does nothing when the unit is already
-     * in the target state.
+     * Brings a unit to the target state with the transition that leads to it, with the status comment rules of
+     * changeStateTo().
      *
      * @throws EquipmentException when the unit is not found, or no transition leads from its state to the target
      */
-    public function changeUnitStateTo(StateMachine $stateMachine, EquipmentUnitId $unitId, EquipmentState $target): void
+    public function changeUnitStateTo(StateMachine $stateMachine, EquipmentUnitId $unitId, EquipmentState $target, ?string $statusComment = null): void
     {
         $unit = $this->unit($unitId);
+        $statusComment = $target->acceptsStatusComment() ? EquipmentState::validStatusComment($statusComment) : null;
         if ($target === $unit->state) {
+            if (null !== $statusComment) {
+                $unit->replaceStatusComment($statusComment);
+                $this->touch();
+            }
+
             return;
         }
 
-        $this->applyUnitTransition($stateMachine, $unitId, self::transitionTo($stateMachine, $unit, $unit->state, $target));
+        $this->applyUnitTransition($stateMachine, $unitId, self::transitionTo($stateMachine, $unit, $unit->state, $target), $statusComment);
     }
 
     /**

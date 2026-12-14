@@ -28,6 +28,9 @@
         <section class="section" aria-labelledby="state-title">
             <h2 id="state-title">{{ 'equipment.show.state'|trans }}</h2>
             <p>{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</p>
+            {% if equipment.statusComment %}
+                <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ equipment.statusComment }}</p>
+            {% endif %}
             {% set in_menu = finite_reachable_transitions(equipment)|length > 2 %}
             {% set state_actions %}{{ include('equipment/_transitions.html.twig', {subject: equipment, route: 'equipment_transition', params: params, in_menu: in_menu}) }}{% endset %}
             <div class="actions">
@@ -132,7 +135,12 @@
                             {% endset %}
                             <tr>
                                 <td class="units__label">{{ unit.label }}</td>
-                                <td>{{ include('equipment/_state.html.twig', {value: unit.state.value}) }}</td>
+                                <td>
+                                    {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
+                                    {% if unit.statusComment %}
+                                        <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ unit.statusComment }}</p>
+                                    {% endif %}
+                                </td>
                                 <td class="nowrap">{{ unit.priceAtArrival is null ? 'equipment.unit.show.equipment_price'|trans : (unit.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</td>
                                 <td>
                                     <div class="actions units__actions">

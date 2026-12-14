@@ -349,6 +349,71 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Aucun changement d’état possible.');
     }
 
+    public function testATransitionToMaintenanceTakesAStatusComment(): void
+    {
+        $equipment = $this->equipment($this->category('Bateaux moteur', ProcessingMode::Individual), 'Newmatic 360', ['state' => EquipmentState::InService]);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        $dialog = $crawler->filter('form[action$="/transitions/send_to_maintenance"] dialog');
+        self::assertSame('Envoyer en maintenance', $dialog->filter('.dialog__title')->text());
+        self::assertSame('Commentaire d’état (facultatif)', $dialog->filter('label')->text());
+        self::assertCount(0, $crawler->filter('form[action$="/transitions/declare_missing"] dialog'), 'Only the transitions to maintenance and out of service take a comment.');
+
+        $this->client->submitForm('Envoyer en maintenance', ['statusComment' => 'Je resserre la vis de la barre.']);
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('#state-title + p .state', 'En maintenance');
+        self::assertSelectorTextSame('.status-comment', 'Commentaire d’état : Je resserre la vis de la barre.');
+        $this->em->clear();
+        self::assertSame('Je resserre la vis de la barre.', $this->repository()->get($this->association->id, $equipment->id)->statusComment);
+        self::assertSame(
+            ['action' => 'equipment.changed', 'target_id' => (string) $equipment->id, 'changes' => '{"state": ["in_service", "in_maintenance"], "status_comment": [null, "Je resserre la vis de la barre."]}'],
+            array_last($this->entriesOfTheUser()),
+            'The audit log keeps the comment.',
+        );
+
+        $this->client->submitForm('Remettre en service');
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('.status-comment');
+    }
+
+    public function testATransitionWithoutJavaScriptPostsAnEmptyStatusComment(): void
+    {
+        $equipment = $this->equipment($this->category('Bateaux moteur', ProcessingMode::Individual), 'Newmatic 360', ['state' => EquipmentState::InService]);
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+
+        $this->client->submitForm('Mettre hors-service');
+
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('#state-title + p .state', 'Hors-service');
+        self::assertSelectorNotExists('.status-comment');
+    }
+
+    public function testAUnitShowsItsStatusComment(): void
+    {
+        $equipment = $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1', 'M2']]);
+        $unit = $equipment->unitByLabel('M1');
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+
+        $this->client->request('POST', $this->url('/materiel/'.$equipment->id.'/units/'.$unit->id.'/transitions/put_out_of_service'), ['_token' => 'csrf-token', 'statusComment' => 'Clips HS.']);
+
+        $crawler = $this->client->followRedirect();
+        self::assertSame(['Commentaire d’état : Clips HS.'], $crawler->filter('.units .status-comment')->each(static fn ($comment): string => $comment->text()));
+        self::assertSame('Mettre hors-service : unité M2', $crawler->filter('form[action*="/transitions/put_out_of_service"] .dialog__title')->eq(0)->text());
+    }
+
+    public function testItRefusesAStatusCommentOnAnotherTransition(): void
+    {
+        $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
+        $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+
+        $this->client->request('POST', $this->url('/materiel/'.$equipment->id.'/transitions/commission'), ['_token' => 'csrf-token', 'statusComment' => 'Livré.']);
+
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.flash-error', 'Ce changement d’état n’est pas possible depuis l’état actuel.');
+        $this->em->clear();
+        self::assertSame(EquipmentState::Planned, $this->repository()->get($this->association->id, $equipment->id)->state);
+    }
+
     public function testItRefusesATransitionThatTheStateDoesNotAllow(): void
     {
         $equipment = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus', ['state' => EquipmentState::Planned]);
@@ -664,7 +729,7 @@ final class EquipmentCrudTest extends WebTestCase
      */
     private function transitionButtons(Crawler $crawler): array
     {
-        return $crawler->filter('form[action*="/transitions/"] button')->each(static fn ($button): string => $button->text());
+        return $crawler->filter('form[action*="/transitions/"] > button')->each(static fn ($button): string => $button->text());
     }
 
     private function repository(): EquipmentRepository
