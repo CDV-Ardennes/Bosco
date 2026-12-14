@@ -55,6 +55,16 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
+    public function testOnlyTheSailingClubHasChatbotTokens(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [['name' => 'Club de Voile des Vieilles-Forges de Charleville-Mézières', 'chat_token_quota' => 1], ['name' => 'Ski club de Lanildut', 'chat_token_quota' => 0]],
+            $this->em->getConnection()->fetchAllAssociative('SELECT name, chat_token_quota FROM association ORDER BY name'),
+        );
+    }
+
     public function testEveryUserHasAnEmailOnExampleCom(): void
     {
         AppStory::load();

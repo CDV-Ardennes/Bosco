@@ -5,6 +5,9 @@ import { Idiomorph } from 'idiomorph';
  * Keeps the live regions of the page up to date (ADR 0022). The layout opens one connection to the hub per page. An
  * update is a signal only: the page fetches its own URL again, with the usual access checks, and morphs each element
  * marked with data-live-region and an id. A refreshed region is the same as after a normal page load.
+ *
+ * The updates of the chatbot (ADR 0024) carry the text of an answer: the controller passes them to the chat panel in a
+ * "mercure:chat" event, and refreshes nothing.
  */
 export default class extends Controller {
     static values = {
@@ -28,12 +31,21 @@ export default class extends Controller {
 
     #open() {
         this.source = new EventSource(this.urlValue);
-        this.source.addEventListener('message', () => this.#scheduleRefresh());
+        this.source.addEventListener('message', (event) => {
+            const chat = this.#chatUpdate(event.data);
+            if (chat) {
+                this.dispatch('chat', { detail: chat });
+
+                return;
+            }
+            this.#scheduleRefresh();
+        });
         this.source.addEventListener('open', () => {
             // The page may have missed updates while the connection was down.
             if (this.interrupted) {
                 this.interrupted = false;
                 this.#scheduleRefresh();
+                this.dispatch('reconnect');
             }
         });
         this.source.addEventListener('error', () => {
@@ -46,6 +58,16 @@ export default class extends Controller {
                 }, this.retryValue);
             }
         });
+    }
+
+    #chatUpdate(data) {
+        try {
+            const update = JSON.parse(data);
+
+            return typeof update?.type === 'string' && update.type.startsWith('chat.') ? update : null;
+        } catch {
+            return null;
+        }
     }
 
     #scheduleRefresh() {

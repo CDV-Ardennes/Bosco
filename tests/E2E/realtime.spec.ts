@@ -8,13 +8,13 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres';
 const PASSWORD = '!ChangeMe!';
 
-async function logIn(browser: Browser, email: string): Promise<Page> {
+async function logIn(browser: Browser, email: string, association: string = ASSOCIATION): Promise<Page> {
     const page = await (await browser.newContext()).newPage();
     await page.goto('/login');
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(PASSWORD);
     await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
+    await expect(page).toHaveURL(`${association}/tableau-de-bord`);
 
     return page;
 }
@@ -138,10 +138,22 @@ test('a page opens one connection to the hub, and none without a topic', async (
     await member.reload();
     await expect.poll(() => streams.length).toBe(1);
 
+    // The chatbot of the sailing club (ADR 0024) puts the chat topic on every page.
     streams.length = 0;
     await member.goto(`${ASSOCIATION}/materiel`);
-    await member.waitForLoadState('networkidle');
-    expect(streams).toHaveLength(0);
+    await expect.poll(() => streams.length).toBe(1);
+
+    // The ski club has no chatbot: its equipment page has no topic.
+    const skier = await logIn(browser, 'membre-ski-lanildut@example.com', '/ski-club-de-lanildut');
+    const skierStreams: string[] = [];
+    skier.on('request', (request) => {
+        if (request.url().includes('/.well-known/mercure')) {
+            skierStreams.push(request.url());
+        }
+    });
+    await skier.goto('/ski-club-de-lanildut/materiel');
+    await skier.waitForLoadState('networkidle');
+    expect(skierStreams).toHaveLength(0);
 });
 
 test('the hub refuses a subscriber without a cookie', async ({ playwright, baseURL }) => {

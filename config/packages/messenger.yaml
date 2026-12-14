@@ -12,6 +12,11 @@ messenger:
         failed: 'doctrine://default?queue_name=failed'
         sync: 'sync://'
 
+    routing:
+        # The turns of the chatbot run in the worker (ADR 0024).
+        App\Application\Chat\Message\RunChatTurn: async
+        App\Application\Chat\Message\RunConfirmedChatAction: async
+
 when@test:
     messenger:
         transports:

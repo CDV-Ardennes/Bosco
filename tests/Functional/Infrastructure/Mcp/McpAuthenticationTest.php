@@ -9,12 +9,14 @@ use App\Application\AccessToken\RevokePersonalAccessToken;
 use App\Domain\Model\User;
 use App\Domain\Repository\PersonalAccessTokenRepository;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use App\Infrastructure\Security\ChatToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
- * The MCP firewall authenticates the requests with a personal access token (ADR 0021).
+ * The MCP firewall authenticates the requests with a personal access token (ADR 0021), or with the internal token of
+ * the chatbot (ADR 0024).
  */
 final class McpAuthenticationTest extends WebTestCase
 {
@@ -85,6 +87,33 @@ final class McpAuthenticationTest extends WebTestCase
         self::mockTime('2026-12-15 10:00:00');
 
         self::assertSame(401, $this->post($issued->secret, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->getStatusCode());
+    }
+
+    public function testTheInternalTokenOfTheChatbotAuthenticatesItsUser(): void
+    {
+        self::mockTime('2026-12-14 10:00:00');
+        $token = self::getContainer()->get(ChatToken::class)->issue($this->member);
+
+        self::assertSame([], self::at($this->mcp($token, 'ping'), 'result'));
+    }
+
+    public function testTheInternalTokenOfTheChatbotExpiresAfterAFewMinutes(): void
+    {
+        self::mockTime('2026-12-14 10:00:00');
+        $token = self::getContainer()->get(ChatToken::class)->issue($this->member);
+        self::mockTime('2026-12-14 10:05:00');
+
+        self::assertSame(401, $this->post($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->getStatusCode());
+    }
+
+    public function testTheInternalTokenOfAUserWhoLeftTheAssociationIsUnauthorized(): void
+    {
+        $token = self::getContainer()->get(ChatToken::class)->issue($this->member);
+        $this->em->remove($this->member);
+        $this->em->flush();
+
+        self::assertSame(401, $this->post($token, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->getStatusCode());
+        self::assertSame(401, $this->post('bosco_chat_forged.signature', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->getStatusCode());
     }
 
     private function issue(?\DateTimeImmutable $expiresAt): IssuedPersonalAccessToken

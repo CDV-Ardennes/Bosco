@@ -137,6 +137,36 @@ final class AssociationTest extends TestCase
         self::assertNull($association->host);
     }
 
+    public function testItHasNoChatbotTokensByDefault(): void
+    {
+        $association = Association::register('Club', self::slugGenerator());
+
+        self::assertSame(0, $association->chatTokenQuota);
+        self::assertSame(0, $association->chatTokenLimit());
+    }
+
+    public function testASuperAdminRaisesTheChatbotQuota(): void
+    {
+        $clock = self::mockTime('2026-12-10 10:00:00');
+        $association = Association::register('Club', self::slugGenerator());
+        $clock->sleep(3600);
+
+        $association->changeChatTokenQuota(3);
+
+        self::assertSame(3, $association->chatTokenQuota);
+        self::assertSame(3_000_000, $association->chatTokenLimit());
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 11:00:00'), $association->updatedAt);
+    }
+
+    public function testTheChatbotQuotaCannotBeNegative(): void
+    {
+        $association = Association::register('Club', self::slugGenerator());
+
+        $this->expectException(AssociationException::class);
+
+        $association->changeChatTokenQuota(-1);
+    }
+
     private static function slugGenerator(string $slug = 'stub'): SlugGenerator
     {
         $slugGenerator = self::createStub(SlugGenerator::class);

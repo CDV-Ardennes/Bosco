@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schema.json
+# The chatbot of the members (ADR 0024).
+ai:
+    platform:
+        mistral:
+            api_key: '%env(MISTRAL_API_KEY)%'
+
+    agent:
+        assistant:
+            platform: 'ai.platform.mistral'
+            model: '%env(AI_MODEL)%'
+            prompt:
+                file: '%kernel.project_dir%/config/prompt/assistant.md'
+            # No local tool: App\Infrastructure\Ai\ChatToolbox decorates the toolbox with the MCP tools of the user.
+            tools: true
+            max_tool_calls: 20
+
+when@dev: &fake_platform
+    ai:
+        agent:
+            assistant:
+                # Answers with a scripted text when AI_MODEL is "fake", and calls Mistral otherwise.
+                platform: 'App\Infrastructure\Ai\Fake\FakeOrRealPlatform'
+
+when@test: *fake_platform

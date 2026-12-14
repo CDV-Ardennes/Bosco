@@ -81,19 +81,19 @@ final class AppStory extends Story
             'lastName' => 'Admin',
         ]);
 
-        $this->sailingClub($this->association('Club de Voile des Vieilles-Forges de Charleville-Mézières', 'cvvfcm'));
+        $this->sailingClub($this->association('Club de Voile des Vieilles-Forges de Charleville-Mézières', 'cvvfcm', chatTokenQuota: 1));
         $this->skiClub($this->association('Ski club de Lanildut', 'ski-lanildut'));
     }
 
     /**
      * Creates the association, its admin and three members. One member has a known email, membre-<admin>@example.com,
-     * for the end-to-end tests (ADR 0023).
+     * for the end-to-end tests (ADR 0023). The sailing club has 1 million tokens for the chatbot (ADR 0024).
      *
      * @return array{Association, User}
      */
-    private function association(string $name, string $adminLocalPart): array
+    private function association(string $name, string $adminLocalPart, int $chatTokenQuota = 0): array
     {
-        $association = AssociationFactory::createOne(['name' => $name]);
+        $association = AssociationFactory::createOne(['name' => $name, 'chatTokenQuota' => $chatTokenQuota]);
         $admin = UserFactory::new()->associationAdmin()->create([
             'association' => $association,
             'email' => new Email($adminLocalPart.'@example.com'),

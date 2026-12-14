@@ -5,6 +5,7 @@ namespace App\Infrastructure\Twig;
 
 use App\Domain\Model\Association;
 use App\Domain\Model\Inventory;
+use App\Domain\Model\User;
 use App\Domain\Repository\NotificationRepository;
 use App\Infrastructure\Mercure\Topics;
 use App\Infrastructure\Security\AssociationVoter;
@@ -27,9 +28,9 @@ final readonly class LiveUpdates
      * @return array{exact: list<string>, urlpattern: list<string>}
      */
     #[AsTwigFunction('live_grants')]
-    public function grants(Association $association): array
+    public function grants(Association $association, User $user): array
     {
-        return $this->topics->grants($association->id, $this->authorizationChecker->isGranted(AssociationVoter::ADMIN, $association));
+        return $this->topics->grants($association->id, $user->id, $this->authorizationChecker->isGranted(AssociationVoter::ADMIN, $association));
     }
 
     #[AsTwigFunction('live_topic_inventories')]
@@ -42,6 +43,12 @@ final readonly class LiveUpdates
     public function inventory(Inventory $inventory): string
     {
         return $this->topics->inventory($inventory->association->id, $inventory->id);
+    }
+
+    #[AsTwigFunction('live_topic_chat')]
+    public function chat(User $user): ?string
+    {
+        return null !== $user->association ? $this->topics->chat($user->association->id, $user->id) : null;
     }
 
     #[AsTwigFunction('live_topic_notifications')]

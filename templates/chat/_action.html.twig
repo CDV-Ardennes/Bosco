@@ -1,0 +1,39 @@
+{#
+ # A write of the chatbot that waits for the confirmation of the user (ADR 0024). The card shows the arguments that the
+ # worker will send: the model can't change them after the confirmation.
+ #}
+{% set tool = action.toolName|replace({'bosco_': ''}) %}
+{% set shown = ['title', 'description', 'unitLabel', 'comment', 'state', 'quantity', 'dryRun'] %}
+<div class="chat-action chat-action--{{ action.actionStatus.value }}">
+    <p class="chat-action__title">{{ ('chat.action.tool.' ~ tool)|trans }}</p>
+    <dl class="chat-action__arguments">
+        {% for key, value in action.toolArguments ?? [] %}
+            {% if key in shown %}
+                <dt>{{ ('chat.action.argument.' ~ key)|trans }}</dt>
+                <dd>{{ value is same as(true) ? 'chat.action.yes'|trans : (value is same as(false) ? 'chat.action.no'|trans : value) }}</dd>
+            {% elseif key == 'rows' and value is iterable %}
+                <dt>{{ 'chat.action.argument.rows'|trans }}</dt>
+                <dd>{{ value|length }}</dd>
+            {% elseif key == 'photoId' %}
+                <dt>{{ 'chat.action.argument.photo'|trans }}</dt>
+                <dd>{{ 'chat.action.yes'|trans }}</dd>
+            {% endif %}
+        {% endfor %}
+    </dl>
+
+    {% if action.actionStatus.value == 'pending' %}
+        <div class="chat-action__buttons">
+            {% set action_params = {slug: association.slug.value, id: action.conversation.id, actionId: action.id} %}
+            <form method="post" action="{{ path('chat_action_confirm', action_params) }}" data-action="chat#act">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button class="button" type="submit">{{ 'chat.action.confirm'|trans }}</button>
+            </form>
+            <form method="post" action="{{ path('chat_action_cancel', action_params) }}" data-action="chat#act">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button class="button button--secondary" type="submit">{{ 'chat.action.cancel'|trans }}</button>
+            </form>
+        </div>
+    {% else %}
+        <p class="chat-action__status">{{ ('chat.action.status.' ~ action.actionStatus.value)|trans }}</p>
+    {% endif %}
+</div>

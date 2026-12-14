@@ -16,6 +16,8 @@
                     <th scope="col">{{ 'admin.association.field.name'|trans }}</th>
                     <th scope="col">{{ 'admin.association.field.slug'|trans }}</th>
                     <th scope="col">{{ 'admin.association.field.created_at'|trans }}</th>
+                    <th scope="col">{{ 'admin.association.field.chat_quota'|trans }}</th>
+                    <th scope="col">{{ 'admin.association.field.chat_usage'|trans }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -24,6 +26,10 @@
                         <td>{{ association.name }}</td>
                         <td>{{ association.slug.value }}</td>
                         <td>{{ association.createdAt|date('d/m/Y') }}</td>
+                        <td>
+                            <a href="{{ path('admin_association_chat_quota', {id: association.id}) }}">{{ 'admin.association.chat_quota.value'|trans({'%count%': association.chatTokenQuota}) }}</a>
+                        </td>
+                        <td>{{ (chat_usage[association.id ~ ''] ?? 0)|format_number }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

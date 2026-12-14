@@ -32,6 +32,7 @@ final class AssociationFactory extends PersistentObjectFactory
             'rna' => null,
             'siret' => null,
             'host' => null,
+            'chatTokenQuota' => 0,
         ];
     }
 
@@ -42,14 +43,18 @@ final class AssociationFactory extends PersistentObjectFactory
             \assert(null === $attributes['rna'] || $attributes['rna'] instanceof Rna);
             \assert(null === $attributes['siret'] || $attributes['siret'] instanceof Siret);
             \assert(null === $attributes['host'] || $attributes['host'] instanceof Host);
+            \assert(\is_int($attributes['chatTokenQuota']));
 
-            return Association::register(
+            $association = Association::register(
                 $attributes['name'],
                 $this->slugGenerator,
                 $attributes['rna'],
                 $attributes['siret'],
                 $attributes['host'],
             );
+            $association->changeChatTokenQuota($attributes['chatTokenQuota']);
+
+            return $association;
         });
     }
 }

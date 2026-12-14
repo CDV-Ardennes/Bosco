@@ -47,7 +47,8 @@ final class SubscriberCookieTest extends WebTestCase
 
     public function testAMemberMaySubscribeToTheSessionsOfTheirAssociationOnly(): void
     {
-        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+        $member = UserFactory::createOne(['association' => $this->association]);
+        $this->client->loginUser($member);
 
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
@@ -64,6 +65,7 @@ final class SubscriberCookieTest extends WebTestCase
             'actions' => ['subscribe'],
             'topics' => [
                 ['match' => $this->topic('inventories')],
+                ['match' => $this->topic('users/'.$member->id.'/chat')],
                 ['match' => $this->topic('inventories').'/:id', 'match_type' => 'urlpattern'],
             ],
         ]], $claims['authorization_details']);
@@ -71,7 +73,8 @@ final class SubscriberCookieTest extends WebTestCase
 
     public function testAnAdminMaySubscribeToTheNotificationsToo(): void
     {
-        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+        $admin = UserFactory::new()->associationAdmin()->create(['association' => $this->association]);
+        $this->client->loginUser($admin);
 
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
@@ -80,6 +83,7 @@ final class SubscriberCookieTest extends WebTestCase
             'actions' => ['subscribe'],
             'topics' => [
                 ['match' => $this->topic('inventories')],
+                ['match' => $this->topic('users/'.$admin->id.'/chat')],
                 ['match' => $this->topic('notifications')],
                 ['match' => $this->topic('inventories').'/:id', 'match_type' => 'urlpattern'],
             ],

@@ -378,9 +378,21 @@ admin:
             name: Nom
             slug: Identifiant
             created_at: Inscrite le
+            chat_quota: Quota de l’assistant
+            chat_usage: Jetons consommés
         index:
             title: Associations
             empty: Aucune association pour le moment.
+        chat_quota:
+            title: Quota de l’assistant
+            back: Retour aux associations
+            value: '{0}Aucun|{1}1 million de jetons|]1,Inf[%count% millions de jetons'
+            usage: '%used% jetons consommés sur %limit% depuis le premier message de l’association.'
+            field: Quota en millions de jetons
+            help: 0 désactive l’assistant pour l’association. Augmentez le quota pour ajouter des jetons.
+            save: Enregistrer le quota
+            flash:
+                changed: Le quota de l’assistant a été modifié.
 
 pager:
     label: Pages
@@ -428,3 +440,52 @@ access_token:
     flash:
         revoked: Le jeton d’accès a été révoqué.
         already_revoked: Ce jeton d’accès était déjà révoqué.
+
+chat:
+    launcher: Assistant
+    title: Assistant
+    privacy: Vos messages et vos photos sont envoyés au fournisseur du modèle d’IA. Ne partagez pas de données personnelles.
+    empty: Posez une question sur le matériel de l’association, ou joignez une photo.
+    conversations:
+        empty: Vous n’avez aucune conversation.
+    field:
+        message: Message
+        message_placeholder: Votre message…
+        photo: Joindre une photo
+    message:
+        photo: Photo jointe
+        typing: L’assistant écrit…
+    action:
+        conversations: Conversations
+        new: Nouvelle
+        close: Fermer l’assistant
+        send: Envoyer
+        delete: Supprimer
+        delete_named: Supprimer la conversation « %title% »
+        confirm: Confirmer
+        cancel: Annuler
+        'yes': Oui
+        'no': Non
+        tool:
+            create_defect_report: Signaler un défaut
+            import_equipment: Importer du matériel
+            start_or_resume_inventory: Démarrer ou reprendre une session d’inventaire
+        argument:
+            title: Titre
+            description: Description
+            unitLabel: Unité
+            comment: Commentaire
+            state: État
+            quantity: Quantité
+            dryRun: Simulation
+            rows: Lignes à importer
+            photo: Photo jointe
+        status:
+            confirmed: Action confirmée
+            cancelled: Action annulée
+    error:
+        quota_reached: Le quota de l’assistant de l’association est épuisé. Un administrateur de la plateforme peut l’augmenter.
+        turn_in_progress: L’assistant répond encore. Attendez la fin de sa réponse.
+        refused: L’assistant ne peut pas traiter cette demande.
+        turn_failed: L’assistant n’a pas pu répondre. Envoyez votre message de nouveau.
+        generic: Une erreur est survenue. Réessayez.

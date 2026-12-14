@@ -1,0 +1,49 @@
+{#
+ # The chat panel of the layout (ADR 0024). The chat controller loads the conversations and the messages as fragments,
+ # and renders the chunks that the mercure controller receives on the chat topic of the user.
+ #}
+{% set chat_slug = {slug: association.slug.value} %}
+<div class="chat" {{ stimulus_controller('chat', {
+    listUrl: path('chat_conversation_index', chat_slug),
+    conversationUrl: path('chat_conversation_show', chat_slug|merge({id: '00000000-0000-7000-8000-000000000000'})),
+    sendUrl: path('chat_message_send', chat_slug),
+}) }} data-action="mercure:chat@window->chat#receive mercure:reconnect@window->chat#reload"
+    data-chat-turn-error="{{ 'chat.error.turn_failed'|trans }}" data-chat-generic-error="{{ 'chat.error.generic'|trans }}">
+    <button class="chat__launcher button" type="button" data-chat-target="launcher" data-action="chat#open" aria-controls="chat-panel" aria-expanded="false">
+        {{ 'chat.launcher'|trans }}
+    </button>
+
+    <section class="chat__panel" id="chat-panel" data-chat-target="panel" aria-labelledby="chat-title" hidden>
+        <header class="chat__header">
+            <h2 class="chat__title" id="chat-title">{{ 'chat.title'|trans }}</h2>
+            <div class="chat__tools">
+                <button class="chat__tool" type="button" data-action="chat#showList">{{ 'chat.action.conversations'|trans }}</button>
+                <button class="chat__tool" type="button" data-action="chat#newConversation">{{ 'chat.action.new'|trans }}</button>
+                <button class="chat__tool" type="button" data-action="chat#close" aria-label="{{ 'chat.action.close'|trans }}">×</button>
+            </div>
+        </header>
+
+        <p class="chat__notice">{{ 'chat.privacy'|trans }}</p>
+
+        <div class="chat__body" data-chat-target="body" aria-live="polite">
+            <p class="chat__empty">{{ 'chat.empty'|trans }}</p>
+        </div>
+
+        <p class="chat__error" data-chat-target="error" role="alert" hidden></p>
+
+        {{ form_start(form, {action: path('chat_message_send', chat_slug), attr: {class: 'chat__form', 'data-chat-target': 'form', 'data-action': 'chat#send'}}) }}
+            {{ form_widget(form.conversation, {attr: {'data-chat-target': 'conversationField'}}) }}
+            {{ form_label(form.message, null, {label_attr: {class: 'visually-hidden'}}) }}
+            {{ form_widget(form.message, {attr: {'data-action': 'keydown.enter->chat#submitOnEnter'}}) }}
+            <div class="chat__form-actions">
+                <label class="chat__attach">
+                    {{ 'chat.field.photo'|trans }}
+                    {{ form_widget(form.photo, {attr: {class: 'visually-hidden', 'data-chat-target': 'photo', 'data-action': 'chat#photoChosen'}}) }}
+                </label>
+                <span class="chat__photo-name" data-chat-target="photoName"></span>
+                <button class="button" type="submit" data-chat-target="submit">{{ 'chat.action.send'|trans }}</button>
+            </div>
+            {{ form_rest(form) }}
+        {{ form_end(form) }}
+    </section>
+</div>

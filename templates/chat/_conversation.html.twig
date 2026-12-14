@@ -1,0 +1,24 @@
+{#
+ # The messages of a conversation, a fragment of the chat panel. The answers are Markdown: the chat controller renders
+ # them, with DOMPurify, because the text comes from the model.
+ #}
+<div class="chat__conversation" data-chat-fragment="conversation" data-conversation-id="{{ conversation.id }}" data-answering="{{ conversation.answering ? 'true' : 'false' }}">
+    {% for message in chat_visible_messages(conversation) %}
+        {% if message.role.value == 'user' %}
+            <div class="chat-message chat-message--user">
+                {% if message.content is not empty %}<p class="chat-message__text">{{ message.content }}</p>{% endif %}
+                {% if message.photoPath is not null %}<p class="chat-message__photo">{{ 'chat.message.photo'|trans }}</p>{% endif %}
+            </div>
+        {% elseif message.role.value == 'assistant' %}
+            <div class="chat-message chat-message--assistant" data-markdown>{{ message.content }}</div>
+        {% else %}
+            {{ include('chat/_action.html.twig', {action: message}) }}
+        {% endif %}
+    {% endfor %}
+
+    {% if conversation.answering %}
+        <div class="chat-message chat-message--assistant chat-message--streaming" data-chat-stream>
+            <span class="chat-message__typing">{{ 'chat.message.typing'|trans }}</span>
+        </div>
+    {% endif %}
+</div>

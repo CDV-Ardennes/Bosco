@@ -29,3 +29,11 @@ when@test:
             decorates: mercure.hub.default
             arguments: ['@.inner']
             public: true
+
+        # The chatbot calls the MCP server through the kernel of the test, not the network (ADR 0024).
+        App\Tests\Support\KernelPsr18Client:
+            arguments: ['@http_kernel']
+        App\Infrastructure\Ai\McpToolsetFactory:
+            autowire: true
+            arguments:
+                $httpClient: '@App\Tests\Support\KernelPsr18Client'

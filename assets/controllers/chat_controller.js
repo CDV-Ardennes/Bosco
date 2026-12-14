@@ -1,0 +1,284 @@
+import { Controller } from '@hotwired/stimulus';
+import { generateCsrfToken } from './csrf_protection_controller.js';
+import { renderMarkdown } from '../markdown.js';
+
+const STORAGE_KEY = 'bosco.chat';
+const ID_PLACEHOLDER = '00000000-0000-7000-8000-000000000000';
+
+/*
+ * The chat panel of the layout (ADR 0024). The server renders the conversations and the messages as fragments. The
+ * answer of a turn arrives in chunks on the chat topic of the user: the mercure controller receives them on the single
+ * connection of the page and passes them in "mercure:chat" events. When the turn ends, the panel fetches the
+ * conversation again. The open conversation and the state of the panel survive a page change in the session storage.
+ */
+export default class extends Controller {
+    static targets = ['launcher', 'panel', 'body', 'error', 'form', 'conversationField', 'photo', 'photoName', 'submit'];
+
+    static values = {
+        listUrl: String,
+        conversationUrl: String,
+        sendUrl: String,
+    };
+
+    // Each view of the panel gets a number: a response that arrives after the user changed the view is ignored.
+    #view = 0;
+
+    connect() {
+        this.state = this.#readState();
+        this.stream = '';
+        if (this.state.open) {
+            this.#show();
+        }
+        if (this.state.conversation) {
+            this.#loadConversation(this.state.conversation);
+        }
+    }
+
+    open() {
+        this.#show();
+        this.#saveState({ open: true });
+        this.formTarget.querySelector('textarea')?.focus();
+    }
+
+    close() {
+        this.panelTarget.hidden = true;
+        this.launcherTarget.setAttribute('aria-expanded', 'false');
+        this.launcherTarget.hidden = false;
+        this.#saveState({ open: false });
+        this.launcherTarget.focus();
+    }
+
+    async showList() {
+        const view = ++this.#view;
+        this.#clearError();
+        const html = await this.#fetchHtml(this.listUrlValue);
+        if (html !== null && view === this.#view) {
+            this.bodyTarget.innerHTML = html;
+        }
+    }
+
+    newConversation() {
+        this.#view++;
+        this.#clearError();
+        this.#saveState({ conversation: null });
+        this.conversationFieldTarget.value = '';
+        this.stream = '';
+        this.bodyTarget.innerHTML = '';
+        this.#setBusy(false);
+        this.formTarget.querySelector('textarea')?.focus();
+    }
+
+    openConversation({ params: { id } }) {
+        this.#clearError();
+        this.#loadConversation(id);
+    }
+
+    submitOnEnter(event) {
+        if (!event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            this.formTarget.requestSubmit();
+        }
+    }
+
+    photoChosen() {
+        this.photoNameTarget.textContent = this.photoTarget.files[0]?.name ?? '';
+    }
+
+    async send(event) {
+        event.preventDefault();
+        if (this.busy) {
+            return;
+        }
+        this.#clearError();
+        this.#setBusy(true);
+
+        const form = this.formTarget;
+        generateCsrfToken(form);
+        const response = await this.#post(this.sendUrlValue, new FormData(form));
+        if (!response?.ok) {
+            this.#setBusy(false);
+            await this.#showErrorOf(response);
+
+            return;
+        }
+
+        const { conversation } = await response.json();
+        form.querySelector('textarea').value = '';
+        this.photoTarget.value = '';
+        this.photoNameTarget.textContent = '';
+        this.stream = '';
+        await this.#loadConversation(conversation);
+    }
+
+    // Confirms or cancels a pending action: the response is the conversation.
+    async act(event) {
+        event.preventDefault();
+        this.#clearError();
+        const form = event.currentTarget;
+        generateCsrfToken(form);
+        const view = ++this.#view;
+        const response = await this.#post(form.action, new FormData(form));
+        if (!response?.ok) {
+            await this.#showErrorOf(response);
+
+            return;
+        }
+        const html = await response.text();
+        if (view !== this.#view) {
+            return;
+        }
+        this.stream = '';
+        this.#renderConversation(html);
+    }
+
+    async delete(event) {
+        event.preventDefault();
+        this.#clearError();
+        const form = event.currentTarget;
+        generateCsrfToken(form);
+        const response = await this.#post(form.action, new FormData(form));
+        if (!response?.ok) {
+            await this.#showErrorOf(response);
+
+            return;
+        }
+        if (form.action.includes(this.state.conversation)) {
+            this.#saveState({ conversation: null });
+            this.conversationFieldTarget.value = '';
+        }
+        await this.showList();
+    }
+
+    receive({ detail: update }) {
+        if (!update || update.conversation !== this.state.conversation) {
+            return;
+        }
+
+        if (update.type === 'chat.delta') {
+            this.stream += update.text ?? '';
+            this.#renderStream();
+
+            return;
+        }
+
+        this.stream = '';
+        this.#loadConversation(update.conversation).then(() => {
+            if (update.type === 'chat.error') {
+                this.#showError(this.element.dataset.chatTurnError ?? '');
+            }
+        });
+    }
+
+    // The connection to the hub was down: the panel may have missed the end of a turn.
+    reload() {
+        if (this.state.conversation) {
+            this.#loadConversation(this.state.conversation);
+        }
+    }
+
+    #show() {
+        this.panelTarget.hidden = false;
+        this.launcherTarget.setAttribute('aria-expanded', 'true');
+        this.launcherTarget.hidden = true;
+    }
+
+    async #loadConversation(id) {
+        const view = ++this.#view;
+        const html = await this.#fetchHtml(this.conversationUrlValue.replace(ID_PLACEHOLDER, id));
+        if (view !== this.#view) {
+            return;
+        }
+        if (html === null) {
+            this.#saveState({ conversation: null });
+
+            return;
+        }
+        this.#renderConversation(html);
+    }
+
+    #renderConversation(html) {
+        this.bodyTarget.innerHTML = html;
+        const conversation = this.bodyTarget.querySelector('[data-conversation-id]');
+        if (!conversation) {
+            return;
+        }
+
+        this.#saveState({ conversation: conversation.dataset.conversationId });
+        this.conversationFieldTarget.value = conversation.dataset.conversationId;
+        conversation.querySelectorAll('[data-markdown]').forEach((element) => renderMarkdown(element, element.textContent));
+        this.#setBusy(conversation.dataset.answering === 'true');
+        this.#renderStream();
+        this.bodyTarget.scrollTop = this.bodyTarget.scrollHeight;
+    }
+
+    #renderStream() {
+        const target = this.bodyTarget.querySelector('[data-chat-stream]');
+        if (!target || this.stream === '') {
+            return;
+        }
+        renderMarkdown(target, this.stream);
+        this.bodyTarget.scrollTop = this.bodyTarget.scrollHeight;
+    }
+
+    #setBusy(busy) {
+        this.busy = busy;
+        this.submitTarget.disabled = busy;
+    }
+
+    async #fetchHtml(url) {
+        try {
+            const response = await fetch(url, { headers: { Accept: 'text/html' } });
+            if (!response.ok || response.redirected) {
+                return null;
+            }
+
+            return await response.text();
+        } catch {
+            return null;
+        }
+    }
+
+    async #post(url, body) {
+        try {
+            return await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
+        } catch {
+            return null;
+        }
+    }
+
+    async #showErrorOf(response) {
+        let message = null;
+        try {
+            message = (await response?.json())?.error ?? null;
+        } catch {
+            // A response that is not JSON, such as an error page.
+        }
+        this.#showError(message ?? this.element.dataset.chatGenericError ?? '');
+    }
+
+    #showError(message) {
+        this.errorTarget.textContent = message;
+        this.errorTarget.hidden = message === '';
+    }
+
+    #clearError() {
+        this.#showError('');
+    }
+
+    #readState() {
+        try {
+            return { open: false, conversation: null, ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') };
+        } catch {
+            return { open: false, conversation: null };
+        }
+    }
+
+    #saveState(changes) {
+        this.state = { ...this.state, ...changes };
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        } catch {
+            // The storage is full or off: the panel forgets its state at the next page.
+        }
+    }
+}

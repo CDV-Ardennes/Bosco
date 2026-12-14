@@ -5,6 +5,7 @@ namespace App\Infrastructure\Mercure;
 
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\InventoryId;
+use App\Domain\ValueObject\Id\UserId;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -43,14 +44,23 @@ final readonly class Topics
     }
 
     /**
+     * The chatbot of a member (ADR 0024): the chunks of the answers. Only this member receives it.
+     */
+    public function chat(AssociationId $associationId, UserId $userId): string
+    {
+        return \sprintf('%s/associations/%s/users/%s/chat', $this->base, $associationId, $userId);
+    }
+
+    /**
      * The topics that a member may subscribe to, as a map of Mercure matchers. The grant covers every topic of the
-     * association, not only the topics of the page: two tabs on different pages don't overwrite each other's access.
+     * association, not only the topics of the page: two tabs on different pages don't overwrite each other's access. The
+     * chat topic is the member's own.
      *
      * @return array{exact: list<string>, urlpattern: list<string>}
      */
-    public function grants(AssociationId $associationId, bool $admin): array
+    public function grants(AssociationId $associationId, UserId $userId, bool $admin): array
     {
-        $exact = [$this->inventories($associationId)];
+        $exact = [$this->inventories($associationId), $this->chat($associationId, $userId)];
         if ($admin) {
             $exact[] = $this->notifications($associationId);
         }
