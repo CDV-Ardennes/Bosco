@@ -208,5 +208,18 @@
                 <dt>Créée le</dt><dd>11/12/2026 09:30</dd>
             </dl>
         </section>
+
+        <section class="section" aria-labelledby="guide-stickers">
+            <h2 id="guide-stickers">Planche d’étiquettes <span class="guide__sample">Exemple</span></h2>
+            {# The page of the sheet without the .sticker-sheet wrapper, whose print rules would hide this guide. The grey squares stand for the QR codes. #}
+            <section class="sticker-sheet__page">
+                {% for label in ['M1', 'M2', 'Gilet enfant 12'] %}
+                    <figure class="sticker">
+                        <span class="sticker__placeholder"></span>
+                        <figcaption class="sticker__label">{{ label }}</figcaption>
+                    </figure>
+                {% endfor %}
+            </section>
+        </section>
     </div>
 {% endblock %}

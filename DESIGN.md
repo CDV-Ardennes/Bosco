@@ -224,7 +224,7 @@ Don't:
 - Don't add a second duration or easing curve.
 - Don't add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.
 - Don't colour the printed band of a banded bib unless the word is an equipment state.
-Components (28): Bib (signature), State tag, Results, Buttons, Menu button, Pager, Danger zone, Inputs and forms, Navigation rail, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone, Menu Button, Pager
+Components (29): Bib (signature), State tag, Results, Buttons, Menu button, Pager, Danger zone, Inputs and forms, Navigation rail, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone, Menu Button, Pager, Sticker sheet
 Map: assets/fonts
 Map: assets/app.js
 Map: templates/form/theme.html.twig
