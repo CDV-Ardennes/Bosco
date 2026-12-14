@@ -380,6 +380,9 @@ Flashes are 4px-radius boxes with a 1px border: green border and green tint for 
 ### Empty state
 `.empty`: a 2px dashed line border on a 6px radius, muted centred text, 2rem by 1.5rem padding.
 
+### Sticker sheet
+`.sticker-sheet__page` prints the QR codes of the units of an equipment as 40 × 40 mm `.sticker` cells, 4 columns, on white paper with ink text in both themes. A sticker holds the QR code (27 mm, smaller when the label wraps) and the unit label under it, in Archivo Narrow 700 at 9pt with tabular figures. Thin dashed lines (0.2 mm, muted) are the cut marks, shared by two neighbours. On paper, the named page `sticker-sheet` (A4, 8 mm by 10 mm margins) holds 28 stickers, and the template starts a new page every 28 units, so that no sticker splits between two pages.
+
 ## Do's and Don'ts
 
 ### Do:

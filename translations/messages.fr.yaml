@@ -286,6 +286,9 @@ defect_report:
         print_hint: Imprimez cette page avec Ctrl+P (⌘+P sur Mac). Seule la carte est imprimée, sur une page A4.
         card_question: Un problème avec l’équipement « %name% » ?
         card_action: Signalez-le sur
+        print_units: Imprimer les QR codes des unités
+        sheet_title: QR codes des unités de « %name% »
+        sheet_hint: Imprimez cette page avec Ctrl+P (⌘+P sur Mac), à l’échelle 100 %. Chaque étiquette mesure 40 × 40 mm. Découpez-les le long des pointillés.
     flash:
         acknowledged: Le signalement a été pris en compte.
         acknowledged_out_of_service: Le signalement a été pris en compte, et le matériel est passé à l’état « Hors-service ».

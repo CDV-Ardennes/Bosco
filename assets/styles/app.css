@@ -277,6 +277,124 @@
     }
 }
 
+/*
+ * The sticker sheet of the units (issue #36): a 40 × 40 mm sticker per unit, with its QR code and its label.
+ * Dashed cut marks separate the stickers: each sticker draws its right and bottom lines, and the stickers of the
+ * first row and of the first column draw the top and left lines, so that two neighbours share one line. On screen,
+ * the sheet shows the stickers at their printed size, on white paper in both themes.
+ */
+
+.sticker-sheet {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-5);
+    overflow-x: auto;
+}
+
+.sticker-sheet__page {
+    display: grid;
+    grid-template-columns: repeat(4, 40mm);
+    width: max-content;
+    background-color: #fff;
+    color: #111311;
+}
+
+.sticker {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1mm;
+    width: 40mm;
+    height: 40mm;
+    margin: 0;
+    padding: 2mm;
+    overflow: hidden;
+    border-right: 0.2mm dashed #5c615d;
+    border-bottom: 0.2mm dashed #5c615d;
+    break-inside: avoid;
+}
+
+.sticker:nth-child(-n + 4) {
+    border-top: 0.2mm dashed #5c615d;
+}
+
+.sticker:nth-child(4n + 1) {
+    border-left: 0.2mm dashed #5c615d;
+}
+
+/* A label on two or three lines makes the QR code smaller, so that the label never leaves the sticker. */
+.sticker img,
+.sticker__placeholder {
+    flex: 0 1 27mm;
+    min-height: 0;
+    aspect-ratio: 1;
+}
+
+/* The QR code of a sample sticker in the design system. */
+.sticker__placeholder {
+    background-color: #e6e8e3;
+}
+
+.sticker__label {
+    max-width: 100%;
+    font-family: var(--font-number);
+    font-size: 9pt;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/*
+ * A named page, so that its margins don't change the page of the QR code card. The printable area is
+ * 190 × 281 mm: 4 columns and 7 rows of 40 mm, so 28 stickers per page, the size of a batch in the template.
+ */
+@page sticker-sheet {
+    size: A4;
+    margin: 8mm 10mm;
+}
+
+@media print {
+    html:has(.sticker-sheet),
+    body:has(.sticker-sheet) .app {
+        display: block;
+        background: none;
+    }
+
+    body:has(.sticker-sheet) {
+        background: #fff;
+        color: #111311;
+    }
+
+    body:has(.sticker-sheet) .sidebar,
+    body:has(.sticker-sheet) .app__main > :not(.sticker-sheet) {
+        display: none;
+    }
+
+    body:has(.sticker-sheet) .app__main {
+        max-width: none;
+        padding: 0;
+    }
+
+    .sticker-sheet {
+        display: block;
+        overflow: visible;
+        page: sticker-sheet;
+    }
+
+    .sticker-sheet__page {
+        margin-inline: auto;
+        break-after: page;
+    }
+
+    .sticker-sheet__page:last-child {
+        break-after: auto;
+    }
+}
+
 /* The status filter of the defect reports. */
 
 .status-filter {

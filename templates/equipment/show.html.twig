@@ -89,6 +89,11 @@
     {% if pooled %}
         <section class="section" aria-labelledby="units-title">
             <h2 id="units-title">{{ 'equipment.show.units'|trans }}</h2>
+            {% if equipment.units|filter(unit => unit.state.value != 'decommissioned') is not empty %}
+                <div class="actions">
+                    <a class="button button--secondary" href="{{ path('equipment_unit_qr_codes_print', params) }}">{{ 'defect_report.qr_code.print_units'|trans }}</a>
+                </div>
+            {% endif %}
             {% if equipment.units is empty %}
                 <p class="empty">{{ 'equipment.show.no_unit'|trans }}</p>
             {% else %}
