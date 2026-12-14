@@ -22,6 +22,11 @@ interface UserRepository
     public function listByAssociation(AssociationId $associationId): array;
 
     /**
+     * @return list<User> the members of the association with the role AssociationAdmin
+     */
+    public function listAdminsByAssociation(AssociationId $associationId): array;
+
+    /**
      * Searches every user of the platform: the email is unique across associations.
      */
     public function findByEmail(Email $email): ?User;

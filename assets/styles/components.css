@@ -580,7 +580,8 @@ a.pager__item:hover {
     text-align: center;
 }
 
-/* A count after a section title: the items of the section that wait for an action. */
+/* A count after a page or section title: the items that wait for an action. */
+h1 > .count,
 h2 > .count {
     display: inline-block;
     margin-inline-start: var(--space-2);

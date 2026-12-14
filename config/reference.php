@@ -540,6 +540,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         encrypt_for_sender?: bool|Param, // Also encrypt for the sender, when a public key is available for its address, so that the sender can read the messages it sent. // Default: false
  *     },
  * }
+ * @psalm-type NotifierConfig = bool|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     message_bus?: scalar|Param|null, // The message bus to use. Defaults to the default bus if the Messenger component is installed. // Resolved at compile time // Default: null
+ *     chatter_transports?: array<scalar|Param|null>,
+ *     texter_transports?: array<scalar|Param|null>,
+ *     notification_on_failed_messages?: bool|Param, // Resolved at compile time // Default: false
+ *     channel_policy?: array<Param|string|list<scalar|Param|null>>,
+ *     admin_recipients?: list<array{ // Default: []
+ *         email?: scalar|Param|null,
+ *         phone?: scalar|Param|null, // Default: ""
+ *     }>,
+ * }
  * @psalm-type FrameworkConfig = array{
  *     secret?: scalar|Param|null, // A secret that must not change. The options that sign data default to it and take a list of secrets to rotate theirs.
  *     http_method_override?: bool|Param, // Set true to enable support for the '_method' request parameter to determine the intended HTTP method on POST requests. // Resolved at compile time // Default: false
@@ -630,7 +642,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     scheduler?: mixed,
  *     http_client?: HttpClientConfig,
  *     mailer?: MailerConfig,
- *     notifier?: mixed,
+ *     notifier?: NotifierConfig,
  *     rate_limiter?: RateLimiterConfig,
  *     uid?: UidConfig,
  *     html_sanitizer?: mixed,
@@ -1981,6 +1993,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     rate_limiter?: RateLimiterConfig,
  *     http_client?: HttpClientConfig,
  *     mailer?: MailerConfig,
+ *     notifier?: NotifierConfig,
  *     framework?: FrameworkConfig,
  *     doctrine?: DoctrineConfig,
  *     doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2009,6 +2022,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
+ *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2041,6 +2055,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
+ *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,
@@ -2070,6 +2085,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         rate_limiter?: RateLimiterConfig,
  *         http_client?: HttpClientConfig,
  *         mailer?: MailerConfig,
+ *         notifier?: NotifierConfig,
  *         framework?: FrameworkConfig,
  *         doctrine?: DoctrineConfig,
  *         doctrine_migrations?: DoctrineMigrationsConfig,

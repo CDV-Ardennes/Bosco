@@ -6,6 +6,7 @@ namespace App\Infrastructure\DataFixtures;
 use App\Application\Inventory\ApplyEquipmentUnitTransition;
 use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
+use App\Application\Notification\NewDefectReportNotification;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
@@ -19,6 +20,7 @@ use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\InventoryFactory;
+use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
@@ -30,7 +32,7 @@ use Zenstruck\Foundry\Story;
  * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The ski club has a
  * small catalog with one category of each processing mode, and a closed inventory session of its pooled equipment.
  * Each association has two pending defect reports: one on a unit of a pooled equipment, one on an individual
- * equipment.
+ * equipment. The admins have a notification of each report: the first one is read.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -174,7 +176,7 @@ final class AppStory extends Story
             $this->inventory($vests, $admin, self::LIFE_JACKET_RESULTS);
 
             if ('Tribord BA50N' === $brand && 'M' === $size) {
-                DefectReportFactory::createOne([
+                $buckle = DefectReportFactory::createOne([
                     'equipment' => $vests,
                     'unit' => $this->unit($vests, 'M007'),
                     'title' => 'Boucle sous-cutale décousue',
@@ -183,6 +185,7 @@ final class AppStory extends Story
                     'lastName' => 'Martin',
                     'email' => 'camille.martin@example.com',
                 ]);
+                NotificationFactory::new()->read()->create(['payload' => NewDefectReportNotification::fromDefectReport($buckle)]);
             }
         }
 
@@ -198,7 +201,7 @@ final class AppStory extends Story
             'quantity' => 200,
         ]);
 
-        DefectReportFactory::createOne([
+        $engine = DefectReportFactory::createOne([
             'equipment' => $newmatic,
             'title' => 'Le moteur cale au ralenti',
             'description' => 'Le moteur a calé trois fois au ralenti pendant la sécurité de la régate.',
@@ -207,6 +210,7 @@ final class AppStory extends Story
             'email' => 'lou.bernard@example.com',
             'phone' => '06 12 34 56 78',
         ]);
+        NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($engine)]);
     }
 
     /**
@@ -263,7 +267,7 @@ final class AppStory extends Story
             'purchaseValue' => 2_800_000,
         ]);
 
-        DefectReportFactory::createOne([
+        $buckle = DefectReportFactory::createOne([
             'equipment' => $vests,
             'unit' => $this->unit($vests, 'M1'),
             'title' => 'Boucle cassée',
@@ -272,7 +276,8 @@ final class AppStory extends Story
             'lastName' => 'Martin',
             'email' => 'camille.martin@example.com',
         ]);
-        DefectReportFactory::createOne([
+        NotificationFactory::new()->read()->create(['payload' => NewDefectReportNotification::fromDefectReport($buckle)]);
+        $engine = DefectReportFactory::createOne([
             'equipment' => $minibus,
             'title' => 'Voyant moteur allumé',
             'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
@@ -281,6 +286,7 @@ final class AppStory extends Story
             'email' => 'lou.bernard@example.com',
             'phone' => '06 12 34 56 78',
         ]);
+        NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($engine)]);
     }
 
     /**

@@ -307,6 +307,7 @@ navigation:
     equipment: Matériel
     categories: Catégories
     defect_reports: Signalements
+    notifications: Notifications
     platform: Plateforme
     associations: Associations
     super_admin: Super administrateur
@@ -324,6 +325,38 @@ dashboard:
     quick_links: Accès rapides
     categories: Classer le matériel de l’association et choisir comment il est suivi.
     first_category: Créer la première catégorie
+    notifications: Notifications
+    unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'
+
+notification:
+    index:
+        title: Notifications
+        empty: Aucune notification pour le moment.
+    field:
+        notification: Notification
+        created_at: Reçue le
+        state: État
+    state:
+        read: Lue
+        unread: Non lue
+    action:
+        mark_as_read: Marquer comme lue
+        mark_all_as_read: Tout marquer comme lu
+    flash:
+        read: La notification a été marquée comme lue.
+        all_read: Toutes les notifications ont été marquées comme lues.
+    new_defect_report:
+        title: Nouveau signalement
+        description: « %title% » sur %equipment%.
+        description_unit: « %title% » sur %equipment%, unité %unit%.
+    new_draft_inventory_sheet:
+        title: Nouvelle fiche d’inventaire en brouillon
+        description: '%author% a enregistré un brouillon pour %equipment%.'
+        description_unit: '%author% a enregistré un brouillon pour %equipment%, unité %unit%.'
+    email:
+        subject: '%association% : %title%'
+        action: Ouvrir dans Bosco
+        footer: Vous recevez cet e-mail car vous administrez %association% sur Bosco.
 
 admin:
     dashboard:

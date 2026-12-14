@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Application\DefectReport;
 
+use App\Application\Notification\NewDefectReportNotification;
+use App\Application\Notification\NotifyAssociation;
 use App\Application\Photo\PhotoUpload;
 use App\Domain\Model\DefectReport;
 use App\Domain\Repository\DefectReportRepository;
@@ -15,7 +17,7 @@ use App\Domain\ValueObject\Reporter;
 
 /**
  * Records a defect report sent through the public form (ADR 0017). The photo is stored before the report is saved, and
- * deleted when the saving fails.
+ * deleted when the saving fails. The admins of the association are notified after the saving (ADR 0020).
  */
 final readonly class SubmitDefectReport
 {
@@ -23,6 +25,7 @@ final readonly class SubmitDefectReport
         private EquipmentRepository $equipmentRepository,
         private DefectReportRepository $defectReportRepository,
         private PhotoStorage $photoStorage,
+        private NotifyAssociation $notifyAssociation,
     ) {
     }
 
@@ -55,6 +58,8 @@ final readonly class SubmitDefectReport
 
             throw $e;
         }
+
+        ($this->notifyAssociation)(NewDefectReportNotification::fromDefectReport($report));
 
         return $report;
     }

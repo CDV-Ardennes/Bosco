@@ -293,3 +293,31 @@
 .defect-report__description {
     white-space: pre-line;
 }
+
+/* The notifications of the association: an unread notification has a Bosco Red mark before its title. */
+
+.notification__title {
+    font-weight: 600;
+}
+
+.notification--unread .notification__title::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-end: var(--space-2);
+    border-radius: 50%;
+    background-color: var(--color-red);
+    vertical-align: middle;
+}
+
+.notification__description {
+    margin: var(--space-1) 0 0;
+    color: var(--color-muted);
+}
+
+.notification--unread .notification__state {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-weight: 700;
+}

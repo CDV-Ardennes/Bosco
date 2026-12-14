@@ -105,6 +105,22 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         );
     }
 
+    public function testItListsTheAdminsOfOneAssociationOnly(): void
+    {
+        $association = $this->association('Club de voile');
+        $this->member($association, 'zoe@example.com', 'Zoé', 'Martin', Role::AssociationAdmin);
+        $this->member($association, 'bob@example.com', 'Bob', 'Durand', Role::AssociationAdmin);
+        $this->member($association, 'alice@example.com', 'Alice', 'Martin');
+        $this->member($this->association('Club de tennis'), 'other@example.com', role: Role::AssociationAdmin);
+
+        $admins = $this->repository->listAdminsByAssociation($association->id);
+
+        self::assertSame(
+            ['bob@example.com', 'zoe@example.com'],
+            array_map(static fn (User $user): string => $user->email->value, $admins),
+        );
+    }
+
     public function testItFindsAUserByEmailAcrossAssociations(): void
     {
         $admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');

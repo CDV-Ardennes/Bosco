@@ -1,0 +1,10 @@
+{% set association = notification.association %}
+{{ association.name }}
+
+{{ notification.title|trans(notification.parameters) }}
+
+{{ notification.description|trans(notification.parameters) }}
+
+{{ 'notification.email.action'|trans }} : {{ url(notification.actionRoute, notification.actionParams|merge({slug: association.slug.value})) }}
+
+{{ 'notification.email.footer'|trans({'%association%': association.name}) }}
