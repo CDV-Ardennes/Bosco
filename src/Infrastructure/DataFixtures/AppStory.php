@@ -3,10 +3,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\DataFixtures;
 
+use App\Application\Inventory\ApplyEquipmentUnitTransition;
 use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
+use App\Domain\Model\Association;
+use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\Email;
@@ -20,24 +24,50 @@ use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
 /**
- * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com. The pooled equipment has a
- * closed inventory session, recorded with the use cases, where one unit was out of service and one was missing. Two
- * defect reports are pending: one on a unit of the pooled equipment, one on the minibus.
+ * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com.
+ *
+ * The sailing club has its real fleet and its real life jackets. Each life jacket equipment has a closed inventory
+ * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The ski club has a
+ * small catalog with one category of each processing mode, and a closed inventory session of its pooled equipment.
+ * Each association has two pending defect reports: one on a unit of a pooled equipment, one on an individual
+ * equipment.
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
 {
     public const string SUPER_ADMIN_EMAIL = 'admin@example.com';
 
-    /** Association name => local part of the email of its admin. */
-    private const array ASSOCIATIONS = [
-        'Club de Voile des Vieilles-Forges de Charleville-Mézières' => 'cvvfcm',
-        'Ski club de Lanildut' => 'ski-lanildut',
+    /**
+     * The life jackets of the inventory sheet of the sailing club, updated on 17/10/2026, grouped by brand, size and
+     * year of entry: brand, size, year of entry, colour, colour of the shoulder strap, buoyancy, unit labels.
+     */
+    private const array LIFE_JACKETS = [
+        ['Houat nature', 'XS', 2017, 'Bleu', 'jaune', '40 N', ['XS%d', 1, 9, []]],
+        ['Aqua Vet', 'L', 2008, 'Jaune', 'bleue', '70 N', ['LM%d', 1, 16, [11]]],
+        ['Aqua Vet', 'XL', 2008, 'Jaune', 'mauve', '70 N', ['XL%d', 1, 16, [3, 11]]],
+        ['Tribord BA50N', 'M', 2022, 'Bleu', 'verte', '50 N (40-60 kg)', ['M%03d', 1, 16, []]],
+        ['Tribord BA50N', 'L', 2022, 'Bleu', 'bleue', '50 N (60-80 kg)', ['L%03d', 1, 10, []]],
+        ['Tribord BA50N', 'XL', 2022, 'Bleu', 'mauve', '50 N (80-100 kg)', ['XL%03d', 1, 10, []]],
+        ['Tribord BA50N', 'XXL', 2024, 'Bleu', 'rouge', '50 N (plus de 100 kg)', ['XXL%03d', 1, 7, []]],
+    ];
+
+    /**
+     * The inventory results of the life jackets that differ from "in service, with no comment". A missing life jacket
+     * has no sheet, and the closing of the session marks it missing.
+     */
+    private const array LIFE_JACKET_RESULTS = [
+        'M005' => [EquipmentState::OutOfService, 'Boucle sous-cutale : clips HS.'],
+        'M007' => [EquipmentState::InService, 'Boucle sous-cutale à recoudre, à surveiller.'],
+        'M011' => [EquipmentState::InService, 'Emprunté par Thomas à l’automne 2025.'],
+        'XL001' => [EquipmentState::InService, 'Emprunté par Thomas à l’automne 2025.'],
+        'XL004' => null,
+        'XL009' => null,
     ];
 
     public function __construct(
         private readonly RecordInventorySheet $recordSheet,
         private readonly CloseInventory $closeInventory,
+        private readonly ApplyEquipmentUnitTransition $applyUnitTransition,
     ) {
     }
 
@@ -49,90 +79,262 @@ final class AppStory extends Story
             'lastName' => 'Admin',
         ]);
 
-        foreach (self::ASSOCIATIONS as $name => $adminLocalPart) {
-            $association = AssociationFactory::createOne(['name' => $name]);
-
-            $admin = UserFactory::new()->associationAdmin()->create([
-                'association' => $association,
-                'email' => new Email($adminLocalPart.'@example.com'),
-            ]);
-            UserFactory::createMany(3, ['association' => $association]);
-
-            $plots = CategoryFactory::createOne([
-                'association' => $association,
-                'name' => 'Plots d’entraînement',
-                'processingMode' => ProcessingMode::Quantity,
-            ]);
-            $lifeJackets = CategoryFactory::createOne([
-                'association' => $association,
-                'name' => 'Gilets de sauvetage',
-                'processingMode' => ProcessingMode::Pooled,
-                'description' => 'Gilets numérotés, toutes tailles.',
-            ]);
-            $minibuses = CategoryFactory::createOne([
-                'association' => $association,
-                'name' => 'Minibus',
-                'processingMode' => ProcessingMode::Individual,
-            ]);
-
-            EquipmentFactory::createOne([
-                'category' => $plots,
-                'name' => 'Plots orange',
-                'quantity' => 24,
-                'location' => 'Hangar',
-            ]);
-            EquipmentFactory::createOne([
-                'category' => $plots,
-                'name' => 'Plots lestés',
-                'quantity' => 12,
-                'state' => EquipmentState::Planned,
-            ]);
-            $vests = EquipmentFactory::createOne([
-                'category' => $lifeJackets,
-                'name' => 'Gilets 50 N',
-                'unitLabels' => ['S1', 'M1', 'M2', 'L1', 'XL1'],
-                'purchaseValue' => 4500,
-            ]);
-            $this->inventory($vests, $admin);
-            $minibus = EquipmentFactory::createOne([
-                'category' => $minibuses,
-                'name' => 'Minibus 9 places',
-                'serialNumber' => 'AB-123-CD',
-                'manufacturingYear' => '2019',
-                'purchaseValue' => 2_800_000,
-            ]);
-
-            DefectReportFactory::createOne([
-                'equipment' => $vests,
-                'unit' => $vests->units()[1],
-                'title' => 'Boucle cassée',
-                'description' => "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.",
-                'firstName' => 'Camille',
-                'lastName' => 'Martin',
-                'email' => 'camille.martin@example.com',
-            ]);
-            DefectReportFactory::createOne([
-                'equipment' => $minibus,
-                'title' => 'Voyant moteur allumé',
-                'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
-                'firstName' => 'Lou',
-                'lastName' => 'Bernard',
-                'email' => 'lou.bernard@example.com',
-                'phone' => '06 12 34 56 78',
-            ]);
-        }
+        $this->sailingClub($this->association('Club de Voile des Vieilles-Forges de Charleville-Mézières', 'cvvfcm'));
+        $this->skiClub($this->association('Ski club de Lanildut', 'ski-lanildut'));
     }
 
     /**
-     * L1, M1 and S1 are present, M2 is out of service, and XL1 has no sheet: the closing marks it missing.
+     * Creates the association, its admin and three members.
+     *
+     * @return array{Association, User}
      */
-    private function inventory(Equipment $equipment, User $user): void
+    private function association(string $name, string $adminLocalPart): array
+    {
+        $association = AssociationFactory::createOne(['name' => $name]);
+        $admin = UserFactory::new()->associationAdmin()->create([
+            'association' => $association,
+            'email' => new Email($adminLocalPart.'@example.com'),
+        ]);
+        UserFactory::createMany(3, ['association' => $association]);
+
+        return [$association, $admin];
+    }
+
+    /**
+     * @param array{Association, User} $association
+     */
+    private function sailingClub(array $association): void
+    {
+        [$association, $admin] = $association;
+
+        $motorBoats = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Bateaux moteur',
+            'processingMode' => ProcessingMode::Individual,
+            'description' => 'Bateaux de sécurité et d’encadrement.',
+        ]);
+        $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024);
+        $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021);
+        $this->boat($motorBoats, 'Abeille Forges', 2024, 'Moteur électrique de 1 kW.');
+        $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.');
+
+        $cruisers = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Habitables',
+            'processingMode' => ProcessingMode::Individual,
+        ]);
+        $this->boat($cruisers, 'Sprinto Club', 2009);
+
+        $catamarans = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Catamarans',
+            'processingMode' => ProcessingMode::Pooled,
+            'description' => 'Catamarans numérotés sur la coque.',
+        ]);
+        $this->boat($catamarans, 'Erplast M CDV', 2021, unitLabels: ['M4', 'M5', 'M6']);
+        $this->boat($catamarans, 'Erplast M Club', 2025, unitLabels: ['M7', 'M8', 'M9']);
+
+        $dinghies = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Dériveurs',
+            'processingMode' => ProcessingMode::Pooled,
+            'description' => 'Dériveurs identifiés par leur numéro de voile.',
+        ]);
+        $lasers = EquipmentFactory::createOne([
+            'category' => $dinghies,
+            'name' => 'Lasers XD régate',
+            'unitLabels' => ['207653', '207665', '207666', '207696'],
+        ]);
+        $this->putOutOfService($lasers, '207653');
+        $declics = EquipmentFactory::createOne([
+            'category' => $dinghies,
+            'name' => 'Declics',
+            'unitLabels' => ['1', '2'],
+        ]);
+        $this->putOutOfService($declics, '2');
+
+        $lifeJackets = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Gilets',
+            'processingMode' => ProcessingMode::Pooled,
+            'description' => 'Gilets de sauvetage, regroupés par marque, taille et année d’entrée. L’épaulette porte la couleur de la taille.',
+        ]);
+        foreach (self::LIFE_JACKETS as [$brand, $size, $year, $colour, $strapColour, $buoyancy, [$labelFormat, $first, $last, $gaps]]) {
+            $labels = array_map(
+                static fn (int $number): string => \sprintf($labelFormat, $number),
+                array_values(array_diff(range($first, $last), $gaps)),
+            );
+            $vests = EquipmentFactory::createOne([
+                'category' => $lifeJackets,
+                'name' => \sprintf('Gilets %s %s (%d)', $brand, $size, $year),
+                'inventoryEntryDate' => new \DateTimeImmutable($year.'-01-01'),
+                'notes' => \sprintf('%s, épaulette %s. Flottabilité %s.', $colour, $strapColour, $buoyancy),
+                'unitLabels' => $labels,
+            ]);
+            $this->inventory($vests, $admin, self::LIFE_JACKET_RESULTS);
+
+            if ('Tribord BA50N' === $brand && 'M' === $size) {
+                DefectReportFactory::createOne([
+                    'equipment' => $vests,
+                    'unit' => $this->unit($vests, 'M007'),
+                    'title' => 'Boucle sous-cutale décousue',
+                    'description' => "La couture de la boucle sous-cutale a lâché d’un côté.\nLe gilet est rangé à part, dans le bac du hangar.",
+                    'firstName' => 'Camille',
+                    'lastName' => 'Martin',
+                    'email' => 'camille.martin@example.com',
+                ]);
+            }
+        }
+
+        $kitchen = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Cuisine / Bar',
+            'processingMode' => ProcessingMode::Quantity,
+        ]);
+        EquipmentFactory::createOne([
+            'category' => $kitchen,
+            'name' => 'Eco cup CVVFCM',
+            'inventoryEntryDate' => new \DateTimeImmutable('2023-01-01'),
+            'quantity' => 200,
+        ]);
+
+        DefectReportFactory::createOne([
+            'equipment' => $newmatic,
+            'title' => 'Le moteur cale au ralenti',
+            'description' => 'Le moteur a calé trois fois au ralenti pendant la sécurité de la régate.',
+            'firstName' => 'Lou',
+            'lastName' => 'Bernard',
+            'email' => 'lou.bernard@example.com',
+            'phone' => '06 12 34 56 78',
+        ]);
+    }
+
+    /**
+     * @param array{Association, User} $association
+     */
+    private function skiClub(array $association): void
+    {
+        [$association, $admin] = $association;
+
+        $plots = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Plots d’entraînement',
+            'processingMode' => ProcessingMode::Quantity,
+        ]);
+        $lifeJackets = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Gilets de sauvetage',
+            'processingMode' => ProcessingMode::Pooled,
+            'description' => 'Gilets numérotés, toutes tailles.',
+        ]);
+        $minibuses = CategoryFactory::createOne([
+            'association' => $association,
+            'name' => 'Minibus',
+            'processingMode' => ProcessingMode::Individual,
+        ]);
+
+        EquipmentFactory::createOne([
+            'category' => $plots,
+            'name' => 'Plots orange',
+            'quantity' => 24,
+            'location' => 'Hangar',
+        ]);
+        EquipmentFactory::createOne([
+            'category' => $plots,
+            'name' => 'Plots lestés',
+            'quantity' => 12,
+            'state' => EquipmentState::Planned,
+        ]);
+        $vests = EquipmentFactory::createOne([
+            'category' => $lifeJackets,
+            'name' => 'Gilets 50 N',
+            'unitLabels' => ['S1', 'M1', 'M2', 'L1', 'XL1'],
+            'purchaseValue' => 4500,
+        ]);
+        $this->inventory($vests, $admin, [
+            'M2' => [EquipmentState::OutOfService, 'Sangle déchirée.'],
+            'XL1' => null,
+        ]);
+        $minibus = EquipmentFactory::createOne([
+            'category' => $minibuses,
+            'name' => 'Minibus 9 places',
+            'serialNumber' => 'AB-123-CD',
+            'manufacturingYear' => '2019',
+            'purchaseValue' => 2_800_000,
+        ]);
+
+        DefectReportFactory::createOne([
+            'equipment' => $vests,
+            'unit' => $this->unit($vests, 'M1'),
+            'title' => 'Boucle cassée',
+            'description' => "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.",
+            'firstName' => 'Camille',
+            'lastName' => 'Martin',
+            'email' => 'camille.martin@example.com',
+        ]);
+        DefectReportFactory::createOne([
+            'equipment' => $minibus,
+            'title' => 'Voyant moteur allumé',
+            'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
+            'firstName' => 'Lou',
+            'lastName' => 'Bernard',
+            'email' => 'lou.bernard@example.com',
+            'phone' => '06 12 34 56 78',
+        ]);
+    }
+
+    /**
+     * Creates a boat that entered the inventory in the year when it was made. A boat of a pooled category gets the
+     * unit labels.
+     *
+     * @param list<string> $unitLabels
+     */
+    private function boat(Category $category, string $name, int $year, ?string $notes = null, array $unitLabels = []): Equipment
+    {
+        return EquipmentFactory::createOne([
+            'category' => $category,
+            'name' => $name,
+            'manufacturingYear' => (string) $year,
+            'inventoryEntryDate' => new \DateTimeImmutable($year.'-01-01'),
+            'notes' => $notes,
+            'unitLabels' => $unitLabels,
+        ]);
+    }
+
+    private function putOutOfService(Equipment $equipment, string $label): void
+    {
+        ($this->applyUnitTransition)($equipment->association->id, $equipment->id, $this->unit($equipment, $label)->id, EquipmentState::PUT_OUT_OF_SERVICE);
+    }
+
+    private function unit(Equipment $equipment, string $label): EquipmentUnit
+    {
+        foreach ($equipment->units() as $unit) {
+            if ($label === $unit->label) {
+                return $unit;
+            }
+        }
+
+        throw new \LogicException(\sprintf('The equipment "%s" has no unit "%s".', $equipment->name, $label));
+    }
+
+    /**
+     * Records a validated sheet for each unit, then closes the session. A unit is present and in service, unless the
+     * results give its state and comment. A unit with a null result has no sheet: the closing marks it missing.
+     *
+     * @param array<string, array{EquipmentState, string|null}|null> $results unit label => result
+     */
+    private function inventory(Equipment $equipment, User $user, array $results): void
     {
         $inventory = InventoryFactory::createOne(['equipment' => $equipment, 'startedBy' => $user]);
         $associationId = $equipment->association->id;
-        [$l1, $m1, $m2, $s1] = $equipment->units();
 
-        foreach ([[$l1, EquipmentState::InService, null], [$m1, EquipmentState::InService, null], [$m2, EquipmentState::OutOfService, 'Sangle déchirée.'], [$s1, EquipmentState::InService, null]] as [$unit, $state, $comment]) {
+        foreach ($equipment->units() as $unit) {
+            $result = \array_key_exists($unit->label, $results) ? $results[$unit->label] : [EquipmentState::InService, null];
+            if (null === $result) {
+                continue;
+            }
+
+            [$state, $comment] = $result;
             ($this->recordSheet)($associationId, $inventory->id, $unit->id, null, $state, $comment, null, true, $user);
         }
         ($this->closeInventory)($associationId, $inventory->id, $user);
