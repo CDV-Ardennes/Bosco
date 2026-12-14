@@ -70,7 +70,7 @@ final class ChatTurnRunnerTest extends TestCase
         $outcome = new TurnOutcome([
             new ToolCallsStep('', [['id' => 'call_1', 'name' => 'bosco_create_defect_report', 'arguments' => ['title' => 'Sangle']]]),
             new ToolResultStep('call_1', 'bosco_create_defect_report', ['title' => 'Sangle'], Conversation::PENDING_ACTION_RESULT, true),
-        ], 'Confirmez le signalement.', 'mistral-large-latest', 1200, 80);
+        ], 'Confirmez le signalement.', 'mistral-large-4', 1200, 80);
 
         $this->runner(self::agent(['Confirmez le signalement.'], $outcome))->run($conversation);
 
@@ -80,7 +80,7 @@ final class ChatTurnRunnerTest extends TestCase
         self::assertCount(1, $conversation->pendingActions());
         self::assertSame([1200, 80], [$messages[3]->inputTokens, $messages[3]->outputTokens]);
         self::assertCount(1, $this->usages);
-        self::assertSame(['mistral-large-latest', 1280, $conversation->association], [$this->usages[0]->model, $this->usages[0]->total(), $this->usages[0]->association]);
+        self::assertSame(['mistral-large-4', 1280, $conversation->association], [$this->usages[0]->model, $this->usages[0]->total(), $this->usages[0]->association]);
     }
 
     public function testAFailedTurnEndsWithAnErrorAndIsNotRetried(): void

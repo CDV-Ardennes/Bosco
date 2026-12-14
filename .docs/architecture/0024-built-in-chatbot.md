@@ -26,9 +26,10 @@ visitors: they write the defect reports (ADR 0017).
   comes with the Mistral bridge, and is not configured.
 - `config/packages/ai.yaml` declares the Mistral platform and the agent
   `assistant`. `MISTRAL_API_KEY` and `AI_MODEL` come from the environment. The
-  default model is `mistral-large-latest` (Mistral Large 3). The catalog of the
-  bridge doesn't give it the `input-image` capability, so `ai.yaml` declares the
-  model with it.
+  default model is `mistral-large-4` (Mistral Large 4). The catalog of the
+  bridge gives it the `input-image` capability. The name is pinned, not
+  `mistral-large-latest`, so that a new model doesn't change the price of the
+  quota without a change of configuration.
 - One key serves the whole instance. An empty key turns the chatbot off for
   everyone. Another provider needs its bridge and a change of `ai.yaml`: the
   environment chooses the model and the key, not the provider.
@@ -165,7 +166,7 @@ visitors: they write the defect reports (ADR 0017).
 - The quota counts tokens, not money. The price per token depends on the model
   that `AI_MODEL` chooses.
 - A super admin has no association, so they have no chatbot.
-- The vision of `mistral-large-latest` relies on the declaration of `ai.yaml`.
-  A model without the `input-image` capability refuses a message with a photo.
+- A model without the `input-image` capability in the catalog of the bridge
+  refuses a message with a photo.
 - The text of a chat update is readable by the hub of the instance, like the
   rest of the data of the instance.
