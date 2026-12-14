@@ -1,0 +1,40 @@
+{#
+ # A table of personal access tokens. "show_owner" adds the column of the member who owns the token. The state tag uses
+ # the bands of DESIGN.md: green when active, ink when revoked, red when expired.
+ #}
+<table>
+    <thead>
+        <tr>
+            {% if show_owner %}<th scope="col">{{ 'access_token.field.owner'|trans }}</th>{% endif %}
+            <th scope="col">{{ 'access_token.field.label'|trans }}</th>
+            <th scope="col">{{ 'access_token.field.created_at'|trans }}</th>
+            <th scope="col">{{ 'access_token.field.last_used_at'|trans }}</th>
+            <th scope="col">{{ 'access_token.field.expires_at'|trans }}</th>
+            <th scope="col">{{ 'access_token.field.state'|trans }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for token in tokens %}
+            <tr>
+                {% if show_owner %}<td>{{ token.user.firstName }} {{ token.user.lastName }}</td>{% endif %}
+                <td>{{ token.label }}</td>
+                <td class="nowrap">{{ token.createdAt|date('d/m/Y') }}</td>
+                <td class="nowrap">{{ token.lastUsedAt ? token.lastUsedAt|date('d/m/Y H:i') : 'access_token.never_used'|trans }}</td>
+                <td class="nowrap">{{ token.expiresAt ? token.expiresAt|date('d/m/Y') : 'access_token.lifetime.never'|trans }}</td>
+                <td>
+                    {% if token.revoked %}
+                        <span class="state state--retired">{{ 'access_token.state.revoked'|trans }}</span>
+                    {% elseif token.expired(now) %}
+                        <span class="state state--repair">{{ 'access_token.state.expired'|trans }}</span>
+                    {% else %}
+                        <form method="post" action="{{ path('access_token_revoke', {slug: association.slug.value, id: token.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                            <span class="state state--available">{{ 'access_token.state.active'|trans }}</span>
+                            <button class="button button--danger" type="submit">{{ 'access_token.action.revoke'|trans }}</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

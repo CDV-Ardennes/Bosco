@@ -12,6 +12,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\EquipmentSearch;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\AssociationId;
@@ -161,6 +162,36 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $page = $this->repository->paginateByAssociation($association->id, $plots->id, 1, 2);
         self::assertSame(3, $page->getNbResults());
         self::assertSame(['Cônes', 'Haies'], self::names(iterator_to_array($page->getCurrentPageResults(), false)));
+    }
+
+    public function testItSearchesTheEquipmentOfOneAssociation(): void
+    {
+        $association = $this->association('Club de voile');
+        $jackets = $this->category($association, ProcessingMode::Pooled, 'Gilets');
+        $boats = $this->category($association, ProcessingMode::Individual, 'Bateaux');
+        $vests = $this->equipment($jackets, 'Gilets M');
+        $vests->addUnit('M4', EquipmentState::InService);
+        $vests->addUnit('M5', EquipmentState::Planned);
+        $this->repository->save($vests);
+        $this->equipment($jackets, 'Gilets L')->addUnit('L1', EquipmentState::InService);
+        $laser = $this->equipment($boats, 'Laser 100%');
+        $laser->changeSerialNumber('LSR-42');
+        $this->repository->save($laser);
+        $this->equipment($boats, 'Optimist');
+        $other = $this->equipment($this->category($this->association('Club de tennis'), ProcessingMode::Pooled), 'Gilets M');
+        $other->addUnit('M4', EquipmentState::Planned);
+        $this->repository->save($other);
+
+        $search = fn (EquipmentSearch $search): array => self::names(iterator_to_array($this->repository->search($association->id, $search, 1, 10)->getCurrentPageResults(), false));
+
+        self::assertSame(['Gilets L', 'Gilets M', 'Laser 100%', 'Optimist'], $search(new EquipmentSearch()));
+        self::assertSame(['Laser 100%', 'Optimist'], $search(new EquipmentSearch(categoryId: $boats->id)));
+        self::assertSame(['Gilets L', 'Gilets M'], $search(new EquipmentSearch(processingMode: ProcessingMode::Pooled)));
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(state: EquipmentState::Planned)), 'A pooled equipment matches the state of one of its units.');
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(query: 'm4')), 'The query searches the unit labels.');
+        self::assertSame(['Laser 100%'], $search(new EquipmentSearch(query: 'lsr')), 'The query searches the serial number.');
+        self::assertSame(['Laser 100%'], $search(new EquipmentSearch(query: '100%')), 'The query escapes the wildcards of LIKE.');
+        self::assertSame([], $search(new EquipmentSearch(query: '_')));
     }
 
     public function testACategoryOfAnotherAssociationFiltersNothingIn(): void

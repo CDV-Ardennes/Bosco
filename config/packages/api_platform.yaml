@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schema.json
+# API Platform serves the MCP tools only: no REST resources, no documentation (ADR 0021).
+api_platform:
+    title: Bosco
+    mapping:
+        paths: ['%kernel.project_dir%/src/Infrastructure/Mcp']
+    doctrine:
+        enabled: false
+    enable_docs: false
+    enable_entrypoint: false
+    enable_swagger: false
+    enable_swagger_ui: false
+    enable_re_doc: false
+    # The MCP handler hides the message of an exception mapped to 500 or more. These exceptions explain a refused call
+    # to the model, so they are mapped to 422.
+    exception_to_status:
+        App\Domain\Exception\Exception: 422
+        App\Infrastructure\Mcp\InvalidToolInput: 422
+    defaults:
+        stateless: true

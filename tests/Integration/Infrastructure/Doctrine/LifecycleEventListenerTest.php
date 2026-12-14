@@ -10,6 +10,7 @@ use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\Inventory;
+use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
@@ -17,6 +18,7 @@ use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\DefectReportRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\PersonalAccessTokenRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
@@ -126,6 +128,26 @@ final class LifecycleEventListenerTest extends KernelTestCase
         });
 
         self::assertSame([], $entries);
+    }
+
+    public function testAPersonalAccessTokenIsFollowedWithoutItsHashOrItsUses(): void
+    {
+        $user = User::forAssociation($this->association(), new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $this->userRepository->save($user);
+        $repository = self::getContainer()->get(PersonalAccessTokenRepository::class);
+        $token = PersonalAccessToken::issue($user, 'Chatbot', PersonalAccessToken::hash('secret'), null);
+
+        $entries = $this->newEntries(function () use ($repository, $token): void {
+            $repository->save($token);
+            $repository->markUsed($token->id, new \DateTimeImmutable());
+        });
+
+        self::assertCount(1, $entries);
+        self::assertSame('personal_access_token.created', $entries[0]['action']);
+        $changes = $entries[0]['changes'];
+        self::assertIsString($changes);
+        self::assertStringNotContainsString('token_hash', $changes);
+        self::assertStringNotContainsString(PersonalAccessToken::hash('secret'), $changes);
     }
 
     public function testTheUnitsOfAnEquipmentHaveTheirOwnLifecycle(): void

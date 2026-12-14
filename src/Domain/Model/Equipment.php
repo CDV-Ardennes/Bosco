@@ -212,6 +212,20 @@ class Equipment
         return $this->units->exists(static fn (int $key, EquipmentUnit $unit): bool => mb_strtolower($unit->label) === $label);
     }
 
+    /**
+     * Finds a unit by its label, trimmed and without regard to case, like hasUnitLabel().
+     *
+     * @throws EquipmentException when no unit has this label
+     */
+    public function unitByLabel(string $label): EquipmentUnit
+    {
+        $this->assertMode(ProcessingMode::Pooled, 'identified units');
+        $normalized = mb_strtolower(trim($label));
+
+        return $this->units->findFirst(static fn (int $key, EquipmentUnit $unit): bool => mb_strtolower($unit->label) === $normalized)
+            ?? throw EquipmentException::unitLabelNotFound($this->id, trim($label));
+    }
+
     public function addUnit(string $label, EquipmentState $state): EquipmentUnit
     {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');

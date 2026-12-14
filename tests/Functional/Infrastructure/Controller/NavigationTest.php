@@ -44,6 +44,7 @@ final class NavigationTest extends WebTestCase
             [
                 ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
                 ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories'], ['Signalements', '/club-de-voile/signalements']]],
+                ['Jetons d’accès', '/club-de-voile/jetons'],
             ],
             $this->items($crawler),
         );

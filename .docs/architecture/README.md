@@ -29,6 +29,7 @@ supersedes the old one, and set the status of the old one to
 | 0018 | [Logo in the QR codes](0018-logo-in-the-qr-codes.md)         | Accepted |
 | 0019 | [Pagination](0019-pagination.md)                             | Accepted |
 | 0020 | [Association notifications](0020-association-notifications.md) | Accepted |
+| 0021 | [MCP server and personal access tokens](0021-mcp-server-and-personal-access-tokens.md) | Accepted |
 
 ## Format
 

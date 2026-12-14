@@ -267,6 +267,37 @@ final class EquipmentTest extends TestCase
         $equipment->addUnit($label, EquipmentState::InService);
     }
 
+    #[TestWith(['M4'])]
+    #[TestWith(['m4'])]
+    #[TestWith([' M4 '])]
+    public function testItFindsAUnitByItsLabelWithoutRegardToCase(string $label): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $equipment->addUnit('M3', EquipmentState::InService);
+        $m4 = $equipment->addUnit('M4', EquipmentState::InService);
+
+        self::assertSame($m4, $equipment->unitByLabel($label));
+    }
+
+    public function testAnUnknownUnitLabelIsNotFound(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+        $equipment->addUnit('M4', EquipmentState::InService);
+
+        $this->expectExceptionObject(EquipmentException::unitLabelNotFound($equipment->id, 'M5'));
+
+        $equipment->unitByLabel(' M5 ');
+    }
+
+    public function testOnlyAPooledEquipmentFindsAUnitByItsLabel(): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService);
+
+        $this->expectException(EquipmentException::class);
+
+        $equipment->unitByLabel('M4');
+    }
+
     public function testTwoEquipmentCanHaveTheSameUnitLabel(): void
     {
         $category = $this->category(ProcessingMode::Pooled);

@@ -1,0 +1,305 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Infrastructure\Mcp;
+
+use App\Application\AccessToken\IssuePersonalAccessToken;
+use App\Application\Inventory\ImportEquipment;
+use App\Domain\Model\Association;
+use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\User;
+use App\Domain\Repository\DefectReportRepository;
+use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\PhotoStorage;
+use App\Domain\ValueObject\Id\DefectReportId;
+use App\Domain\ValueObject\Id\InventoryId;
+use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
+use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
+use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The tools and the prompts of the MCP server, called with a personal access token (ADR 0021).
+ */
+final class McpToolsTest extends WebTestCase
+{
+    use McpClientTrait;
+
+    private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
+    private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
+    private const array ADMIN_TOOLS = ['import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory'];
+
+    private EntityManagerInterface $em;
+    private Association $association;
+    private User $member;
+    private User $admin;
+    private string $memberToken;
+    private string $adminToken;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        // One kernel for the whole test, so that the requests run in the transaction of the test.
+        $this->client->disableReboot();
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->em->getConnection()->beginTransaction();
+        $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
+        $this->member = UserFactory::createOne(['association' => $this->association, 'firstName' => 'Jane', 'lastName' => 'Doe']);
+        $this->admin = UserFactory::new()->associationAdmin()->create(['association' => $this->association, 'firstName' => 'Léa', 'lastName' => 'Martin']);
+        $issue = self::getContainer()->get(IssuePersonalAccessToken::class);
+        $this->memberToken = $issue($this->member, 'Chatbot', null)->secret;
+        $this->adminToken = $issue($this->admin, 'Chatbot', null)->secret;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->em->getConnection()->rollBack();
+        parent::tearDown();
+    }
+
+    public function testAMemberSeesTheReadToolsAndTheDefectReportOnly(): void
+    {
+        $tools = self::column($this->mcp($this->memberToken, 'tools/list'), 'result.tools', 'name');
+        sort($tools);
+
+        self::assertSame(self::MEMBER_TOOLS, $tools);
+    }
+
+    public function testAnAdminSeesEveryTool(): void
+    {
+        $tools = self::column($this->mcp($this->adminToken, 'tools/list'), 'result.tools', 'name');
+        sort($tools);
+
+        $expected = [...self::ADMIN_TOOLS, ...self::MEMBER_TOOLS];
+        sort($expected);
+        self::assertSame($expected, $tools);
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     */
+    #[TestWith(['import_equipment', ['rows' => [['categoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Gilets']]]])]
+    #[TestWith(['start_or_resume_inventory', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
+    #[TestWith(['record_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
+    public function testAMemberIsDeniedTheAdminTools(string $tool, array $arguments): void
+    {
+        self::assertSame('Access Denied.', $this->callToolError($this->memberToken, $tool, $arguments));
+    }
+
+    public function testTheToolsReadTheAssociationOfTheTokenOnly(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Gilets', 'processingMode' => ProcessingMode::Pooled]);
+        EquipmentFactory::createOne(['category' => $category, 'name' => 'Gilets M', 'unitLabels' => ['M4']]);
+        $otherCategory = CategoryFactory::createOne(['name' => 'Raquettes', 'processingMode' => ProcessingMode::Quantity]);
+        $other = EquipmentFactory::createOne(['category' => $otherCategory, 'name' => 'Raquettes']);
+
+        $categories = $this->callTool($this->memberToken, 'list_categories');
+        self::assertSame(['Gilets'], self::column($categories, 'categories', 'name'));
+        self::assertSame(['pooled'], self::column($categories, 'categories', 'processingMode'));
+
+        $list = $this->callTool($this->memberToken, 'list_equipment', ['query' => 'm4']);
+        self::assertSame(1, self::at($list, 'total'));
+        self::assertSame('Gilets M', self::at($list, 'equipment.0.name'));
+        self::assertSame(['in_service' => 1], self::at($list, 'equipment.0.unitsByState'));
+
+        self::assertStringContainsString('not found', $this->callToolError($this->memberToken, 'get_equipment', ['equipmentId' => (string) $other->id]));
+        self::assertStringContainsString('not found', $this->callToolError($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $other->id]));
+    }
+
+    public function testGetEquipmentReturnsTheUnitsAndTheInventoryInProgress(): void
+    {
+        $equipment = $this->pooled('M4', 'M5');
+        $inventoryId = self::at($this->callTool($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $equipment->id]), 'inventory.inventoryId');
+
+        $result = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $equipment->id]);
+
+        self::assertSame('Gilets M', self::at($result, 'equipment.name'));
+        self::assertSame(['M4', 'M5'], self::column($result, 'units', 'label'));
+        self::assertSame(['in_service', 'in_service'], self::column($result, 'units', 'state'));
+        self::assertSame($inventoryId, self::at($result, 'inventoryInProgressId'));
+    }
+
+    public function testAMemberReportsADefectOnAUnitWithAPhoto(): void
+    {
+        $equipment = $this->pooled('M4', 'M5');
+
+        $result = $this->callTool($this->memberToken, 'create_defect_report', [
+            'equipmentId' => (string) $equipment->id,
+            'unitLabel' => 'm4',
+            'title' => 'Sangle déchirée',
+            'description' => 'La sangle de l’épaule gauche est déchirée.',
+            'photoBase64' => base64_encode(self::PNG),
+        ]);
+
+        self::assertSame(['pending', 'M4', true], [self::at($result, 'status'), self::at($result, 'unitLabel'), self::at($result, 'hasPhoto')]);
+        $report = self::getContainer()->get(DefectReportRepository::class)->get($this->association->id, new DefectReportId(self::text($result, 'defectReportId')));
+        self::assertSame(['Jane', 'Doe', $this->member->email->value], [$report->reporterFirstName, $report->reporterLastName, $report->reporterEmail->value]);
+        \assert(null !== $report->photoPath);
+        self::assertSame(self::PNG, stream_get_contents(self::getContainer()->get(PhotoStorage::class)->read($report->photoPath)));
+        self::assertSame(1, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id));
+        self::assertSame([['defect_report.created', (string) $this->member->id]], $this->auditEntries('defect_report'));
+    }
+
+    public function testAPhotoThatIsNotAnImageIsRefused(): void
+    {
+        $equipment = $this->pooled('M4');
+
+        $error = $this->callToolError($this->memberToken, 'create_defect_report', [
+            'equipmentId' => (string) $equipment->id,
+            'title' => 'Sangle déchirée',
+            'description' => 'Déchirée.',
+            'photoBase64' => base64_encode('not an image'),
+        ]);
+
+        self::assertStringStartsWith('The photo is refused', $error);
+        self::assertSame(0, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id));
+    }
+
+    public function testAnAdminImportsEquipmentAfterADryRun(): void
+    {
+        $pooled = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
+        $quantity = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Quantity]);
+        $rows = [
+            ['categoryId' => (string) $pooled->id, 'name' => 'Gilets XL', 'unitLabels' => ['XL1', 'XL2']],
+            ['categoryId' => (string) $quantity->id, 'name' => 'Verres', 'quantity' => 24, 'state' => 'planned'],
+        ];
+
+        $preview = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows, 'dryRun' => true]);
+        self::assertSame([false, true, []], [self::at($preview, 'saved'), self::at($preview, 'dryRun'), self::at($preview, 'errors')]);
+        self::assertSame(['Gilets XL', 'Verres'], self::column($preview, 'equipment', 'name'));
+        self::assertSame([], $this->equipmentNames());
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows]);
+        self::assertTrue(self::at($result, 'saved'));
+        self::assertSame(['Gilets XL', 'Verres'], $this->equipmentNames());
+        self::assertSame(2, self::at($result, 'equipment.0.unitCount'));
+        self::assertContains(['equipment.created', (string) $this->admin->id], $this->auditEntries('equipment'));
+    }
+
+    public function testAnImportWithAnErrorSavesNothing(): void
+    {
+        $quantity = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Quantity]);
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => [
+            ['categoryId' => (string) $quantity->id, 'name' => 'Verres', 'quantity' => 24],
+            ['categoryId' => (string) $quantity->id, 'name' => 'Assiettes'],
+        ]]);
+
+        self::assertFalse(self::at($result, 'saved'));
+        self::assertSame([1], self::column($result, 'errors', 'row'));
+        self::assertSame([], $this->equipmentNames());
+    }
+
+    public function testAnImportHasAMaximumNumberOfRows(): void
+    {
+        $quantity = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Quantity]);
+
+        $error = $this->callToolError($this->adminToken, 'import_equipment', [
+            'rows' => array_fill(0, ImportEquipment::MAX_ROWS + 1, ['categoryId' => (string) $quantity->id, 'name' => 'Verres', 'quantity' => 1]),
+            'dryRun' => true,
+        ]);
+
+        self::assertSame('An import needs between 1 and 50 rows.', $error);
+    }
+
+    public function testAnAdminRunsAnInventoryInConversation(): void
+    {
+        $equipment = $this->pooled('M4', 'M5');
+
+        $inventory = self::at($this->callTool($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $equipment->id]), 'inventory');
+        self::assertIsArray($inventory);
+        self::assertSame(['M4', 'M5'], self::column($inventory, 'remainingUnits', 'label'));
+        self::assertSame(self::at($inventory, 'inventoryId'), self::at($this->callTool($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $equipment->id]), 'inventory.inventoryId'));
+
+        $result = $this->callTool($this->adminToken, 'record_inventory_sheet', [
+            'inventoryId' => self::at($inventory, 'inventoryId'),
+            'unitLabel' => 'M4',
+            'result' => 'out_of_service',
+            'comment' => 'Sangle déchirée.',
+            'photoBase64' => base64_encode(self::PNG),
+        ]);
+        self::assertSame(['draft', 'M4', 'out_of_service', true], [self::at($result, 'sheet.status'), self::at($result, 'sheet.unitLabel'), self::at($result, 'sheet.state'), self::at($result, 'sheet.hasPhoto')]);
+        self::assertSame(['M5'], self::column($result, 'inventory.remainingUnits', 'label'));
+        self::assertSame(EquipmentState::InService, $this->reloaded($equipment)->unitByLabel('M4')->state, 'A draft changes nothing.');
+        self::assertSame(1, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id), 'A new draft notifies the admins.');
+
+        self::assertStringContainsString('No unit with the label "M9"', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M9']));
+        self::assertSame('This item already has a sheet in the inventory.', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M4']));
+
+        $result = $this->callTool($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'm5', 'result' => 'out_of_service', 'validate' => true]);
+        self::assertSame('validated', self::at($result, 'sheet.status'));
+        self::assertSame([], self::at($result, 'inventory.remainingUnits'));
+        self::assertTrue(self::at($result, 'inventory.complete'));
+        self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->unitByLabel('M5')->state);
+
+        $sheet = self::getContainer()->get(InventoryRepository::class)->get($this->association->id, new InventoryId(self::text($inventory, 'inventoryId')))->sheets()[0];
+        \assert(null !== $sheet->photoPath);
+        self::assertSame(self::PNG, stream_get_contents(self::getContainer()->get(PhotoStorage::class)->read($sheet->photoPath)));
+        self::assertContains(['equipment_unit.changed', (string) $this->admin->id], $this->auditEntries('equipment_unit'));
+    }
+
+    public function testAnIndividualSheetRefusesAStateThatNoTransitionReaches(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Individual]);
+        $equipment = EquipmentFactory::createOne(['category' => $category, 'name' => 'Zodiac', 'state' => EquipmentState::Planned]);
+        $inventoryId = self::at($this->callTool($this->adminToken, 'start_or_resume_inventory', ['equipmentId' => (string) $equipment->id]), 'inventory.inventoryId');
+
+        $error = $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => $inventoryId, 'state' => 'out_of_service']);
+
+        self::assertSame('The state "out_of_service" cannot be reached from the current state "planned".', $error);
+    }
+
+    public function testTheServerOffersThePromptsForPhotos(): void
+    {
+        $prompts = self::column($this->mcp($this->memberToken, 'prompts/list'), 'result.prompts', 'name');
+        sort($prompts);
+        self::assertSame(['inventory_from_photos', 'report_defect_from_photo'], $prompts);
+
+        $result = $this->mcp($this->adminToken, 'prompts/get', ['name' => 'inventory_from_photos', 'arguments' => ['equipmentId' => 'abc-123']]);
+
+        self::assertSame('user', self::at($result, 'result.messages.0.role'));
+        self::assertStringContainsString('Run the inventory of the equipment "abc-123"', self::text($result, 'result.messages.0.content.text'));
+    }
+
+    private function pooled(string ...$labels): Equipment
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Gilets', 'processingMode' => ProcessingMode::Pooled]);
+
+        return EquipmentFactory::createOne(['category' => $category, 'name' => 'Gilets M', 'unitLabels' => $labels]);
+    }
+
+    private function reloaded(Equipment $equipment): Equipment
+    {
+        $this->em->clear();
+
+        return self::getContainer()->get(EquipmentRepository::class)->get($this->association->id, $equipment->id);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function equipmentNames(): array
+    {
+        $this->em->clear();
+
+        return array_map(static fn (Equipment $equipment): string => $equipment->name, self::getContainer()->get(EquipmentRepository::class)->listByAssociation($this->association->id));
+    }
+
+    /**
+     * @return list<array{string, ?string}> the action and the actor of the entries of this target type
+     */
+    private function auditEntries(string $targetType): array
+    {
+        /** @var list<array{action: string, actor_id: ?string}> $rows */
+        $rows = $this->em->getConnection()->fetchAllAssociative('SELECT action, actor_id FROM audit_log WHERE association_id = ? AND target_type = ? ORDER BY occurred_at, id', [(string) $this->association->id, $targetType]);
+
+        return array_map(static fn (array $row): array => [$row['action'], $row['actor_id']], $rows);
+    }
+}
