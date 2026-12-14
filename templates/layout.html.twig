@@ -2,16 +2,21 @@
 
 {#
  # Real-time updates (ADR 0022). Every page load of a member sets the cookie of the hub, with the grants of the whole
- # association. A page declares the topics it needs in "live_topics", and the layout adds the notifications for an
- # admin (sidebar count). A page with no topic opens no connection.
+ # association and the chat topic of the member. A page declares the topics it needs in "live_topics", and the layout
+ # adds the notifications for an admin (sidebar count) and the chat topic when the chatbot is on (ADR 0024). A page
+ # with no topic opens no connection.
  #}
 {% set live_association = app.user.association %}
+{% set chat_on = live_association is not null and chat_enabled(live_association) %}
 {% if live_association is not null %}
     {% set live_topics = live_topics ?? [] %}
     {% if is_granted('ASSOCIATION_ADMIN', live_association) %}
         {% set live_topics = live_topics|merge([live_topic_notifications(live_association)]) %}
     {% endif %}
-    {% set live_hub_url = mercure(live_topics, {subscribe: live_grants(live_association)}) %}
+    {% if chat_on %}
+        {% set live_topics = live_topics|merge([live_topic_chat(app.user)]) %}
+    {% endif %}
+    {% set live_hub_url = mercure(live_topics, {subscribe: live_grants(live_association, app.user)}) %}
 {% else %}
     {% set live_topics = [] %}
 {% endif %}
@@ -29,5 +34,9 @@
 
             {% block content %}{% endblock %}
         </main>
+
+        {% if chat_on %}
+            {{ include('chat/_panel.html.twig', {association: live_association, form: chat_form()}) }}
+        {% endif %}
     </div>
 {% endblock %}

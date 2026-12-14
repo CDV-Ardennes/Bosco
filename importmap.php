@@ -26,4 +26,10 @@ return [
     'idiomorph' => [
         'version' => '0.8.0',
     ],
+    'marked' => [
+        'version' => '18.4.1',
+    ],
+    'dompurify' => [
+        'version' => '3.5.1',
+    ],
 ];

@@ -1,0 +1,17 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.association.chat_quota.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('admin_association_index') }}">{{ 'admin.association.chat_quota.back'|trans }}</a>
+
+    <h1>{{ 'admin.association.chat_quota.title'|trans }}</h1>
+    <p>{{ association.name }}</p>
+
+    <p>{{ 'admin.association.chat_quota.usage'|trans({'%used%': usage|format_number, '%limit%': association.chatTokenLimit|format_number}) }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'admin.association.chat_quota.save'|trans, cancel_path: path('admin_association_index')}) }}
+    {{ form_end(form) }}
+{% endblock %}

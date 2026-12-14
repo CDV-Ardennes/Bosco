@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Admin;
 
 use App\Domain\Repository\AssociationRepository;
+use App\Domain\Repository\ChatUsageRepository;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -15,6 +16,7 @@ final readonly class ListAssociations
 {
     public function __construct(
         private AssociationRepository $associationRepository,
+        private ChatUsageRepository $chatUsageRepository,
         private Environment $twig,
     ) {
     }
@@ -23,6 +25,7 @@ final readonly class ListAssociations
     {
         return new Response($this->twig->render('admin/association/index.html.twig', [
             'associations' => $this->associationRepository->listAll(),
+            'chat_usage' => $this->chatUsageRepository->totalsByAssociation(),
         ]));
     }
 }

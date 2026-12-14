@@ -1,0 +1,21 @@
+{# The conversations of the user, a fragment of the chat panel. #}
+<div class="chat__list" data-chat-fragment="list">
+    {% if conversations is empty %}
+        <p class="chat__empty">{{ 'chat.conversations.empty'|trans }}</p>
+    {% else %}
+        <ul class="chat__conversations">
+            {% for conversation in conversations %}
+                <li class="chat__conversation-item">
+                    <button class="chat__conversation-link" type="button" data-action="chat#openConversation" data-chat-id-param="{{ conversation.id }}">
+                        <span class="chat__conversation-title">{{ conversation.title }}</span>
+                        <span class="chat__conversation-date">{{ conversation.updatedAt|date('d/m/Y H:i') }}</span>
+                    </button>
+                    <form method="post" action="{{ path('chat_conversation_delete', {slug: association.slug.value, id: conversation.id}) }}" data-action="chat#delete">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                        <button class="chat__delete" type="submit" aria-label="{{ 'chat.action.delete_named'|trans({'%title%': conversation.title}) }}">{{ 'chat.action.delete'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

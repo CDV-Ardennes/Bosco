@@ -22,4 +22,9 @@ final class AssociationException extends \DomainException implements Exception
     {
         return new self('The name of an association cannot be empty.');
     }
+
+    public static function negativeChatTokenQuota(): self
+    {
+        return new self('The chatbot token quota of an association cannot be negative.');
+    }
 }

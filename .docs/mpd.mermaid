@@ -8,6 +8,7 @@ erDiagram
         VARCHAR(10) rna UK "nullable"
         VARCHAR(14) siret UK "nullable"
         VARCHAR(253) host UK "nullable"
+        INT chat_token_quota "default 0, millions of tokens"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }
@@ -145,6 +146,43 @@ erDiagram
         TIMESTAMP updated_at
     }
 
+    conversation {
+        UUID id PK
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID user_id FK "ON DELETE CASCADE"
+        VARCHAR(100) title
+        BOOLEAN answering
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    conversation_message {
+        UUID id PK
+        UUID conversation_id FK "ON DELETE CASCADE"
+        VARCHAR(16) role
+        TEXT content
+        JSONB tool_calls "nullable"
+        VARCHAR(255) tool_call_id "nullable"
+        VARCHAR(100) tool_name "nullable"
+        JSONB tool_arguments "nullable"
+        VARCHAR(16) action_status "nullable"
+        VARCHAR(255) photo_path "nullable"
+        INT input_tokens "nullable"
+        INT output_tokens "nullable"
+        TIMESTAMP created_at
+    }
+
+    chat_usage {
+        UUID id PK
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID user_id FK "nullable, ON DELETE SET NULL"
+        UUID conversation_id FK "nullable, ON DELETE SET NULL"
+        VARCHAR(100) model
+        INT input_tokens
+        INT output_tokens
+        TIMESTAMP created_at
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
     association ||--o{ equipment : "association_id"
@@ -166,3 +204,9 @@ erDiagram
     association ||--o{ notification : "association_id"
     association ||--o{ personal_access_token : "association_id"
     app_user ||--o{ personal_access_token : "user_id"
+    association ||--o{ conversation : "association_id"
+    app_user ||--o{ conversation : "user_id"
+    conversation ||--o{ conversation_message : "conversation_id"
+    association ||--o{ chat_usage : "association_id"
+    app_user |o--o{ chat_usage : "user_id"
+    conversation |o--o{ chat_usage : "conversation_id"

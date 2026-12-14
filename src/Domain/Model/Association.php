@@ -20,6 +20,9 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'association')]
 class Association
 {
+    /** The chatbot quota is a number of millions of tokens (ADR 0024). */
+    public const int TOKENS_PER_QUOTA_UNIT = 1_000_000;
+
     #[Id]
     #[Column(type: 'association_id')]
     public private(set) AssociationId $id;
@@ -39,6 +42,10 @@ class Association
 
     #[Column(type: 'host', length: 253, unique: true, nullable: true)]
     public private(set) ?Host $host;
+
+    /** The prepaid tokens of the chatbot, in millions, with no period. 0 turns the chatbot off (ADR 0024). */
+    #[Column(options: ['default' => 0])]
+    public private(set) int $chatTokenQuota = 0;
 
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
@@ -86,6 +93,24 @@ class Association
     {
         $this->host = $host;
         $this->touch();
+    }
+
+    /**
+     * @param int $millions of tokens, counted from the first message of the association: a super admin raises it to add tokens
+     */
+    public function changeChatTokenQuota(int $millions): void
+    {
+        if ($millions < 0) {
+            throw AssociationException::negativeChatTokenQuota();
+        }
+
+        $this->chatTokenQuota = $millions;
+        $this->touch();
+    }
+
+    public function chatTokenLimit(): int
+    {
+        return $this->chatTokenQuota * self::TOKENS_PER_QUOTA_UNIT;
     }
 
     private function touch(): void

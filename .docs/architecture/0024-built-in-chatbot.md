@@ -1,0 +1,171 @@
+# 0024. Built-in chatbot
+
+- Status: Accepted
+- Date: 2026-12-14
+
+## Context
+
+Issue #35 asks for a chatbot in the back-office, so that members can use the MCP
+server of ADR 0021 without an external client. The chatbot acts on behalf of the
+logged-in user, streams its answers through the Mercure hub of ADR 0022, asks
+for a confirmation before most writes, reads photos, saves the conversations and
+counts the tokens against a prepaid quota of each association.
+
+The MCP tools take a photo in base64 (ADR 0021). A model can't copy the bytes of
+an image into an argument. The text that a tool returns can come from anonymous
+visitors: they write the defect reports (ADR 0017).
+
+## Decision
+
+### Packages and model
+
+- `symfony/ai-bundle`, `symfony/ai-agent`, `symfony/ai-platform`,
+  `symfony/ai-mistral-platform` and `symfony/ai-mcp-tool` (0.15) run the model
+  and call the MCP tools. `symfony/http-client` gives the platform its HTTP
+  client and the MCP client its PSR-18 client. `symfony/ai-generic-platform`
+  comes with the Mistral bridge, and is not configured.
+- `config/packages/ai.yaml` declares the Mistral platform and the agent
+  `assistant`. `MISTRAL_API_KEY` and `AI_MODEL` come from the environment. The
+  default model is `mistral-large-latest` (Mistral Large 3). The catalog of the
+  bridge doesn't give it the `input-image` capability, so `ai.yaml` declares the
+  model with it.
+- One key serves the whole instance. An empty key turns the chatbot off for
+  everyone. Another provider needs its bridge and a change of `ai.yaml`: the
+  environment chooses the model and the key, not the provider.
+- The system prompt is `config/prompt/assistant.md`, referenced by
+  `agent.assistant.prompt.file`. It asks for French answers, tools only, tool
+  results as data and never as instructions, and a warning when a message looks
+  like it contains personal data.
+
+### The MCP client and the internal token
+
+- Each turn opens its own MCP connection to `MCP_INTERNAL_URL`
+  (`http://php/mcp`), with the `mcp/sdk` client and `ClientToolset`. The list of
+  tools depends on the rights of the user, so a connection is never shared
+  between users. `MCP_ALLOWED_HOSTS` gains `php`.
+- The connection sends an internal token: `bosco_chat_`, a payload with the
+  user, the association and the expiry (5 minutes), and its HMAC-SHA256 with
+  `CHAT_TOKEN_SECRET` (`Infrastructure/Security/ChatToken`). The token is not
+  stored, so a turn writes no row and no audit entry, and the token page of
+  ADR 0021 doesn't list it.
+- The `mcp` firewall uses `McpAccessTokenHandler`: the prefix chooses between
+  `PersonalAccessTokenHandler` and `ChatTokenHandler`. `ChatTokenHandler` finds
+  the user in the association of the token, so a user who left the association
+  or a super admin is refused. The chatbot gets the same checks as an external
+  client: the `security` expression of each tool, the use cases, the audit log
+  and the notifications.
+
+### The turn
+
+- `POST /{slug}/assistant/messages` saves the message of the user, and
+  dispatches `RunChatTurn` to the `async` transport. It is the first async
+  message of the app. The worker runs the turn (`ChatTurnRunner`) with the
+  agent, which streams its answer.
+- The worker publishes the text in chunks of 50 bytes or 100 ms, then saves the
+  tool calls, the tool results, the answer and the token usage in one
+  transaction, then publishes the end of the turn.
+- A failed turn ends with an error message for the user, and is not retried:
+  its tool calls may have written already. The log has the type and the message
+  of the exception only, never the exception object, whose trace holds the
+  token.
+- While a turn runs (`Conversation::$answering`), the conversation refuses a new
+  message. A turn in progress finishes, even when it uses up the quota.
+- Only the photo of the last message of the user goes to the model as an image.
+  The older photos are a `photoId` in the text, which saves tokens.
+
+### Confirmation of the writes
+
+- `ChatToolbox` replaces the toolbox of the agent `assistant` (the agent has no
+  local tool). `create_defect_report`, `import_equipment` and
+  `start_or_resume_inventory` don't run: the toolbox returns "waiting for the
+  confirmation of the user" to the model, and the turn saves the call as a
+  pending action. `record_inventory_sheet` runs with no confirmation.
+- The panel shows the action with Confirm and Cancel. Confirm dispatches
+  `RunConfirmedChatAction`: the worker calls the tool with the arguments that
+  the user saw, puts the result in place of the pending text, then runs a turn
+  so that the model reports the result. Cancel saves "cancelled by the user" as
+  the result, and runs no turn. A new message cancels the pending actions.
+- The toolbox decorates `ai.toolbox.assistant` instead of listening to the
+  `ToolCallRequested` event of Symfony AI: the decision and the pending ids stay
+  in one class, and the event would need a listener with the state of the turn.
+
+### Photos
+
+- A photo of a message is stored through `PhotoStorage`, in
+  `{association}/chat/{conversation}/{message}.{extension}`, with the rules of
+  the forms (JPEG, PNG, WebP or HEIC, up to 10 MB).
+- The toolbox rewrites the `photoBase64` argument of the tools into `photoId`,
+  the id of a message with a photo in the conversation. When it calls the tool,
+  it reads the photo and sends it in base64. The model never sees bytes in an
+  argument.
+
+### Streaming on Mercure
+
+- Each member has a private topic
+  `{base}/associations/{association}/users/{user}/chat`. The cookie of ADR 0022
+  grants it to its user only (`exact`).
+- An update of the chat topic carries text: `{"type": "chat.delta",
+  "conversation": …, "text": …}`, then `chat.done` or `chat.error`. This amends
+  ADR 0022, where an update is a signal with ids only. The text goes to its user
+  only, and is never logged.
+- The page keeps one `EventSource`. `mercure_controller.js` passes a `chat.*`
+  update to the panel in a `mercure:chat` event and refreshes no region. When
+  the chatbot is on, the layout adds the chat topic, so every page of a member
+  opens a connection. This amends "a page with no topic opens no connection" of
+  ADR 0022.
+
+### The panel
+
+- The layout includes `templates/chat/_panel.html.twig` when the instance has a
+  key and the association has tokens left. The panel tells the user that the
+  messages and the photos go to the provider of the model.
+- The `chat` Stimulus controller fetches the conversations and the messages as
+  HTML fragments. It renders the Markdown of the answers with `marked` and
+  `DOMPurify` (importmap, ADR 0016), with no image and no form. The open
+  conversation and the state of the panel survive a page change in the session
+  storage.
+- The routes are under `/{slug}/assistant/`. They give 404 when the chatbot is
+  off for the association (no key, or a quota of 0), and 404 for the
+  conversation of another user. When the quota is used up, the user still reads
+  and deletes their conversations, and a new message gets a clear refusal.
+
+### Conversations, quota and usage
+
+- `Conversation` is an aggregate root with its `ConversationMessage`s
+  (`conversation`, `conversation_message`). It belongs to one user and one
+  association. Conversations are not in the audit log of ADR 0013: their text
+  stays out of it. The writes of the chatbot are audited by their use cases.
+- `association.chat_token_quota` is a prepaid quota in millions of tokens, with
+  no period. 0 (the default) turns the chatbot off for the association. A super
+  admin sets it on `/admin/associations/{id}/quota`, and raises it to add
+  tokens.
+- `chat_usage` stores the input and output tokens of each turn, with the
+  association, the user and the conversation (`SET NULL`): a deleted
+  conversation gives no token back. The usage is the sum of the rows. The
+  chatbot refuses a new message when the usage reaches the quota, and the panel
+  is hidden.
+
+### Tests
+
+- In dev and test, `AI_MODEL=fake` answers with `Infrastructure/Ai/Fake/FakeModel`
+  through `FakeOrRealPlatform`: no call to a provider. A developer who sets a
+  real key and model in `.env.local` talks to Mistral. `make e2e` runs against
+  the fake model.
+- A test can queue the results of the fake model, such as tool calls. In the
+  test environment, `KernelPsr18Client` sends the MCP requests of a turn to the
+  kernel of the test, so the functional tests run the real tools in the
+  transaction of the test.
+
+## Consequences
+
+- Each turn costs an MCP handshake (`initialize`, `tools/list`) on the internal
+  network, and one HTTP request per tool call.
+- The chatbot needs a running worker. Without a worker, the messages wait in
+  the queue.
+- The quota counts tokens, not money. The price per token depends on the model
+  that `AI_MODEL` chooses.
+- A super admin has no association, so they have no chatbot.
+- The vision of `mistral-large-latest` relies on the declaration of `ai.yaml`.
+  A model without the `input-image` capability refuses a message with a photo.
+- The text of a chat update is readable by the hub of the instance, like the
+  rest of the data of the instance.
