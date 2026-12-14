@@ -117,6 +117,20 @@ components:
   button-danger-hover:
     backgroundColor: "{colors.bosco-red}"
     textColor: "{colors.on-red}"
+  menu:
+    backgroundColor: "{colors.plate}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.plate}"
+    padding: "0.25rem"
+    width: "14rem"
+  menu-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0.5rem 0.75rem"
+    height: "2.75rem"
+  menu-item-hover:
+    backgroundColor: "{colors.sunk}"
   bib:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.ink}"
@@ -201,7 +215,7 @@ Don't:
 - Don't add a second duration or easing curve.
 - Don't add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.
 - Don't colour the printed band of a banded bib unless the word is an equipment state.
-Components (24): Bib (signature), State tag, Results, Buttons, Danger zone, Inputs and forms, Navigation rail, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone
+Components (26): Bib (signature), State tag, Results, Buttons, Menu button, Danger zone, Inputs and forms, Navigation rail, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone, Menu Button
 Map: assets/fonts
 Map: assets/app.js
 Map: templates/form/theme.html.twig

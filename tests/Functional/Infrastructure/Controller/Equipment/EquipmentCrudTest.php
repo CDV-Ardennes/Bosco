@@ -15,6 +15,7 @@ use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Finite\StateMachine;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -343,6 +344,58 @@ final class EquipmentCrudTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash-success', 'L’unité a été retirée.');
         self::assertSame(['M1'], $crawler->filter('table.units tbody tr td:first-child')->each(static fn ($cell): string => $cell->text()));
+    }
+
+    /**
+     * Issue #19: a row with more than two actions shows them in a menu, in two groups.
+     */
+    public function testAUnitRowGroupsItsActionsInAMenu(): void
+    {
+        $equipment = $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1', 'M2']]);
+        [$m1, $m2] = $equipment->units();
+        $equipment->changeUnitStateTo(new StateMachine(), $m2->id, EquipmentState::Decommissioned);
+        $this->repository()->save($equipment);
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        [$m1Row, $m2Row] = [$crawler->filter('table.units tbody tr')->eq(0), $crawler->filter('table.units tbody tr')->eq(1)];
+
+        $trigger = $m1Row->filter('button[popovertarget]');
+        self::assertCount(1, $trigger);
+        self::assertSame('Actions', $trigger->text());
+        self::assertSame('Actions : unité M1', $trigger->attr('aria-label'));
+        $menu = $m1Row->filter('[popover]');
+        self::assertSame($trigger->attr('popovertarget'), $menu->attr('id'));
+        self::assertSame(['État', 'Unité'], $menu->filter('.menu__label')->each(static fn ($label): string => $label->text()));
+        self::assertSame(
+            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner', 'QR code', 'Retirer'],
+            $menu->filter('.menu__item')->each(static fn ($item): string => $item->text()),
+        );
+
+        self::assertCount(0, $m2Row->filter('[popover]'), 'A row with one action keeps its button.');
+        self::assertSame(['Retirer'], $m2Row->filter('.button')->each(static fn ($button): string => $button->text()));
+
+        $this->client->submitForm('Mettre hors-service');
+        $crawler = $this->client->followRedirect();
+        self::assertSame('Hors-service', $crawler->filter('table.units tbody tr')->eq(0)->filter('td')->eq(1)->text());
+    }
+
+    public function testTheStateSectionUsesAMenuForMoreThanTwoTransitions(): void
+    {
+        $minibus = $this->equipment($this->category('Minibus', ProcessingMode::Individual), 'Minibus');
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$minibus->id));
+        $menu = $crawler->filter('#state-title ~ .actions [popover]');
+        self::assertSame(
+            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner'],
+            $menu->filter('.menu__item')->each(static fn ($item): string => $item->text()),
+        );
+        self::assertCount(0, $menu->filter('.menu__label'), 'The menu has one group, without a label.');
+
+        $trailer = $this->equipment($this->category('Remorques', ProcessingMode::Individual), 'Remorque');
+        $trailer->changeStateTo(new StateMachine(), EquipmentState::Missing);
+        $this->repository()->save($trailer);
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$trailer->id));
+        self::assertCount(0, $crawler->filter('#state-title ~ .actions [popover]'));
+        self::assertSame(['Retrouvée', 'Décommissionner'], $crawler->filter('#state-title ~ .actions .button')->each(static fn ($button): string => $button->text()));
     }
 
     public function testOnlyAPooledEquipmentHasUnits(): void

@@ -91,6 +91,8 @@ equipment:
         remove_unit: Retirer
         remove_unit_label: Retirer l’unité %label%
         unit_transition_label: '%transition% : unité %label%'
+        unit_menu_label: 'Actions : unité %label%'
+        change_state: Changer l’état
     index:
         title: Matériel
         title_category: 'Matériel : %category%'
@@ -113,6 +115,7 @@ equipment:
         no_unit: Aucune unité pour le moment.
         add_unit: Ajouter une unité
         actions: Actions
+        unit: Unité
         none: Non renseigné
         delete_help: La suppression est définitive. Pour garder la trace du matériel, décommissionnez-le.
     form:

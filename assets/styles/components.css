@@ -105,6 +105,100 @@
     gap: var(--space-3);
 }
 
+/* Menu button: a list of more than 2 actions opens from one button, in a popover (_action_menu.html.twig). */
+
+.menu-button::after {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-top: -0.2rem;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+}
+
+.menu {
+    min-width: 14rem;
+    padding: var(--space-1);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-plate);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-plate);
+}
+
+/* Without anchor positioning, the browser keeps the popover in the middle of the screen, where it still works. */
+@supports (position-anchor: --menu) {
+    .menu {
+        inset: auto;
+        min-width: max(14rem, anchor-size(width));
+        margin: var(--space-1) 0;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block, flip-inline;
+    }
+}
+
+.menu:popover-open {
+    transition: opacity var(--duration) var(--ease), translate var(--duration) var(--ease);
+}
+
+@starting-style {
+    .menu:popover-open {
+        opacity: 0;
+        translate: 0 calc(-1 * var(--space-1));
+    }
+}
+
+.menu__label {
+    padding: var(--space-3) var(--space-3) var(--space-1);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.menu__label:not(:first-child) {
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-line);
+}
+
+.menu__item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--duration) var(--ease), color var(--duration) var(--ease);
+}
+
+.menu__item:hover {
+    background-color: var(--color-sunk);
+}
+
+.menu__item:focus-visible {
+    outline-offset: -2px;
+}
+
+.menu__item--danger {
+    color: var(--color-red);
+}
+
+.menu__item--danger:hover {
+    background-color: var(--color-red);
+    color: var(--color-on-red);
+}
+
 /* A destructive action stands alone, away from the others. */
 
 .danger-zone {

@@ -101,6 +101,19 @@
                 <button class="button button--danger" type="button">Supprimer</button>
                 <button class="button" type="button" disabled>Indisponible</button>
             </div>
+            <p>Plus de 2 actions sur un même sujet s’ouvrent depuis un seul bouton, en groupes. 1 ou 2 actions restent des boutons.</p>
+            <div class="actions">
+                {% set menu_items %}
+                    <p class="menu__label">État</p>
+                    <button class="menu__item" type="button">Mettre hors-service</button>
+                    <button class="menu__item" type="button">Envoyer en maintenance</button>
+                    <button class="menu__item menu__item--danger" type="button">Décommissionner</button>
+                    <p class="menu__label">Unité</p>
+                    <button class="menu__item" type="button">QR code</button>
+                    <button class="menu__item" type="button">Retirer</button>
+                {% endset %}
+                {{ include('_action_menu.html.twig', {id: 'guide-menu', label: 'Actions', content: menu_items}) }}
+            </div>
             <div class="danger-zone">
                 <p>Une action destructive reste seule, séparée des autres actions.</p>
                 <button class="button button--danger" type="button">Supprimer</button>

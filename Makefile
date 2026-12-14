@@ -81,9 +81,10 @@ stan: vendor/ ## Run the static analysis
 	@$(DOCKER_COMPOSE) exec -T php ./vendor/bin/phpstan analyse --ansi --memory-limit 1G
 
 .PHONY: lint
-lint: ## Lint the container, the YAML files and the Doctrine mapping
+lint: ## Lint the container, the YAML files, the Twig templates and the Doctrine mapping
 	@$(DOCKER_COMPOSE) exec -T php bin/console lint:container
 	@$(DOCKER_COMPOSE) exec -T php bin/console lint:yaml --parse-tags config
+	@$(DOCKER_COMPOSE) exec -T php bin/console lint:twig templates
 	@$(DOCKER_COMPOSE) exec -T php bin/console doctrine:schema:validate
 
 .PHONY: qa

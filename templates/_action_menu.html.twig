@@ -1,0 +1,12 @@
+{#
+ # A button that opens a menu of actions, for a list of more than 2 actions (issue #19). A shorter list keeps its
+ # buttons. The menu is a popover: the browser opens it, and closes it on Escape or on a click outside, without
+ # JavaScript. CSS anchor positioning places it under its button.
+ #
+ # "id" must be unique in the page. "label" is the text of the button, and "accessible_label", when set, its accessible
+ # name. "content" is the items of the menu, rendered with the "menu__item" and "menu__label" classes.
+ #}
+<button class="button button--secondary menu-button" type="button" popovertarget="{{ id }}" style="anchor-name: --{{ id }}"{% if accessible_label is defined %} aria-label="{{ accessible_label }}"{% endif %}>{{ label }}</button>
+<div class="menu" id="{{ id }}" popover style="position-anchor: --{{ id }}">
+    {{ content }}
+</div>
