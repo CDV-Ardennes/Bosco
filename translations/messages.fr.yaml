@@ -166,6 +166,8 @@ inventory:
         no_remaining_unit: Toutes les unités ont une fiche.
         sheets: Fiches
         no_sheet: Aucune fiche pour le moment.
+        drafts: Brouillons
+        validated_sheets: Fiches validées
         close: Validation
         close_help: La validation clôt l’inventaire. Ses fiches ne pourront plus changer.
         close_missing: '{1}La validation clôt l’inventaire, et l’unité sans fiche passera à l’état « Manquante ».|]1,Inf[La validation clôt l’inventaire, et les %count% unités sans fiche passeront à l’état « Manquante ».'

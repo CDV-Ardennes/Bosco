@@ -527,6 +527,15 @@
     text-align: center;
 }
 
+/* A count after a section title: the items of the section that wait for an action. */
+h2 > .count {
+    display: inline-block;
+    margin-inline-start: var(--space-2);
+    line-height: 1.5rem;
+    letter-spacing: 0;
+    vertical-align: middle;
+}
+
 /*
  * Choice plates: one plate per choice of an expanded choice field. A choice of equipment state shows its state tag,
  * a choice with an explanation shows it under the name.

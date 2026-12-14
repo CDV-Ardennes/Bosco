@@ -357,7 +357,7 @@ The page header holds the `h1`, an optional muted context line, and the actions.
 `.plate` puts content that is not a bib (a form, a definition list) on a plate with 1.5rem padding. A form on a plate is at most 40rem wide. Tables are plates: a sunk header row with a 2px ink rule, 1px line between rows, sunk hover. Definition lists are a two-column grid of muted labels and values.
 
 ### Flash and count
-Flashes are 4px-radius boxes with a 1px border: green border and green tint for success, red border and red tint for errors, ink text in both. The count badge is a red pill with on-red 700 text at 0.8125rem, on a navigation link.
+Flashes are 4px-radius boxes with a 1px border: green border and green tint for success, red border and red tint for errors, ink text in both. The count badge is a red pill with on-red 700 text at 0.8125rem, on a navigation link or after a section title. It counts what waits for an action, such as the draft sheets of an inventory, which block its closing.
 
 ### Empty state
 `.empty`: a 2px dashed line border on a 6px radius, muted centred text, 2rem by 1.5rem padding.
