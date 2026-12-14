@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Application\Inventory;
 
 use App\Application\Inventory\InventorySheetSaver;
+use App\Application\Notification\NotifyAssociation;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\Inventory;
@@ -11,10 +12,13 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\NotificationMailer;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\Service\TransactionRunner;
 use App\Domain\ValueObject\Email;
 use Finite\StateMachine;
+use Psr\Log\NullLogger;
 
 abstract class InventoryUseCaseTestCase extends EquipmentUseCaseTestCase
 {
@@ -87,6 +91,15 @@ abstract class InventoryUseCaseTestCase extends EquipmentUseCaseTestCase
             $photoStorage ?? self::createStub(PhotoStorage::class),
             $transactionRunner ?? self::transactionRunner(),
             new StateMachine(),
+        );
+    }
+
+    protected static function notifyAssociation(?NotificationRepository $notificationRepository = null, ?NotificationMailer $notificationMailer = null): NotifyAssociation
+    {
+        return new NotifyAssociation(
+            $notificationRepository ?? self::createStub(NotificationRepository::class),
+            $notificationMailer ?? self::createStub(NotificationMailer::class),
+            new NullLogger(),
         );
     }
 }

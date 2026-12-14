@@ -119,6 +119,19 @@ erDiagram
         UUID actor_id FK "nullable, ON DELETE SET NULL"
     }
 
+    notification {
+        UUID id PK
+        VARCHAR(100) title "translation key"
+        VARCHAR(100) description "translation key"
+        JSONB parameters
+        VARCHAR(100) action_route
+        JSONB action_params
+        TIMESTAMP read_at "nullable"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
     association ||--o{ equipment : "association_id"
@@ -137,3 +150,4 @@ erDiagram
     app_user |o--o{ defect_report : "processed_by_id"
     association |o--o{ audit_log : "association_id"
     app_user |o--o{ audit_log : "actor_id"
+    association ||--o{ notification : "association_id"

@@ -20,6 +20,12 @@
             {label: 'navigation.defect_reports', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
         ]},
     ] %}
+    {# The notifications are for the admins of the association only (ADR 0020). #}
+    {% if is_granted('ASSOCIATION_ADMIN', user.association) %}
+        {% set items = items|merge([
+            {label: 'navigation.notifications', route: 'notification_index', params: slug, routes: 'notification_'},
+        ]) %}
+    {% endif %}
 {% endif %}
 
 {% macro link(item) %}

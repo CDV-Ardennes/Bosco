@@ -9,8 +9,11 @@ use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\InventorySheetStatus;
+use App\Domain\Model\Notification;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\NotificationRepository;
+use App\Domain\Service\NotificationMailer;
 use App\Domain\Service\PhotoStorage;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -27,7 +30,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $inventoryRepository->expects($this->once())->method('save')->with($inventory);
         $transactions = 0;
 
-        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, transactionRunner: self::transactionRunner($transactions)))(
+        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, transactionRunner: self::transactionRunner($transactions)), self::notifyAssociation())(
             $item->association->id, $inventory->id, null, 22, null, 'Two lost.', null, false, self::user($item),
         );
 
@@ -48,7 +51,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $equipmentRepository->expects($this->once())->method('save')->with($item);
         $transactions = 0;
 
-        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver($equipmentRepository, $inventoryRepository, transactionRunner: self::transactionRunner($transactions)))(
+        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver($equipmentRepository, $inventoryRepository, transactionRunner: self::transactionRunner($transactions)), self::notifyAssociation())(
             $item->association->id, $inventory->id, null, 22, null, null, null, true, self::user($item),
         );
 
@@ -64,7 +67,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $inventory = self::inventoryOf($item);
         $inventoryRepository = self::createStub(InventoryRepository::class);
         $inventoryRepository->method('get')->willReturn($inventory);
-        $useCase = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository));
+        $useCase = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository), self::notifyAssociation());
 
         $useCase($item->association->id, $inventory->id, $m1->id, null, EquipmentState::OutOfService, 'Torn strap.', null, true, self::user($item));
         $useCase($item->association->id, $inventory->id, $m2->id, null, EquipmentState::InService, null, null, true, self::user($item));
@@ -80,7 +83,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $inventoryRepository = self::createStub(InventoryRepository::class);
         $inventoryRepository->method('get')->willReturn($inventory);
 
-        new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository))(
+        new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository), self::notifyAssociation())(
             $item->association->id, $inventory->id, null, null, EquipmentState::InMaintenance, null, null, true, self::user($item),
         );
 
@@ -98,7 +101,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $photoStorage->expects($this->once())->method('store')->with(self::stringStartsWith($item->association->id.'/'.$item->id.'/'), $contents);
         $photoStorage->expects($this->never())->method('delete');
 
-        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, photoStorage: $photoStorage))(
+        $sheet = new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, photoStorage: $photoStorage), self::notifyAssociation())(
             $item->association->id, $inventory->id, null, null, EquipmentState::InService, null, new PhotoUpload($contents, 'jpg'), false, self::user($item),
         );
 
@@ -118,7 +121,7 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
         $transactions = 0;
 
         try {
-            new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, photoStorage: $photoStorage, transactionRunner: self::transactionRunner($transactions)))(
+            new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository, photoStorage: $photoStorage, transactionRunner: self::transactionRunner($transactions)), self::notifyAssociation())(
                 $item->association->id, $inventory->id, null, null, EquipmentState::OutOfService, null, new PhotoUpload(self::photo(), 'jpg'), true, self::user($item),
             );
             self::fail('A refused transition was saved.');
@@ -127,5 +130,43 @@ final class RecordInventorySheetTest extends InventoryUseCaseTestCase
 
         self::assertSame(EquipmentState::Planned, $item->state);
         self::assertSame(0, $transactions);
+    }
+
+    public function testANewDraftNotifiesTheAdminsWithoutAnEmail(): void
+    {
+        $item = self::pooled('M1');
+        $inventory = self::inventoryOf($item);
+        $inventoryRepository = self::createStub(InventoryRepository::class);
+        $inventoryRepository->method('get')->willReturn($inventory);
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->once())->method('save')->with(self::callback(static function (Notification $notification) use ($item, $inventory): bool {
+            self::assertSame($item->association, $notification->association);
+            self::assertSame('notification.new_draft_inventory_sheet.description_unit', $notification->description);
+            self::assertSame(['%equipment%' => $item->name, '%author%' => 'Jane Doe', '%unit%' => 'M1'], $notification->parameters);
+            self::assertSame('inventory_show', $notification->actionRoute);
+            self::assertSame(['id' => (string) $item->id, 'inventoryId' => (string) $inventory->id], $notification->actionParams);
+
+            return true;
+        }));
+        $notificationMailer = $this->createMock(NotificationMailer::class);
+        $notificationMailer->expects($this->never())->method('sendToAdmins');
+
+        new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository), self::notifyAssociation($notificationRepository, $notificationMailer))(
+            $item->association->id, $inventory->id, $item->units()[0]->id, null, EquipmentState::InService, null, null, false, self::user($item),
+        );
+    }
+
+    public function testAValidatedSheetNotifiesNobody(): void
+    {
+        $item = self::individual();
+        $inventory = self::inventoryOf($item);
+        $inventoryRepository = self::createStub(InventoryRepository::class);
+        $inventoryRepository->method('get')->willReturn($inventory);
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->never())->method('save');
+
+        new RecordInventorySheet($inventoryRepository, $this->saver(inventoryRepository: $inventoryRepository), self::notifyAssociation($notificationRepository))(
+            $item->association->id, $inventory->id, null, null, EquipmentState::InMaintenance, null, null, true, self::user($item),
+        );
     }
 }

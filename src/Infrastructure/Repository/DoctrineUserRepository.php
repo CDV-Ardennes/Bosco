@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Repository;
 
 use App\Domain\Exception\UserException;
+use App\Domain\Model\Role;
 use App\Domain\Model\User;
 use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Email;
@@ -29,6 +30,14 @@ final readonly class DoctrineUserRepository implements UserRepository
     {
         return $this->em->getRepository(User::class)->findBy(
             ['association' => $associationId],
+            ['lastName' => 'ASC', 'firstName' => 'ASC'],
+        );
+    }
+
+    public function listAdminsByAssociation(AssociationId $associationId): array
+    {
+        return $this->em->getRepository(User::class)->findBy(
+            ['association' => $associationId, 'role' => Role::AssociationAdmin],
             ['lastName' => 'ASC', 'firstName' => 'ASC'],
         );
     }

@@ -11,6 +11,15 @@
                 <h1>{% for word in association.name|split(' ') %}{% if '-' in word %}<span class="nowrap">{{ word }}</span>{% else %}{{ word }}{% endif %}{{ loop.last ? '' : ' ' }}{% endfor %}</h1>
                 <p class="page-header__context">{{ today|format_date(pattern: 'EEEE d MMMM', locale: 'fr')|capitalize }} · {{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
             </div>
+            {# Only the admins get the notifications (ADR 0020). #}
+            {% if unread_notifications is not null %}
+                <div class="actions">
+                    <a class="button button--secondary" href="{{ path('notification_index', slug) }}">
+                        {{- 'dashboard.notifications'|trans -}}
+                        {% if unread_notifications > 0 %} <span class="count" aria-label="{{ 'dashboard.unread_notifications'|trans({'%count%': unread_notifications}) }}">{{ unread_notifications }}</span>{% endif -%}
+                    </a>
+                </div>
+            {% endif %}
         </header>
 
         <section class="section" aria-labelledby="categories-title">
