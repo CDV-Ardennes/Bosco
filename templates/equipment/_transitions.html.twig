@@ -6,7 +6,7 @@
 {% for transition in finite_reachable_transitions(subject) %}
     {% set danger = transition.name == 'decommission' %}
     <form method="post" action="{{ path(route, params|merge({transition: transition.name})) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
         <button class="{{ in_menu|default(false) ? 'menu__item' ~ (danger ? ' menu__item--danger') : 'button ' ~ (danger ? 'button--danger' : 'button--secondary') }}" type="submit"{% if unit_label is defined %} aria-label="{{ 'equipment.action.unit_transition_label'|trans({'%transition%': ('equipment_transition.' ~ transition.name)|trans, '%label%': unit_label}) }}"{% endif %}>{{ ('equipment_transition.' ~ transition.name)|trans }}</button>
     </form>
 {% else %}

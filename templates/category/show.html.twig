@@ -38,7 +38,7 @@
 
     <form class="danger-zone" method="post" action="{{ path('category_delete', {slug: association.slug.value, id: category.id}) }}">
         <p>{{ 'category.show.delete_help'|trans }}</p>
-        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
         <button class="button button--danger" type="submit">{{ 'category.action.delete'|trans }}</button>
     </form>
 {% endblock %}

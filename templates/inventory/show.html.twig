@@ -85,7 +85,7 @@
             {% else %}
                 <form method="post" action="{{ path('inventory_close', inventory_params) }}">
                     <p>{{ (pooled and remaining_units is not empty ? 'inventory.show.close_missing' : 'inventory.show.close_help')|trans({'%count%': remaining_units|length}) }}</p>
-                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                     <button class="button" type="submit">{{ 'inventory.action.close'|trans }}</button>
                 </form>
             {% endif %}

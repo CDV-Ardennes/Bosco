@@ -9,7 +9,7 @@
         <h1>{{ 'notification.index.title'|trans }}{% if unread > 0 %} <span class="count">{{ unread }}</span>{% endif %}</h1>
         {% if unread > 0 %}
             <form class="actions" method="post" action="{{ path('notification_mark_all_as_read', slug) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                 <button class="button button--secondary" type="submit">{{ 'notification.action.mark_all_as_read'|trans }}</button>
             </form>
         {% endif %}
@@ -39,7 +39,7 @@
                                 {{ 'notification.state.read'|trans }}
                             {% else %}
                                 <form method="post" action="{{ path('notification_mark_as_read', slug|merge({id: notification.id})|merge(page)) }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                     <span class="notification__state">{{ 'notification.state.unread'|trans }}</span>
                                     <button class="button button--secondary" type="submit">{{ 'notification.action.mark_as_read'|trans }}</button>
                                 </form>
