@@ -108,6 +108,17 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   non-interactive shell then waits forever. Pass all the arguments, with
   `--no-interaction`.
 
+## Planning a task
+
+These rules apply to every task planned in a worktree:
+
+- Ask every question that the task needs before you write the plan.
+- Make no architecture choice by yourself. Ask the user about each one: a new
+  dependency, the shape of a route, how a page is rendered, a JavaScript
+  pattern, whether to write an ADR...
+- When the task is done, stop the containers (`make down`) and check that
+  `docker compose ps` lists none.
+
 ## Tests
 
 `symfony/test-pack` provides PHPUnit: run `php bin/phpunit`. Extend
