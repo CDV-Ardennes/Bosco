@@ -305,6 +305,11 @@ navigation:
     super_admin: Super administrateur
     logout: Se déconnecter
     menu: Menu
+    theme:
+        label: Thème
+        auto: Auto
+        light: Clair
+        dark: Sombre
 
 dashboard:
     title: Tableau de bord

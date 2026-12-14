@@ -197,7 +197,7 @@ Don't:
 - Don't add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - Don't use icon fonts or glyph icons; draw the few marks (chevrons, pin holes) with CSS borders.
 - Don't show a club colour or theme: club identity is the logo only.
-- Don't add a theme toggle; light and dark follow the device setting.
+- Don't add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.
 - Don't add a second duration or easing curve.
 - Don't add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.
 - Don't colour the printed band of a banded bib unless the word is an equipment state.

@@ -621,7 +621,7 @@
   ],
   "narrative": {
     "northStar": "The Race Bib",
-    "overview": "**Creative North Star: \"The Race Bib\"**\n\nEvery piece of equipment wears its number like a race bib or a sail number: big, black, unmissable, with a coloured band on top that says its state. The interface is race-day material: an ink-black rail on the left, a pale grey ground, and white plates pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.\n\nThe system refuses the category default of a SaaS admin: grey KPI tiles, a blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state, and the only other colour is Bosco's red. Black carries the weight: the rail, the primary action, the numbers.\n\nLight and dark follow the device setting (`prefers-color-scheme`). There is no toggle. In dark mode the ground and plates become dark greys, ink becomes off-white, and the rail stays the darkest surface, set off from the page by a 1px rail line.",
+    "overview": "**Creative North Star: \"The Race Bib\"**\n\nEvery piece of equipment wears its number like a race bib or a sail number: big, black, unmissable, with a coloured band on top that says its state. The interface is race-day material: an ink-black rail on the left, a pale grey ground, and white plates pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.\n\nThe system refuses the category default of a SaaS admin: grey KPI tiles, a blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state, and the only other colour is Bosco's red. Black carries the weight: the rail, the primary action, the numbers.\n\nLight and dark follow the device setting (`prefers-color-scheme`) by default. The theme selector of the rail footer lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become dark greys, ink becomes off-white, and the rail stays the darkest surface, set off from the page by a 1px rail line.",
     "keyCharacteristics": [
       "White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.",
       "Archivo for text, Archivo Narrow for numbers only.",
@@ -676,7 +676,7 @@
       "**Don't** add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.",
       "**Don't** use icon fonts or glyph icons; draw the few marks (chevrons, pin holes) with CSS borders.",
       "**Don't** show a club colour or theme: club identity is the logo only.",
-      "**Don't** add a theme toggle; light and dark follow the device setting.",
+      "**Don't** add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.",
       "**Don't** add a second duration or easing curve.",
       "**Don't** add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.",
       "**Don't** colour the printed band of a banded bib unless the word is an equipment state."

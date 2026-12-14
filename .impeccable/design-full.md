@@ -186,7 +186,7 @@ Every piece of equipment wears its number like a race bib or a sail number: big,
 
 The system refuses the category default of a SaaS admin: grey KPI tiles, a blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state, and the only other colour is Bosco's red. Black carries the weight: the rail, the primary action, the numbers.
 
-Light and dark follow the device setting (`prefers-color-scheme`). There is no toggle. In dark mode the ground and plates become dark greys, ink becomes off-white, and the rail stays the darkest surface, set off from the page by a 1px rail line.
+Light and dark follow the device setting (`prefers-color-scheme`) by default. The theme selector of the rail footer lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become dark greys, ink becomes off-white, and the rail stays the darkest surface, set off from the page by a 1px rail line.
 
 **Key Characteristics:**
 - White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.
@@ -317,12 +317,13 @@ Every Symfony form goes through the theme `templates/form/theme.html.twig`. A fi
 - A form ends with `.form-actions` above a 1px line: the primary button, then a muted "Annuler" link. On a phone, the buttons take the full width.
 
 ### Navigation rail
-Ink background. From top to bottom: the "Bosco." mark (800, 1.5rem, white, red full stop), the club block, the two-level navigation, and the footer with the user and the logout button.
+Ink background. From top to bottom: the "Bosco." mark (800, 1.5rem, white, red full stop), the club block, the two-level navigation, and the footer with the user, the theme selector and the logout button.
 - **Links:** minimum height 2.5rem, 600, 4px radius. Hover: rail hover. Current page (`aria-current="page"`): a white plate with ink text.
 - **Narrow screens:** a compact top bar with a "Menu" button (rail-line border, white 700 text) that folds the navigation and the footer.
 - **Groups:** a `<details>` with a drawn chevron that turns from right to down. Nested links are indented by 2rem and use weight 400.
 - **Focus:** white outline inside the rail.
 - **Logout:** an outlined rail button (1px rail line).
+- **Theme selector:** "Auto", "Clair" and "Sombre" in one segmented bar of radio buttons (1px rail line, 4px radius at the ends). The chosen segment is a white plate with ink text, like the current link. The selector shows only when JavaScript runs.
 
 ### Club badge
 Club identity is a logo only. Until associations can upload a logo, a white circle (2.5rem) shows up to three initials of the association name in Archivo Narrow 700, skipping short French words ("de", "des", "la"...). It sits in a block with a 1px rail-line border, next to the club name.
@@ -361,7 +362,7 @@ Flashes are 4px-radius boxes with a 1px border: green border and green tint for 
 - **Don't** add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - **Don't** use icon fonts or glyph icons; draw the few marks (chevrons, pin holes) with CSS borders.
 - **Don't** show a club colour or theme: club identity is the logo only.
-- **Don't** add a theme toggle; light and dark follow the device setting.
+- **Don't** add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.
 - **Don't** add a second duration or easing curve.
 - **Don't** add shadows other than `--shadow-plate` and the `--shadow-lift` of a bib link.
 - **Don't** colour the printed band of a banded bib unless the word is an equipment state.

@@ -67,6 +67,15 @@
             <span class="sidebar__user-email">{{ user.email.value }}</span>
             <span class="sidebar__user-context">{{ user.association ? user.association.name : 'navigation.super_admin'|trans }}</span>
         </p>
+        <fieldset class="theme-switch" {{ stimulus_controller('theme') }} hidden>
+            <legend class="theme-switch__legend">{{ 'navigation.theme.label'|trans }}</legend>
+            {% for theme in ['auto', 'light', 'dark'] %}
+                <label class="theme-switch__option">
+                    <input type="radio" name="theme" value="{{ theme }}" {{ stimulus_action('theme', 'select', 'change') }}>
+                    {{ ('navigation.theme.' ~ theme)|trans }}
+                </label>
+            {% endfor %}
+        </fieldset>
         {{ logout_button('navigation.logout'|trans, attr: {class: 'sidebar__logout'}) }}
     </footer>
 </aside>
