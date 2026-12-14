@@ -22,6 +22,10 @@ final class EquipmentUnitData
     #[Assert\NotNull(message: 'Choose a state.')]
     public ?EquipmentState $state = EquipmentState::InService;
 
+    /** In euro cents. Null when the unit takes the price at arrival of its equipment. */
+    #[Assert\PositiveOrZero]
+    public ?int $priceAtArrival = null;
+
     public function __construct(public readonly Equipment $equipment)
     {
     }

@@ -64,7 +64,7 @@ final readonly class AddEquipmentUnit
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->label && null !== $data->state);
-            ($this->addUnit)($association->id, $equipment->id, $data->label, $data->state);
+            ($this->addUnit)($association->id, $equipment->id, $data->label, $data->state, $data->priceAtArrival);
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);

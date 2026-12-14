@@ -76,7 +76,11 @@ equipment:
         serial_number: Numéro de série ou immatriculation
         inventory_entry_date: Date d’entrée à l’inventaire
         manufacturing_year: Année de fabrication
-        purchase_value: Valeur d’achat (€)
+        price_at_arrival: Prix à l’arrivée (€)
+        price_help: Pour un seul article.
+        yearly_decrease: Dégressivité par an (%)
+        yearly_decrease_help: Pourcentage du prix à l’arrivée retiré à chaque date anniversaire de l’entrée à l’inventaire, par exemple 12,5.
+        estimated_replacement_price: Prix de remplacement estimé (€)
         location: Emplacement
         internal_reference: Référence interne
         notes: Notes
@@ -95,6 +99,8 @@ equipment:
         unit_transition_label: '%transition% : unité %label%'
         unit_menu_label: 'Actions : unité %label%'
         change_state: Changer l’état
+        edit_unit_price: Modifier le prix
+        edit_unit_price_label: 'Modifier le prix : unité %label%'
     index:
         title: Matériel
         title_category: 'Matériel : %category%'
@@ -127,6 +133,12 @@ equipment:
         field:
             label: Identifiant
             label_help: Par exemple M1, M2 ou XL1.
+            price_at_arrival: Prix à l’arrivée (€)
+            price_at_arrival_help: Laissez vide pour reprendre le prix à l’arrivée du matériel.
+        show:
+            equipment_price: Prix du matériel
+        edit:
+            title: Prix de l’unité %label%
     flash:
         created: Le matériel a été créé.
         updated: Le matériel a été modifié.
@@ -136,6 +148,20 @@ equipment:
         transition_not_allowed: Ce changement d’état n’est pas possible depuis l’état actuel.
         unit_added: L’unité a été ajoutée.
         unit_removed: L’unité a été retirée.
+        unit_updated: Le prix de l’unité a été modifié.
+    valuation:
+        title: Valorisation du matériel
+        context: Valeur actuelle au %date%. Le matériel prévu et décommissionné n’est pas compté.
+        caption: Valeur du matériel par catégorie
+        equipment: Matériel
+        quantity: Quantité
+        total_price_at_arrival: Prix à l’arrivée total
+        total_current_value: Valeur actuelle totale
+        subtotal: 'Sous-total : %category%'
+        total: Total de l’association
+        no_price: Prix incomplet
+        incomplete: '{1}1 matériel n’a pas de prix pour tous ses articles : le total est incomplet.|]1,Inf[%count% matériels n’ont pas de prix pour tous leurs articles : le total est incomplet.'
+        empty: Aucun matériel compté pour le moment.
 
 inventory_status:
     in_progress: En cours
@@ -310,6 +336,7 @@ navigation:
     equipment: Matériel
     categories: Catégories
     defect_reports: Signalements
+    valuation: Valorisation
     notifications: Notifications
     access_tokens: Jetons d’accès
     platform: Plateforme

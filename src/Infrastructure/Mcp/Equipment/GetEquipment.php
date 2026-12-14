@@ -9,7 +9,7 @@ use App\Infrastructure\Security\AssociationVoter;
 
 #[McpTool(
     name: 'get_equipment',
-    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its units with their labels and states (pooled mode), and the id of its inventory session in progress.',
+    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its prices, its units with their labels, states and prices (pooled mode), and the id of its inventory session in progress.',
     annotations: ['readOnlyHint' => true],
     security: 'is_granted("'.AssociationVoter::MEMBER.'", user.association)',
     input: GetEquipmentInput::class,
@@ -25,8 +25,12 @@ final readonly class GetEquipment
         /** Y-m-d */
         public string $inventoryEntryDate,
         public ?string $manufacturingYear,
-        /** in euro cents */
-        public ?int $purchaseValue,
+        /** the value of one item when it entered the inventory, in euro cents */
+        public ?int $priceAtArrival,
+        /** the percentage of the price at arrival lost each full year */
+        public ?float $yearlyDecrease,
+        /** what one item would cost today, in euro cents */
+        public ?int $estimatedReplacementPrice,
         public ?string $notes,
         public array $units,
         /** the inventory session in progress, see start_or_resume_inventory */
@@ -40,7 +44,9 @@ final readonly class GetEquipment
             EquipmentSummary::fromEquipment($equipment),
             $equipment->inventoryEntryDate->format('Y-m-d'),
             $equipment->manufacturingYear?->value,
-            $equipment->purchaseValue,
+            $equipment->priceAtArrival,
+            null === $equipment->yearlyDecrease ? null : $equipment->yearlyDecrease->hundredths / 100,
+            $equipment->estimatedReplacementPrice,
             $equipment->notes,
             array_map(UnitView::fromUnit(...), $equipment->units()),
             $inventoryInProgressId,

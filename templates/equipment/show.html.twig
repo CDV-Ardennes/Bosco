@@ -56,8 +56,12 @@
             <dd>{{ equipment.inventoryEntryDate|date('d/m/Y') }}</dd>
             <dt>{{ 'equipment.field.manufacturing_year'|trans }}</dt>
             <dd>{{ equipment.manufacturingYear.value ?? 'equipment.show.none'|trans }}</dd>
-            <dt>{{ 'equipment.field.purchase_value'|trans }}</dt>
-            <dd>{{ equipment.purchaseValue is null ? 'equipment.show.none'|trans : (equipment.purchaseValue / 100)|format_currency('EUR', locale: 'fr') }}</dd>
+            <dt>{{ 'equipment.field.price_at_arrival'|trans }}</dt>
+            <dd>{{ equipment.priceAtArrival is null ? 'equipment.show.none'|trans : (equipment.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</dd>
+            <dt>{{ 'equipment.field.yearly_decrease'|trans }}</dt>
+            <dd>{{ equipment.yearlyDecrease is null ? 'equipment.show.none'|trans : (equipment.yearlyDecrease.hundredths / 10000)|format_number({max_fraction_digit: 2}, style: 'percent', locale: 'fr') }}</dd>
+            <dt>{{ 'equipment.field.estimated_replacement_price'|trans }}</dt>
+            <dd>{{ equipment.estimatedReplacementPrice is null ? 'equipment.show.none'|trans : (equipment.estimatedReplacementPrice / 100)|format_currency('EUR', locale: 'fr') }}</dd>
             <dt>{{ 'equipment.field.location'|trans }}</dt>
             <dd>{{ equipment.location ?? 'equipment.show.none'|trans }}</dd>
             <dt>{{ 'equipment.field.internal_reference'|trans }}</dt>
@@ -102,6 +106,7 @@
                         <tr>
                             <th scope="col">{{ 'equipment.unit.field.label'|trans }}</th>
                             <th scope="col">{{ 'equipment.field.state'|trans }}</th>
+                            <th scope="col">{{ 'equipment.unit.field.price_at_arrival'|trans }}</th>
                             <th scope="col">{{ 'equipment.show.actions'|trans }}</th>
                         </tr>
                     </thead>
@@ -109,13 +114,14 @@
                         {% for unit in equipment.units %}
                             {% set unit_params = params|merge({unitId: unit.id}) %}
                             {% set has_qr_code = unit.state.value != 'decommissioned' %}
-                            {# The transitions, the QR code and "Retirer". #}
-                            {% set in_menu = finite_reachable_transitions(unit)|length + (has_qr_code ? 1 : 0) + 1 > 2 %}
+                            {# The transitions, the QR code, "Modifier le prix" and "Retirer". #}
+                            {% set in_menu = finite_reachable_transitions(unit)|length + (has_qr_code ? 1 : 0) + 2 > 2 %}
                             {% set item_class = in_menu ? 'menu__item' : 'button button--secondary' %}
                             {% set unit_actions %}
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.field.state'|trans }}</p>{% endif %}
                                 {{ include('equipment/_transitions.html.twig', {subject: unit, route: 'equipment_unit_transition', params: unit_params, unit_label: unit.label, in_menu: in_menu}) }}
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.show.unit'|trans }}</p>{% endif %}
+                                <a class="{{ item_class }}" href="{{ path('equipment_unit_edit', unit_params) }}" aria-label="{{ 'equipment.action.edit_unit_price_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.edit_unit_price'|trans }}</a>
                                 {% if has_qr_code %}
                                     <a class="{{ item_class }}" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
                                 {% endif %}
@@ -127,6 +133,7 @@
                             <tr>
                                 <td class="units__label">{{ unit.label }}</td>
                                 <td>{{ include('equipment/_state.html.twig', {value: unit.state.value}) }}</td>
+                                <td class="nowrap">{{ unit.priceAtArrival is null ? 'equipment.unit.show.equipment_price'|trans : (unit.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</td>
                                 <td>
                                     <div class="actions units__actions">
                                         {% if in_menu %}

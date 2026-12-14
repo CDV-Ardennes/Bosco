@@ -1,0 +1,20 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'equipment.unit.edit.title'|trans({'%label%': unit.label}) }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set show_path = path('equipment_show', {slug: association.slug.value, id: equipment.id}) %}
+    <a class="back-link" href="{{ show_path }}">{{ 'form.back_to'|trans({'%name%': equipment.name}) }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'equipment.unit.edit.title'|trans({'%label%': unit.label}) }}</h1>
+            <p class="page-header__context">{{ equipment.name }} · {{ equipment.category.name }}</p>
+        </div>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'equipment.action.save'|trans, cancel_path: show_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

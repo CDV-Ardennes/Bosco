@@ -10,13 +10,15 @@ namespace App\Application\Inventory;
 final readonly class EquipmentImportRow
 {
     /**
-     * @param string|null  $inventoryEntryDate Y-m-d, today by default
-     * @param string|null  $state              the initial state, in_service by default: of the equipment, or of the units
-     *                                         of a pooled equipment
-     * @param int|null     $quantity           required for the quantity mode
-     * @param string|null  $serialNumber       for the individual mode
-     * @param list<string> $unitLabels         the units of a pooled equipment
-     * @param int|null     $purchaseValue      in euro cents
+     * @param string|null  $inventoryEntryDate        Y-m-d, today by default
+     * @param string|null  $state                     the initial state, in_service by default: of the equipment, or of the units
+     *                                                of a pooled equipment
+     * @param int|null     $quantity                  required for the quantity mode
+     * @param string|null  $serialNumber              for the individual mode
+     * @param list<string> $unitLabels                the units of a pooled equipment
+     * @param int|null     $priceAtArrival            in euro cents
+     * @param string|null  $yearlyDecrease            a percentage from 0 to 100, with at most two decimals
+     * @param int|null     $estimatedReplacementPrice in euro cents
      */
     public function __construct(
         public string $categoryId,
@@ -29,8 +31,10 @@ final readonly class EquipmentImportRow
         public ?string $location = null,
         public ?string $internalReference = null,
         public ?string $notes = null,
-        public ?int $purchaseValue = null,
+        public ?int $priceAtArrival = null,
         public ?string $manufacturingYear = null,
+        public ?string $yearlyDecrease = null,
+        public ?int $estimatedReplacementPrice = null,
     ) {
     }
 }

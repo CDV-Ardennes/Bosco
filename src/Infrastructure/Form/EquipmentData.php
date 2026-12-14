@@ -8,6 +8,7 @@ use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use App\Infrastructure\Validator\ValidValueObject;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -29,7 +30,15 @@ final class EquipmentData
 
     /** In euro cents. */
     #[Assert\PositiveOrZero]
-    public ?int $purchaseValue = null;
+    public ?int $priceAtArrival = null;
+
+    /** A percentage, such as "12,5". */
+    #[ValidValueObject(YearlyDecrease::class)]
+    public ?string $yearlyDecrease = null;
+
+    /** In euro cents. */
+    #[Assert\PositiveOrZero]
+    public ?int $estimatedReplacementPrice = null;
 
     #[Assert\Length(max: EquipmentDetails::LOCATION_MAX_LENGTH, normalizer: 'trim')]
     public ?string $location = null;
@@ -59,7 +68,9 @@ final class EquipmentData
         $data->name = $equipment->name;
         $data->inventoryEntryDate = $equipment->inventoryEntryDate;
         $data->manufacturingYear = $equipment->manufacturingYear?->value;
-        $data->purchaseValue = $equipment->purchaseValue;
+        $data->priceAtArrival = $equipment->priceAtArrival;
+        $data->yearlyDecrease = null === $equipment->yearlyDecrease ? null : str_replace('.', ',', $equipment->yearlyDecrease->value);
+        $data->estimatedReplacementPrice = $equipment->estimatedReplacementPrice;
         $data->location = $equipment->location;
         $data->internalReference = $equipment->internalReference;
         $data->notes = $equipment->notes;
@@ -84,7 +95,9 @@ final class EquipmentData
             $this->notes,
             $this->location,
             $this->internalReference,
-            $this->purchaseValue,
+            $this->priceAtArrival,
+            null === $this->yearlyDecrease || '' === trim($this->yearlyDecrease) ? null : new YearlyDecrease($this->yearlyDecrease),
+            $this->estimatedReplacementPrice,
         );
     }
 }

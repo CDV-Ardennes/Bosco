@@ -42,6 +42,10 @@ class EquipmentUnit
     #[Column(length: 16, enumType: EquipmentState::class)]
     public private(set) EquipmentState $state;
 
+    /** In euro cents. Null when the unit takes the price at arrival of its equipment. */
+    #[Column(nullable: true)]
+    public private(set) ?int $priceAtArrival;
+
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
 
@@ -51,7 +55,7 @@ class EquipmentUnit
     /**
      * @internal use Equipment::addUnit()
      */
-    public function __construct(Equipment $equipment, string $label, EquipmentState $state)
+    public function __construct(Equipment $equipment, string $label, EquipmentState $state, ?int $priceAtArrival = null)
     {
         if (!$state->isInitial()) {
             throw EquipmentException::invalidInitialState($state);
@@ -61,6 +65,7 @@ class EquipmentUnit
         $this->equipment = $equipment;
         $this->label = self::validLabel($label);
         $this->state = $state;
+        $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
@@ -81,6 +86,38 @@ class EquipmentUnit
     }
 
     /**
+     * The price at arrival of the unit, or the price of its equipment when the unit has none.
+     *
+     * @return int|null in euro cents
+     */
+    public function effectivePriceAtArrival(): ?int
+    {
+        return $this->priceAtArrival ?? $this->equipment->priceAtArrival;
+    }
+
+    /**
+     * The current value of the unit: its effective price at arrival, with the yearly decrease and the inventory entry
+     * date of its equipment. Null when neither the unit nor the equipment has a price.
+     *
+     * @return int|null in euro cents
+     */
+    public function currentValue(): ?int
+    {
+        $price = $this->effectivePriceAtArrival();
+
+        return null === $price ? null : $this->equipment->valueOf($price);
+    }
+
+    /**
+     * @internal use Equipment::changeUnitPriceAtArrival()
+     */
+    public function changePriceAtArrival(?int $priceAtArrival): void
+    {
+        $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
+        $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
      * @internal use Equipment::applyUnitTransition()
      */
     public function applyTransition(StateMachine $stateMachine, string $transition): void
@@ -92,5 +129,14 @@ class EquipmentUnit
         }
 
         $this->updatedAt = Clock::get()->now();
+    }
+
+    private static function validPriceAtArrival(?int $priceAtArrival): ?int
+    {
+        if (null !== $priceAtArrival && $priceAtArrival < 0) {
+            throw EquipmentException::negativePriceAtArrival();
+        }
+
+        return $priceAtArrival;
     }
 }

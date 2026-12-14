@@ -31,9 +31,14 @@ final class EquipmentException extends \DomainException implements Exception
         return new self(\sprintf('The %s of an equipment cannot be longer than %d characters.', $field, $maxLength));
     }
 
-    public static function negativePurchaseValue(): self
+    public static function negativePriceAtArrival(): self
     {
-        return new self('The purchase value of an equipment cannot be negative.');
+        return new self('The price at arrival of an equipment or a unit cannot be negative.');
+    }
+
+    public static function negativeReplacementPrice(): self
+    {
+        return new self('The estimated replacement price of an equipment cannot be negative.');
     }
 
     public static function categoryModeMismatch(ProcessingMode $expected, ProcessingMode $actual): self

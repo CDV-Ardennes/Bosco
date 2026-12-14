@@ -16,7 +16,7 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
 {
     private const array FIELDS = [
         'categoryId', 'name', 'inventoryEntryDate', 'state', 'quantity', 'serialNumber', 'unitLabels', 'location',
-        'internalReference', 'notes', 'purchaseValue', 'manufacturingYear',
+        'internalReference', 'notes', 'priceAtArrival', 'manufacturingYear', 'yearlyDecrease', 'estimatedReplacementPrice',
     ];
 
     public function __construct(
@@ -51,6 +51,10 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
     {
         $row = array_intersect_key($row, array_flip(self::FIELDS));
         $row['unitLabels'] ??= [];
+        // The JSON number becomes the text that YearlyDecrease parses, so that a third decimal is still refused.
+        if (\is_int($row['yearlyDecrease'] ?? null) || \is_float($row['yearlyDecrease'] ?? null)) {
+            $row['yearlyDecrease'] = (string) $row['yearlyDecrease'];
+        }
 
         // @phpstan-ignore argument.type (the JSON schema of the tool has checked the type of each field)
         return new EquipmentImportRow(...$row);

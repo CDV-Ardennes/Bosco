@@ -1,0 +1,69 @@
+{% extends 'layout.html.twig' %}
+
+{#
+ # The value of the counted equipment of the association, by category (ADR 0012). The current value is computed on the
+ # day of the request.
+ #}
+{% macro euros(cents) %}{{ (cents / 100)|format_currency('EUR', locale: 'fr') }}{% endmacro %}
+
+{% block title %}{{ 'equipment.valuation.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    <header class="page-header">
+        <div>
+            <h1>{{ 'equipment.valuation.title'|trans }}</h1>
+            <p class="page-header__context">{{ 'equipment.valuation.context'|trans({'%date%': today|date('d/m/Y')}) }}</p>
+        </div>
+    </header>
+
+    {% if valuation.incompleteCount > 0 %}
+        <p class="flash flash-error" role="note">{{ 'equipment.valuation.incomplete'|trans({'%count%': valuation.incompleteCount}) }}</p>
+    {% endif %}
+
+    {% if valuation.categories is empty %}
+        <p class="empty">{{ 'equipment.valuation.empty'|trans }}</p>
+    {% else %}
+        <table class="valuation">
+            <caption class="visually-hidden">{{ 'equipment.valuation.caption'|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'equipment.valuation.equipment'|trans }}</th>
+                    <th scope="col" class="valuation__number">{{ 'equipment.valuation.quantity'|trans }}</th>
+                    <th scope="col" class="valuation__number">{{ 'equipment.valuation.total_price_at_arrival'|trans }}</th>
+                    <th scope="col" class="valuation__number">{{ 'equipment.valuation.total_current_value'|trans }}</th>
+                </tr>
+            </thead>
+            {% for category in valuation.categories %}
+                <tbody>
+                    <tr class="valuation__category">
+                        <th scope="rowgroup" colspan="4">{{ category.category.name }}</th>
+                    </tr>
+                    {% for row in category.rows %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('equipment_show', slug|merge({id: row.equipment.id})) }}">{{ row.equipment.name }}</a>
+                                {% if not row.complete %}<span class="valuation__incomplete">{{ 'equipment.valuation.no_price'|trans }}</span>{% endif %}
+                            </td>
+                            <td class="valuation__number">{{ row.quantity }}</td>
+                            <td class="valuation__number">{{ _self.euros(row.totalPriceAtArrival) }}</td>
+                            <td class="valuation__number">{{ _self.euros(row.totalCurrentValue) }}</td>
+                        </tr>
+                    {% endfor %}
+                    <tr class="valuation__subtotal">
+                        <td colspan="2">{{ 'equipment.valuation.subtotal'|trans({'%category%': category.category.name}) }}</td>
+                        <td class="valuation__number">{{ _self.euros(category.totalPriceAtArrival) }}</td>
+                        <td class="valuation__number">{{ _self.euros(category.totalCurrentValue) }}</td>
+                    </tr>
+                </tbody>
+            {% endfor %}
+            <tfoot>
+                <tr class="valuation__total">
+                    <td colspan="2">{{ 'equipment.valuation.total'|trans }}</td>
+                    <td class="valuation__number">{{ _self.euros(valuation.totalPriceAtArrival) }}</td>
+                    <td class="valuation__number">{{ _self.euros(valuation.totalCurrentValue) }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    {% endif %}
+{% endblock %}

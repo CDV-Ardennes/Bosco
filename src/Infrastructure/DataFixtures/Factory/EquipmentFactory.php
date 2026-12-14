@@ -9,6 +9,7 @@ use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\YearlyDecrease;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -50,7 +51,9 @@ final class EquipmentFactory extends PersistentObjectFactory
             'notes' => null,
             'location' => null,
             'internalReference' => null,
-            'purchaseValue' => null,
+            'priceAtArrival' => null,
+            'yearlyDecrease' => null,
+            'estimatedReplacementPrice' => null,
             'state' => EquipmentState::InService,
             'quantity' => 10,
             'serialNumber' => null,
@@ -68,7 +71,9 @@ final class EquipmentFactory extends PersistentObjectFactory
             \assert(null === $attributes['notes'] || \is_string($attributes['notes']));
             \assert(null === $attributes['location'] || \is_string($attributes['location']));
             \assert(null === $attributes['internalReference'] || \is_string($attributes['internalReference']));
-            \assert(null === $attributes['purchaseValue'] || \is_int($attributes['purchaseValue']));
+            \assert(null === $attributes['priceAtArrival'] || \is_int($attributes['priceAtArrival']));
+            \assert(null === $attributes['yearlyDecrease'] || \is_string($attributes['yearlyDecrease']));
+            \assert(null === $attributes['estimatedReplacementPrice'] || \is_int($attributes['estimatedReplacementPrice']));
             \assert($attributes['state'] instanceof EquipmentState);
             \assert(\is_int($attributes['quantity']));
             \assert(null === $attributes['serialNumber'] || \is_string($attributes['serialNumber']));
@@ -81,7 +86,9 @@ final class EquipmentFactory extends PersistentObjectFactory
                 $attributes['notes'],
                 $attributes['location'],
                 $attributes['internalReference'],
-                $attributes['purchaseValue'],
+                $attributes['priceAtArrival'],
+                null === $attributes['yearlyDecrease'] ? null : new YearlyDecrease($attributes['yearlyDecrease']),
+                $attributes['estimatedReplacementPrice'],
             );
             $category = $attributes['category'];
 

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Amended: 2026-12-14 (value of the equipment, issue #38)
 
 ## Context
 
@@ -36,7 +37,7 @@ uniqueness rules in the form validation, with no unique index.
 - The units of a pooled equipment are `EquipmentUnit` child entities, in the
   table `equipment_unit`. Only `Equipment` creates, changes and removes them.
 - The attributes that every mode shares are passed as one value object,
-  `EquipmentDetails`. The purchase value is an integer in euro cents.
+  `EquipmentDetails`. The prices are integers in euro cents.
 
 ### Lifecycle with Finite
 
@@ -78,6 +79,46 @@ uniqueness rules in the form validation, with no unique index.
 - A unique index on `(equipment_id, label)` refuses an exact duplicate that two
   concurrent requests could save. It doesn't compare without regard to case.
 
+### Value of the equipment
+
+This section was added on 2026-12-14 for issue #38. An association needs the
+value of its equipment for its insurance, its accounts and its purchase plans.
+
+- The price at arrival is the value of one item when it entered the inventory.
+  It is optional and not negative. It replaces the purchase value of the first
+  version: the column `purchase_value` is renamed `price_at_arrival`, and the
+  data is kept. It is the price of one item in every processing mode.
+- A unit of a pooled equipment has its own optional price at arrival. A unit
+  with no price takes the price of its equipment
+  (`EquipmentUnit::effectivePriceAtArrival()`).
+- An equipment has an optional yearly decrease, the value object
+  `YearlyDecrease`: a percentage from 0 to 100 with at most two decimals,
+  stored as `NUMERIC(5, 2)` with the DBAL type `yearly_decrease`. The value
+  object holds the percentage × 100 as an integer, so the computation uses
+  integers only. The form field is a text field, because `NumberType` would
+  round a third decimal instead of refusing it.
+- The decrease is linear. Each full year since the inventory entry date removes
+  the percentage of the price at arrival, rounded half up to the cent, and the
+  value never goes below 0. A year is full on the anniversary of the entry date.
+  The units use the decrease and the entry date of their equipment, each on its
+  own price.
+- The current value is computed with the clock (ADR 0004), never stored:
+  `Equipment::currentValue()` and `EquipmentUnit::currentValue()`.
+- An equipment has an optional estimated replacement price: what one item would
+  cost today. It is an indication, shown on the equipment page only. The
+  current value doesn't use it.
+- The valuation screen (`/{slug}/materiel/valorisation`) is for the admins of
+  the association. The namespace `Domain/Valuation/` builds its rows:
+  `EquipmentValuation` for one equipment, `CategoryValuation` for the subtotals
+  and `AssociationValuation` for the total. `EquipmentRepository::listForValuation()`
+  loads the equipment with their categories and units in one query.
+- An item counts in the valuation in every state except planned and
+  decommissioned. The quantity is 1 for the individual mode, the quantity of the
+  equipment for the quantity mode, and the number of counted units for the
+  pooled mode. An equipment with no counted item is not listed.
+- An item with no price is counted in the quantity and adds nothing to the
+  totals. The screen gives the number of equipment with an incomplete value.
+
 ## Consequences
 
 - A query on `equipment` must know the mode to read the nullable columns. The
@@ -90,3 +131,9 @@ uniqueness rules in the form validation, with no unique index.
   Booking and availability, which come later, will read the states of the units.
 - The transitions are tested with the real `StateMachine` in the unit tests,
   because it is a library class and not an interface of the project.
+- The current value changes every day without a write to the database. A
+  report that needs the value at a past date must pass that date to
+  `YearlyDecrease::valueAfter()`.
+- The valuation screen loads every equipment and unit of the association in one
+  request, with no pagination. A very large inventory would need an aggregate
+  query instead.

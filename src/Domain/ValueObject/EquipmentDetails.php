@@ -23,7 +23,8 @@ final readonly class EquipmentDetails
     public private(set) ?string $internalReference;
 
     /**
-     * @param int|null $purchaseValue in euro cents
+     * @param int|null $priceAtArrival            the value of one item when it entered the inventory, in euro cents
+     * @param int|null $estimatedReplacementPrice what one item would cost today, in euro cents
      */
     public function __construct(
         string $name,
@@ -32,7 +33,9 @@ final readonly class EquipmentDetails
         ?string $notes = null,
         ?string $location = null,
         ?string $internalReference = null,
-        public private(set) ?int $purchaseValue = null,
+        public private(set) ?int $priceAtArrival = null,
+        public private(set) ?YearlyDecrease $yearlyDecrease = null,
+        public private(set) ?int $estimatedReplacementPrice = null,
     ) {
         $name = trim($name);
         if ('' === $name) {
@@ -41,8 +44,11 @@ final readonly class EquipmentDetails
         if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
             throw EquipmentException::textTooLong('name', self::NAME_MAX_LENGTH);
         }
-        if (null !== $purchaseValue && $purchaseValue < 0) {
-            throw EquipmentException::negativePurchaseValue();
+        if (null !== $priceAtArrival && $priceAtArrival < 0) {
+            throw EquipmentException::negativePriceAtArrival();
+        }
+        if (null !== $estimatedReplacementPrice && $estimatedReplacementPrice < 0) {
+            throw EquipmentException::negativeReplacementPrice();
         }
 
         $this->name = $name;

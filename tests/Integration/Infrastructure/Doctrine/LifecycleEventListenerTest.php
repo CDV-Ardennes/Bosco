@@ -173,7 +173,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
         self::assertSame(
             [
-                ['equipment_unit.created', '{"label": "M1", "state": "in_service", "equipment_id": "'.$equipment->id.'"}'],
+                ['equipment_unit.created', '{"label": "M1", "state": "in_service", "equipment_id": "'.$equipment->id.'", "price_at_arrival": null}'],
                 ['equipment_unit.changed', '{"state": ["in_service", "out_of_service"]}'],
                 ['equipment_unit.deleted', '{"label": "M1"}'],
             ],
