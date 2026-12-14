@@ -43,7 +43,7 @@ category:
     action:
         new: Nouvelle catégorie
         edit: Modifier
-        equipment: Voir le matériel
+        all_equipment: Voir tout le matériel (%count%)
         new_equipment: Ajouter du matériel
         delete: Supprimer
         save: Enregistrer
@@ -53,6 +53,8 @@ category:
         empty: Aucune catégorie pour le moment.
     show:
         no_description: Aucune description
+        equipment: Matériel
+        no_equipment: Aucun matériel dans cette catégorie pour le moment.
         delete_help: La suppression est définitive, et elle supprime aussi le matériel de la catégorie.
     new:
         title: Nouvelle catégorie
@@ -335,3 +337,6 @@ admin:
         index:
             title: Associations
             empty: Aucune association pour le moment.
+
+pager:
+    label: Pages

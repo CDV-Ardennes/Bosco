@@ -27,6 +27,7 @@ supersedes the old one, and set the status of the old one to
 | 0016 | [Front-end assets and JavaScript](0016-frontend-assets-and-javascript.md) | Accepted |
 | 0017 | [Public defect reporting](0017-public-defect-reporting.md) | Accepted |
 | 0018 | [Logo in the QR codes](0018-logo-in-the-qr-codes.md)         | Accepted |
+| 0019 | [Pagination](0019-pagination.md)                             | Accepted |
 
 ## Format
 

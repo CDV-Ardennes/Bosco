@@ -8,6 +8,7 @@ use App\Domain\Model\Equipment;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use Pagerfanta\PagerfantaInterface;
 
 interface EquipmentRepository
 {
@@ -22,6 +23,16 @@ interface EquipmentRepository
      * @return list<Equipment> sorted by name
      */
     public function listByAssociation(AssociationId $associationId, ?CategoryId $categoryId = null): array;
+
+    /**
+     * The same list as listByAssociation(), one page at a time.
+     *
+     * @param CategoryId|null $categoryId only the equipment of this category
+     * @param int             $page       from 1
+     *
+     * @return PagerfantaInterface<Equipment>
+     */
+    public function paginateByAssociation(AssociationId $associationId, ?CategoryId $categoryId, int $page, int $maxPerPage): PagerfantaInterface;
 
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool;
 

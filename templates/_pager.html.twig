@@ -1,0 +1,35 @@
+{#
+ # The page links of a Pagerfanta pager, rendered by the "twig" view (config/packages/babdev_pagerfanta.yaml).
+ # The first and the last page have no "Précédent" or "Suivant" link: the bundle template would show a disabled one.
+ #}
+{%- extends '@BabDevPagerfanta/default.html.twig' -%}
+
+{%- block pager_widget -%}
+    <nav class="pager" aria-label="{{ 'pager.label'|trans }}">
+        {{- block('pager') -}}
+    </nav>
+{%- endblock pager_widget -%}
+
+{%- block page_link -%}
+    <a class="pager__item" href="{{- path -}}">{{- page -}}</a>
+{%- endblock page_link -%}
+
+{%- block current_page_link -%}
+    <span class="pager__item pager__item--current" aria-current="page">{{- page -}}</span>
+{%- endblock current_page_link -%}
+
+{%- block previous_page_link -%}
+    <a class="pager__item pager__item--step" href="{{- path -}}" rel="prev">{{- block('previous_page_message') -}}</a>
+{%- endblock previous_page_link -%}
+
+{%- block previous_page_link_disabled -%}{%- endblock previous_page_link_disabled -%}
+
+{%- block next_page_link -%}
+    <a class="pager__item pager__item--step" href="{{- path -}}" rel="next">{{- block('next_page_message') -}}</a>
+{%- endblock next_page_link -%}
+
+{%- block next_page_link_disabled -%}{%- endblock next_page_link_disabled -%}
+
+{%- block ellipsis -%}
+    <span class="pager__gap" aria-hidden="true">&hellip;</span>
+{%- endblock ellipsis -%}

@@ -142,6 +142,27 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame(['Cônes', 'Plots orange'], self::names($this->repository->listByAssociation($association->id, $plots->id)));
     }
 
+    public function testItPaginatesTheEquipmentOfOneAssociationSortedByName(): void
+    {
+        $association = $this->association('Club de voile');
+        $plots = $this->category($association, ProcessingMode::Quantity, 'Plots');
+        $boats = $this->category($association, ProcessingMode::Individual, 'Bateaux');
+        $this->equipment($plots, 'Plots orange');
+        $this->equipment($boats, 'Laser');
+        $this->equipment($plots, 'Cônes');
+        $this->equipment($plots, 'Haies');
+        $this->equipment($this->category($this->association('Club de tennis')), 'Balles');
+
+        $page = $this->repository->paginateByAssociation($association->id, null, 2, 2);
+        self::assertSame(4, $page->getNbResults());
+        self::assertSame(2, $page->getNbPages());
+        self::assertSame(['Laser', 'Plots orange'], self::names(iterator_to_array($page->getCurrentPageResults(), false)));
+
+        $page = $this->repository->paginateByAssociation($association->id, $plots->id, 1, 2);
+        self::assertSame(3, $page->getNbResults());
+        self::assertSame(['Cônes', 'Haies'], self::names(iterator_to_array($page->getCurrentPageResults(), false)));
+    }
+
     public function testACategoryOfAnotherAssociationFiltersNothingIn(): void
     {
         $association = $this->association('Club de voile');

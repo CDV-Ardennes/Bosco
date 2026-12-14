@@ -131,6 +131,15 @@ components:
     height: "2.75rem"
   menu-item-hover:
     backgroundColor: "{colors.sunk}"
+  pager-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0 0.75rem"
+    height: "2.75rem"
+  pager-item-current:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-ink}"
   bib:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.ink}"
@@ -324,6 +333,15 @@ A list of more than 2 actions on one subject (a row of a table, the state of an 
 - **Items:** the full width of the menu, minimum height 2.75rem, label typography (600, 0.875rem), left aligned, 4px radius. Hover: sunk background. A destructive item (`menu__item--danger`) has red text, and a red background with on-red text on hover, like the danger button. It comes last in its group.
 - **Groups:** when the menu holds two kinds of actions, each group starts with a muted section label (800, 0.8125rem, uppercase, 0.1em tracking). A 1px line separates the groups.
 - **Motion:** the menu fades in and moves down by 0.25rem, with the one duration and easing curve.
+
+### Pager
+The page links under a long list (`templates/_pager.html.twig`, rendered by `{{ pagerfanta(pager) }}`, ADR 0019). It shows only when the list has more than one page.
+
+- **Items:** at least 2.75rem by 2.75rem, 700, tabular figures, 4px radius, a 2px line border. Hover: sunk background and ink border.
+- **Current page:** an ink plate with on-ink text (`pager__item--current`, `aria-current="page"`), like the current link of the rail.
+- **Steps:** « Précédent » and « Suivant » have 1rem side padding. The first page has no « Précédent », the last page no « Suivant ».
+- **Gap:** a muted ellipsis between distant pages, hidden from screen readers.
+- The page numbers are not equipment numbers: they stay in Archivo, not Archivo Narrow.
 
 ### Danger zone
 A destructive action stands alone at the end of the page: 3rem below the content, above a 1px line, with a short muted explanation on the left and the danger button on the right.

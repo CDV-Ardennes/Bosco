@@ -10,6 +10,7 @@ use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -26,6 +27,8 @@ use Twig\Environment;
 #[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 final readonly class ListEquipment
 {
+    public const int MAX_PER_PAGE = 25;
+
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private CategoryRepository $categoryRepository,
@@ -33,7 +36,7 @@ final readonly class ListEquipment
     ) {
     }
 
-    public function __invoke(Association $association, ?string $categoryId = null): Response
+    public function __invoke(Association $association, ?string $categoryId = null, #[MapQueryParameter] int $page = 1): Response
     {
         $category = null;
         if (null !== $categoryId) {
@@ -47,7 +50,7 @@ final readonly class ListEquipment
         return new Response($this->twig->render('equipment/index.html.twig', [
             'association' => $association,
             'category' => $category,
-            'equipment_list' => $this->equipmentRepository->listByAssociation($association->id, $category?->id),
+            'pager' => $this->equipmentRepository->paginateByAssociation($association->id, $category?->id, $page, self::MAX_PER_PAGE),
         ]));
     }
 }
