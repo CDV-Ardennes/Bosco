@@ -86,7 +86,7 @@ final class AppStoryTest extends KernelTestCase
         self::assertSame(
             [
                 ['processing_mode' => 'individual', 'associations' => 2, 'units' => 0],
-                ['processing_mode' => 'pooled', 'associations' => 2, 'units' => 10],
+                ['processing_mode' => 'pooled', 'associations' => 2, 'units' => 98],
                 ['processing_mode' => 'quantity', 'associations' => 2, 'units' => 0],
             ],
             $this->em->getConnection()->fetchAllAssociative(
@@ -100,32 +100,75 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
-    public function testItLoadsAClosedInventoryOfThePooledEquipment(): void
+    public function testItLoadsTheFleetOfTheSailingClub(): void
+    {
+        AppStory::load();
+
+        self::assertSame(
+            [
+                'Bateaux moteur' => 'Abeille Forges, Le semi, Newmatic 360 15 CV, Newmatic 360 25 CV',
+                'Catamarans' => 'Erplast M CDV, Erplast M Club',
+                'Cuisine / Bar' => 'Eco cup CVVFCM',
+                'Dériveurs' => 'Declics, Lasers XD régate',
+                'Gilets' => 'Gilets Aqua Vet L (2008), Gilets Aqua Vet XL (2008), Gilets Houat nature XS (2017), Gilets Tribord BA50N L (2022), Gilets Tribord BA50N M (2022), Gilets Tribord BA50N XL (2022), Gilets Tribord BA50N XXL (2024)',
+                'Habitables' => 'Sprinto Club',
+            ],
+            $this->em->getConnection()->fetchAllKeyValue(
+                "SELECT c.name, string_agg(e.name, ', ' ORDER BY e.name)
+                FROM equipment e
+                JOIN category c ON c.id = e.category_id
+                JOIN association a ON a.id = e.association_id
+                WHERE a.name LIKE 'Club de Voile%'
+                GROUP BY c.name
+                ORDER BY c.name",
+            ),
+        );
+    }
+
+    public function testItLoadsTheLifeJacketsOfTheInventorySheetOfTheSailingClub(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+        $lifeJackets = "FROM equipment_unit u JOIN equipment e ON e.id = u.equipment_id JOIN category c ON c.id = e.category_id WHERE c.name = 'Gilets'";
+
+        self::assertSame(
+            ['in_service' => 78, 'missing' => 2, 'out_of_service' => 1],
+            $connection->fetchAllKeyValue("SELECT u.state, COUNT(*) {$lifeJackets} GROUP BY u.state ORDER BY u.state"),
+        );
+        self::assertSame(
+            ['M005' => 'out_of_service', 'XL004' => 'missing', 'XL009' => 'missing'],
+            $connection->fetchAllKeyValue("SELECT u.label, u.state {$lifeJackets} AND u.state <> 'in_service' ORDER BY u.label"),
+        );
+    }
+
+    public function testItLoadsAClosedInventoryOfEachLifeJacketEquipment(): void
     {
         AppStory::load();
         $connection = $this->em->getConnection();
 
         self::assertSame(
-            [['status' => 'closed', 'count' => 2]],
+            [['status' => 'closed', 'count' => 8]],
             $connection->fetchAllAssociative('SELECT status, COUNT(*) AS count FROM inventory GROUP BY status'),
         );
         self::assertSame(
             ['L1' => 'in_service', 'M1' => 'in_service', 'M2' => 'out_of_service', 'S1' => 'in_service', 'XL1' => 'missing'],
-            $connection->fetchAllKeyValue('SELECT DISTINCT label, state FROM equipment_unit ORDER BY label'),
+            $connection->fetchAllKeyValue("SELECT u.label, u.state FROM equipment_unit u JOIN equipment e ON e.id = u.equipment_id WHERE e.name = 'Gilets 50 N' ORDER BY u.label"),
         );
     }
 
-    public function testItLoadsPendingDefectReportsOnAUnitAndOnTheMinibus(): void
+    public function testItLoadsPendingDefectReportsOnAUnitAndOnAnIndividualEquipment(): void
     {
         AppStory::load();
 
         self::assertSame(
             [
                 ['title' => 'Boucle cassée', 'status' => 'pending', 'name' => 'Gilets 50 N', 'label' => 'M1'],
+                ['title' => 'Boucle sous-cutale décousue', 'status' => 'pending', 'name' => 'Gilets Tribord BA50N M (2022)', 'label' => 'M007'],
+                ['title' => 'Le moteur cale au ralenti', 'status' => 'pending', 'name' => 'Newmatic 360 25 CV', 'label' => null],
                 ['title' => 'Voyant moteur allumé', 'status' => 'pending', 'name' => 'Minibus 9 places', 'label' => null],
             ],
             $this->em->getConnection()->fetchAllAssociative(
-                'SELECT DISTINCT r.title, r.status, e.name, u.label FROM defect_report r JOIN equipment e ON e.id = r.equipment_id LEFT JOIN equipment_unit u ON u.id = r.equipment_unit_id ORDER BY r.title',
+                'SELECT r.title, r.status, e.name, u.label FROM defect_report r JOIN equipment e ON e.id = r.equipment_id LEFT JOIN equipment_unit u ON u.id = r.equipment_unit_id ORDER BY r.title',
             ),
         );
     }
