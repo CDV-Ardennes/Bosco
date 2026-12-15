@@ -17,9 +17,9 @@
     <tbody>
         {% for equipment in equipment_list %}
             <tr>
-                <td><a href="{{ path('equipment_show', slug|merge({id: equipment.id})) }}">{{ equipment.name }}</a></td>
+                <td data-label="{{ 'equipment.field.name'|trans }}"><a href="{{ path('equipment_show', slug|merge({id: equipment.id})) }}">{{ equipment.name }}</a></td>
                 {% if show_category %}
-                    <td>{{ equipment.category.name }}</td>
+                    <td data-label="{{ 'equipment.field.category'|trans }}">{{ equipment.category.name }}</td>
                 {% endif %}
                 {% if equipment.category.processingMode.value == 'pooled' %}
                     {% set units = equipment.units %}
@@ -27,15 +27,15 @@
                     {% for unit in units %}
                         {% set counts = counts|merge({(unit.state.value): (counts[unit.state.value] ?? 0) + 1}) %}
                     {% endfor %}
-                    <td>
+                    <td data-label="{{ 'equipment.field.state'|trans }}">
                         {% for value, count in counts %}
                             {{ include('equipment/_state.html.twig', {value: value, count: count}) }}
                         {% endfor %}
                     </td>
-                    <td>{{ 'equipment.index.units'|trans({'%count%': units|length}) }}</td>
+                    <td data-label="{{ 'equipment.field.quantity'|trans }}">{{ 'equipment.index.units'|trans({'%count%': units|length}) }}</td>
                 {% else %}
-                    <td>{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</td>
-                    <td>{{ equipment.quantity ?? 1 }}</td>
+                    <td data-label="{{ 'equipment.field.state'|trans }}">{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</td>
+                    <td data-label="{{ 'equipment.field.quantity'|trans }}">{{ equipment.quantity ?? 1 }}</td>
                 {% endif %}
             </tr>
         {% endfor %}

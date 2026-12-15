@@ -348,6 +348,11 @@ navigation:
     logout: Se déconnecter
     unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'
     menu: Menu
+    close: Fermer le menu
+    skip_link: Aller au contenu
+    rail:
+        collapse: Réduire le menu
+        expand: Déplier le menu
     theme:
         label: Thème
         auto: Auto
@@ -522,3 +527,9 @@ chat:
         refused: L’assistant ne peut pas traiter cette demande.
         turn_failed: L’assistant n’a pas pu répondre. Envoyez votre message de nouveau.
         generic: Une erreur est survenue. Réessayez.
+
+pwa:
+    offline:
+        title: Hors connexion
+        message: Bosco a besoin d’une connexion à Internet. Vérifiez votre réseau, puis réessayez.
+        retry: Réessayer

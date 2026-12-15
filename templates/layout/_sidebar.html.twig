@@ -6,50 +6,72 @@
 {% set user = app.user %}
 {% if user.association is null %}
     {% set items = [
-        {label: 'navigation.dashboard', route: 'admin_dashboard', params: {}},
+        {label: 'navigation.dashboard', icon: 'layout-dashboard', route: 'admin_dashboard', params: {}},
         {label: 'navigation.platform', children: [
-            {label: 'navigation.associations', route: 'admin_association_index', params: {}, routes: 'admin_association_'},
+            {label: 'navigation.associations', icon: 'building-2', route: 'admin_association_index', params: {}, routes: 'admin_association_'},
         ]},
     ] %}
 {% else %}
     {% set slug = {slug: user.association.slug.value} %}
     {% set is_admin = is_granted('ASSOCIATION_ADMIN', user.association) %}
     {% set inventory_items = [
-        {label: 'navigation.equipment', route: 'equipment_index', params: slug, routes: 'equipment_', except: ['equipment_valuation']},
-        {label: 'navigation.categories', route: 'category_index', params: slug, routes: 'category_'},
-        {label: 'navigation.defect_reports', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
+        {label: 'navigation.equipment', icon: 'package', route: 'equipment_index', params: slug, routes: 'equipment_', except: ['equipment_valuation']},
+        {label: 'navigation.categories', icon: 'tags', route: 'category_index', params: slug, routes: 'category_'},
+        {label: 'navigation.defect_reports', icon: 'triangle-alert', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
     ] %}
     {# The valuation screen is for the admins of the association only (ADR 0012). #}
     {% if is_admin %}
         {% set inventory_items = inventory_items|merge([
-            {label: 'navigation.valuation', route: 'equipment_valuation', params: slug},
+            {label: 'navigation.valuation', icon: 'euro', route: 'equipment_valuation', params: slug},
         ]) %}
     {% endif %}
     {% set items = [
-        {label: 'navigation.dashboard', route: 'association_dashboard', params: slug},
+        {label: 'navigation.dashboard', icon: 'layout-dashboard', route: 'association_dashboard', params: slug},
         {label: 'navigation.inventory', children: inventory_items},
     ] %}
     {# The notifications are for the admins of the association only, with their unread count (ADR 0020), kept up to date by the hub (ADR 0022). #}
     {% if is_admin %}
         {% set items = items|merge([
-            {label: 'navigation.notifications', route: 'notification_index', params: slug, routes: 'notification_', count: unread_notification_count(user.association), live: 'live-sidebar-notifications'},
+            {label: 'navigation.notifications', icon: 'bell', route: 'notification_index', params: slug, routes: 'notification_', count: unread_notification_count(user.association), live: 'live-sidebar-notifications'},
         ]) %}
     {% endif %}
     {% set items = items|merge([
-        {label: 'navigation.access_tokens', route: 'access_token_index', params: slug, routes: 'access_token_'},
+        {label: 'navigation.access_tokens', icon: 'key-round', route: 'access_token_index', params: slug, routes: 'access_token_'},
     ]) %}
 {% endif %}
 
+{#
+ # On the collapsed rail (rail_controller.js), the label of a link is visually hidden: it stays the accessible name of
+ # the link, and shows as a tooltip on hover and focus. The unread count stays visible as a badge on the icon.
+ #}
 {% macro link(item) %}
     {% set current = app.current_route == item.route or (item.routes is defined and app.current_route starts with item.routes and app.current_route not in (item.except ?? [])) %}
     <a class="sidebar__link" href="{{ path(item.route, item.params) }}"{% if current %} aria-current="page"{% endif %}{% if item.live is defined %} id="{{ item.live }}" data-live-region{% endif %}>
-        {{- item.label|trans -}}
-        {% if (item.count ?? 0) > 0 %} <span class="count" aria-label="{{ 'navigation.unread_notifications'|trans({'%count%': item.count}) }}">{{ item.count }}</span>{% endif -%}
+        {{- ux_icon('lucide:' ~ item.icon, {class: 'sidebar__icon'}) -}}
+        <span class="sidebar__label">{{ item.label|trans }}</span>
+        {%- if (item.count ?? 0) > 0 %}
+            <span class="count" aria-hidden="true">{{ item.count }}</span>
+            <span class="visually-hidden">{{ 'navigation.unread_notifications'|trans({'%count%': item.count}) }}</span>
+        {%- endif -%}
     </a>
 {% endmacro %}
 
-<aside class="sidebar">
-    <a class="sidebar__brand" href="{{ path('home') }}">Bosco<span class="brand-dot">.</span></a>
+<aside class="sidebar" id="sidebar" data-drawer-target="sidebar" {{ stimulus_controller('rail', {
+    collapseLabel: 'navigation.rail.collapse'|trans,
+    expandLabel: 'navigation.rail.expand'|trans,
+}) }}>
+    <div class="sidebar__header">
+        <a class="sidebar__brand" href="{{ path('home') }}">Bosco<span class="brand-dot">.</span></a>
+        <button class="sidebar__close" type="button" data-drawer-target="close" data-action="drawer#close">
+            {{ ux_icon('lucide:x') }}
+            <span class="visually-hidden">{{ 'navigation.close'|trans }}</span>
+        </button>
+        <button class="sidebar__collapse" type="button" aria-controls="sidebar" aria-expanded="true" data-rail-target="button" data-action="rail#toggle">
+            {{ ux_icon('lucide:panel-left-close', {class: 'sidebar__collapse-icon'}) }}
+            {{ ux_icon('lucide:panel-left-open', {class: 'sidebar__expand-icon'}) }}
+            <span class="visually-hidden" data-rail-target="label">{{ 'navigation.rail.collapse'|trans }}</span>
+        </button>
+    </div>
 
     {% if user.association is not null %}
         <div class="sidebar__club">
@@ -58,9 +80,7 @@
         </div>
     {% endif %}
 
-    <button class="sidebar__toggle" type="button" aria-expanded="false" aria-controls="sidebar-nav">{{ 'navigation.menu'|trans }}</button>
-
-    <nav class="sidebar__nav" id="sidebar-nav" aria-label="{{ 'navigation.label'|trans }}">
+    <nav class="sidebar__nav" aria-label="{{ 'navigation.label'|trans }}">
         <ul class="sidebar__list">
             {% for item in items %}
                 <li{% if item.children is defined %} class="sidebar__group"{% endif %}>
@@ -95,6 +115,7 @@
                 </label>
             {% endfor %}
         </fieldset>
-        {{ logout_button('navigation.logout'|trans, attr: {class: 'sidebar__logout'}) }}
+        {% set logout_label %}{{ ux_icon('lucide:log-out', {class: 'sidebar__icon'}) }}<span class="sidebar__label">{{ 'navigation.logout'|trans }}</span>{% endset %}
+        {{ logout_button(logout_label, attr: {class: 'sidebar__logout'}) }}
     </footer>
 </aside>

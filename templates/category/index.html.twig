@@ -23,8 +23,8 @@
             <tbody>
                 {% for category in categories %}
                     <tr>
-                        <td><a href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ category.name }}</a></td>
-                        <td>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
+                        <td data-label="{{ 'category.field.name'|trans }}"><a href="{{ path('category_show', {slug: association.slug.value, id: category.id}) }}">{{ category.name }}</a></td>
+                        <td data-label="{{ 'category.field.processing_mode'|trans }}">{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

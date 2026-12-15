@@ -1,6 +1,11 @@
 /*
  * Design tokens of Bosco. DESIGN.md explains the system.
  * The fonts are variable: one file per subset serves every weight.
+ *
+ * The CSS is mobile-first (ADR 0025): the base rules target a phone of 320 px, and larger screens are added with
+ * min-width queries. A custom property can't be used in a media query, so each query repeats one of these values:
+ * - 40rem: a wide phone or a tablet. The tables show as tables, the page header puts its actions next to the title.
+ * - 64rem: a desktop. The navigation is the sidebar on the left, and the top bar is hidden.
  */
 
 @font-face {
@@ -63,7 +68,8 @@
     --color-rail-current-text: #111311;
 
     /* Brand mark and danger */
-    --color-red: light-dark(#e4002b, #ff4d63);
+    /* Text in red must keep a contrast of 4.5:1 on the ground, the plates and the red tint (WCAG 1.4.3). */
+    --color-red: light-dark(#d10027, #ff5a6d);
     --color-red-tint: light-dark(#fde6ea, #3a1d22);
     --color-on-red: light-dark(#fff, #111311);
 
@@ -103,9 +109,19 @@
     --radius-control: 4px;
     --band: 10px;
     --rail-width: 15rem;
+    --rail-collapsed-width: 4.5rem;
+    --topbar-height: 3.5rem;
+    /* The smallest touch target: 44 × 44 px. */
+    --target-min: 2.75rem;
     --shadow-plate: 0 1px 2px light-dark(rgb(17 19 17 / 0.12), rgb(0 0 0 / 0.5));
     --shadow-lift: 0 6px 14px light-dark(rgb(17 19 17 / 0.14), rgb(0 0 0 / 0.55));
     --band-text: 1.5rem;
+
+    /* The safe areas of a device with a notch or a home indicator, when the app runs installed (viewport-fit=cover). */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
 
     /* Motion: one duration for everything that moves */
     --duration: 160ms;

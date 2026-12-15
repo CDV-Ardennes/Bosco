@@ -38,7 +38,9 @@ final class LoginTest extends WebTestCase
         $this->client->request('GET', '/login');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h2', 'Connexion');
+        self::assertSelectorTextSame('h1', 'Connexion');
+        self::assertSelectorTextSame('a.skip-link[href="#content"]', 'Aller au contenu');
+        self::assertSelectorExists('main#content');
         self::assertSelectorTextSame('label[for="username"]', 'Adresse e-mail');
         self::assertSelectorTextSame('label[for="password"]', 'Mot de passe');
         self::assertSelectorTextSame('button[type="submit"]', 'Se connecter');

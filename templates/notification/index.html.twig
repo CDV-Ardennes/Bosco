@@ -32,12 +32,12 @@
                 <tbody>
                     {% for notification in pager %}
                         <tr{% if not notification.read %} class="notification--unread"{% endif %}>
-                            <td>
+                            <td data-label="{{ 'notification.field.notification'|trans }}">
                                 <a class="notification__title" href="{{ path(notification.actionRoute, notification.actionParams|merge(slug)) }}">{{ notification.title|trans(notification.parameters) }}</a>
                                 <p class="notification__description">{{ notification.description|trans(notification.parameters) }}</p>
                             </td>
-                            <td>{{ notification.createdAt|date('d/m/Y H:i') }}</td>
-                            <td>
+                            <td data-label="{{ 'notification.field.created_at'|trans }}">{{ notification.createdAt|date('d/m/Y H:i') }}</td>
+                            <td data-label="{{ 'notification.field.state'|trans }}">
                                 {% if notification.read %}
                                     {{ 'notification.state.read'|trans }}
                                 {% else %}

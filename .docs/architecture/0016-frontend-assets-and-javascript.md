@@ -30,5 +30,6 @@ That was not the intent: the constraint is the build step, not JavaScript.
   `symfony/stimulus-bundle`.
 - `assets/app.js` holds two behaviours written before this decision: the menu
   toggle of the rail and the focus on the error summary of a form. They can
-  move to Stimulus controllers.
+  move to Stimulus controllers. ADR 0025 replaces the menu toggle with the
+  `drawer` and `rail` controllers.
 - A package that ships only source that needs a build step can't be used.

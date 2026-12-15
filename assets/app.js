@@ -10,16 +10,8 @@ import './styles/shell.css';
 import './styles/components.css';
 import './styles/app.css';
 
-// On a narrow screen, the rail folds its navigation behind a "Menu" button. Without JavaScript, it stays open.
-const sidebar = document.querySelector('.sidebar');
-const toggle = sidebar?.querySelector('.sidebar__toggle');
-
-if (sidebar && toggle) {
-    document.documentElement.classList.add('has-menu-toggle');
-    toggle.addEventListener('click', () => {
-        toggle.setAttribute('aria-expanded', String(sidebar.classList.toggle('is-open')));
-    });
-}
-
 // After a submission with errors, move the focus to the summary of the errors, or to the field when only one is wrong.
 document.querySelector('.form-summary, form [aria-invalid="true"]')?.focus();
+
+// The service worker shows the offline page when the network is down. It caches nothing else (ADR 0025).
+navigator.serviceWorker?.register('/sw.js');

@@ -23,13 +23,13 @@
             <tbody>
                 {% for association in associations %}
                     <tr>
-                        <td>{{ association.name }}</td>
-                        <td>{{ association.slug.value }}</td>
-                        <td>{{ association.createdAt|date('d/m/Y') }}</td>
-                        <td>
+                        <td data-label="{{ 'admin.association.field.name'|trans }}">{{ association.name }}</td>
+                        <td data-label="{{ 'admin.association.field.slug'|trans }}">{{ association.slug.value }}</td>
+                        <td data-label="{{ 'admin.association.field.created_at'|trans }}">{{ association.createdAt|date('d/m/Y') }}</td>
+                        <td data-label="{{ 'admin.association.field.chat_quota'|trans }}">
                             <a href="{{ path('admin_association_chat_quota', {id: association.id}) }}">{{ 'admin.association.chat_quota.value'|trans({'%count%': association.chatTokenQuota}) }}</a>
                         </td>
-                        <td>{{ (chat_usage[association.id ~ ''] ?? 0)|format_number }}</td>
+                        <td data-label="{{ 'admin.association.field.chat_usage'|trans }}">{{ (chat_usage[association.id ~ ''] ?? 0)|format_number }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

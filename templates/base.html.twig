@@ -2,15 +2,35 @@
 <html lang="fr">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>{% block title %}Bosco{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%225%22 fill=%22%23111311%22/%3E%3Ctext x=%228%22 y=%2224%22 font-family=%22Arial,sans-serif%22 font-weight=%22800%22 font-size=%2221%22 fill=%22%23fff%22%3EB%3C/text%3E%3Ccircle cx=%2224.5%22 cy=%2222.5%22 r=%222.5%22 fill=%22%23e4002b%22/%3E%3C/svg%3E">
-        {# Applies the theme chosen in the rail before the first paint, so that the page doesn't flash (assets/controllers/theme_controller.js). #}
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="icon" href="{{ asset('images/icon-192.png') }}" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
+        <link rel="manifest" href="{{ path('pwa_manifest') }}">
+        {# The colour of the browser bar and of the installed app: the rail colour of each theme (tokens.css). #}
+        <meta name="theme-color" content="#111311" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#0b0c0b" media="(prefers-color-scheme: dark)">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Bosco">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black">
+        {#
+         # Applies the choices kept in localStorage before the first paint, so that the page doesn't flash: the theme
+         # (theme_controller.js), the collapsed rail (rail_controller.js) and the open chat panel (chat_controller.js).
+         # The "js" class lets the CSS fold the navigation behind the menu button, which needs JavaScript.
+         #}
         <script>
+            document.documentElement.classList.add('js');
             try {
                 const theme = localStorage.getItem('theme');
                 if (theme === 'light' || theme === 'dark') {
                     document.documentElement.dataset.theme = theme;
+                }
+                if (localStorage.getItem('bosco.rail') === 'collapsed') {
+                    document.documentElement.dataset.rail = 'collapsed';
+                }
+                if (localStorage.getItem('bosco.chat-open') === 'true') {
+                    document.documentElement.dataset.chatOpen = '';
                 }
             } catch {}
         </script>
@@ -29,6 +49,7 @@
         {% endif %}
     </head>
     <body>
+        <a class="skip-link" href="#content">{{ 'navigation.skip_link'|trans }}</a>
         {% block body %}{% endblock %}
     </body>
 </html>

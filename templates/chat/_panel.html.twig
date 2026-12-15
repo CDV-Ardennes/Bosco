@@ -3,31 +3,36 @@
  # and renders the chunks that the mercure controller receives on the chat topic of the user.
  #}
 {% set chat_slug = {slug: association.slug.value} %}
-<div class="chat" {{ stimulus_controller('chat', {
+<div class="chat" data-drawer-target="page" {{ stimulus_controller('chat', {
     listUrl: path('chat_conversation_index', chat_slug),
     conversationUrl: path('chat_conversation_show', chat_slug|merge({id: '00000000-0000-7000-8000-000000000000'})),
     sendUrl: path('chat_message_send', chat_slug),
 }) }} data-action="mercure:chat@window->chat#receive mercure:reconnect@window->chat#reload"
     data-chat-turn-error="{{ 'chat.error.turn_failed'|trans }}" data-chat-generic-error="{{ 'chat.error.generic'|trans }}">
     <button class="chat__launcher button" type="button" data-chat-target="launcher" data-action="chat#open" aria-controls="chat-panel" aria-expanded="false">
+        {{ ux_icon('lucide:message-circle') }}
         {{ 'chat.launcher'|trans }}
     </button>
 
-    <section class="chat__panel" id="chat-panel" data-chat-target="panel" aria-labelledby="chat-title" hidden>
+    <section class="chat__panel" id="chat-panel" data-chat-target="panel" data-action="keydown.esc->chat#close" aria-labelledby="chat-title" hidden>
         <header class="chat__header">
             <h2 class="chat__title" id="chat-title">{{ 'chat.title'|trans }}</h2>
             <div class="chat__tools">
                 <button class="chat__tool" type="button" data-action="chat#showList">{{ 'chat.action.conversations'|trans }}</button>
                 <button class="chat__tool" type="button" data-action="chat#newConversation">{{ 'chat.action.new'|trans }}</button>
-                <button class="chat__tool" type="button" data-action="chat#close" aria-label="{{ 'chat.action.close'|trans }}">×</button>
+                <button class="chat__tool chat__close" type="button" data-action="chat#close">
+                    {{ ux_icon('lucide:x') }}
+                    <span class="visually-hidden">{{ 'chat.action.close'|trans }}</span>
+                </button>
             </div>
         </header>
 
         <p class="chat__notice">{{ 'chat.privacy'|trans }}</p>
 
-        <div class="chat__body" data-chat-target="body" aria-live="polite">
+        <div class="chat__body" data-chat-target="body">
             <p class="chat__empty">{{ 'chat.empty'|trans }}</p>
         </div>
+        <p class="visually-hidden" data-chat-target="status" role="status"></p>
 
         <p class="chat__error" data-chat-target="error" role="alert" hidden></p>
 

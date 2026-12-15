@@ -41,27 +41,27 @@
                     </tr>
                     {% for row in category.rows %}
                         <tr>
-                            <td>
+                            <td data-label="{{ 'equipment.valuation.equipment'|trans }}">
                                 <a href="{{ path('equipment_show', slug|merge({id: row.equipment.id})) }}">{{ row.equipment.name }}</a>
                                 {% if not row.complete %}<span class="valuation__incomplete">{{ 'equipment.valuation.no_price'|trans }}</span>{% endif %}
                             </td>
-                            <td class="valuation__number">{{ row.quantity }}</td>
-                            <td class="valuation__number">{{ _self.euros(row.totalPriceAtArrival) }}</td>
-                            <td class="valuation__number">{{ _self.euros(row.totalCurrentValue) }}</td>
+                            <td class="valuation__number" data-label="{{ 'equipment.valuation.quantity'|trans }}">{{ row.quantity }}</td>
+                            <td class="valuation__number" data-label="{{ 'equipment.valuation.total_price_at_arrival'|trans }}">{{ _self.euros(row.totalPriceAtArrival) }}</td>
+                            <td class="valuation__number" data-label="{{ 'equipment.valuation.total_current_value'|trans }}">{{ _self.euros(row.totalCurrentValue) }}</td>
                         </tr>
                     {% endfor %}
                     <tr class="valuation__subtotal">
                         <td colspan="2">{{ 'equipment.valuation.subtotal'|trans({'%category%': category.category.name}) }}</td>
-                        <td class="valuation__number">{{ _self.euros(category.totalPriceAtArrival) }}</td>
-                        <td class="valuation__number">{{ _self.euros(category.totalCurrentValue) }}</td>
+                        <td class="valuation__number" data-label="{{ 'equipment.valuation.total_price_at_arrival'|trans }}">{{ _self.euros(category.totalPriceAtArrival) }}</td>
+                        <td class="valuation__number" data-label="{{ 'equipment.valuation.total_current_value'|trans }}">{{ _self.euros(category.totalCurrentValue) }}</td>
                     </tr>
                 </tbody>
             {% endfor %}
             <tfoot>
                 <tr class="valuation__total">
                     <td colspan="2">{{ 'equipment.valuation.total'|trans }}</td>
-                    <td class="valuation__number">{{ _self.euros(valuation.totalPriceAtArrival) }}</td>
-                    <td class="valuation__number">{{ _self.euros(valuation.totalCurrentValue) }}</td>
+                    <td class="valuation__number" data-label="{{ 'equipment.valuation.total_price_at_arrival'|trans }}">{{ _self.euros(valuation.totalPriceAtArrival) }}</td>
+                    <td class="valuation__number" data-label="{{ 'equipment.valuation.total_current_value'|trans }}">{{ _self.euros(valuation.totalCurrentValue) }}</td>
                 </tr>
             </tfoot>
         </table>

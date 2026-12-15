@@ -4,14 +4,14 @@
 
 .page-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: end;
     gap: var(--space-4) var(--space-6);
 }
 
-@media (max-width: 40rem) {
+@media (min-width: 40rem) {
     .page-header {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 }
 
@@ -24,6 +24,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: var(--target-min);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--color-muted);
@@ -55,7 +56,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-height: 2.75rem;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
     padding: var(--space-2) var(--space-5);
     border: 2px solid var(--color-ink);
     border-radius: var(--radius-control);
@@ -451,20 +453,20 @@ a.pager__item:hover {
     outline: 0;
 }
 
+/* On a phone, two bibs per row keep a list of categories within one or two screens. */
 .bib-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* On a phone, two bibs per row keep a list of categories within one or two screens. */
-@media (max-width: 48rem) {
+@media (min-width: 40rem) {
     .bib-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-3);
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        gap: var(--space-4);
     }
 }
 
@@ -768,7 +770,16 @@ h2 > .count {
     border-top: 1px solid var(--color-line);
 }
 
+/* On a phone, the actions of a form take the full width, in reach of the thumb. */
+.form-actions .button {
+    flex: 1 1 100%;
+}
+
 .form-actions__cancel {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    margin-inline: auto;
     color: var(--color-muted);
     font-weight: 600;
 }
@@ -777,13 +788,13 @@ h2 > .count {
     color: var(--color-ink);
 }
 
-@media (max-width: 40rem) {
+@media (min-width: 40rem) {
     .form-actions .button {
-        flex: 1 1 100%;
+        flex: none;
     }
 
     .form-actions__cancel {
-        margin-inline: auto;
+        margin-inline: 0;
     }
 }
 
@@ -794,10 +805,16 @@ form.plate {
 }
 
 .plate {
-    padding: var(--space-5);
+    padding: var(--space-4);
     border-radius: var(--radius-plate);
     background-color: var(--color-plate);
     box-shadow: var(--shadow-plate);
+}
+
+@media (min-width: 40rem) {
+    .plate {
+        padding: var(--space-5);
+    }
 }
 
 .empty {
@@ -825,7 +842,10 @@ form.plate {
     height: auto;
 }
 
-/* The chat panel of the layout (ADR 0024): a launcher at the bottom right, and a drawer on the right side. */
+/*
+ * The chat panel of the layout (ADR 0024): a launcher at the bottom right, and a panel over the page. On a phone, the
+ * panel takes the full screen. From 40rem, it is a drawer on the right side (ADR 0025).
+ */
 
 .visually-hidden {
     position: absolute;
@@ -842,23 +862,20 @@ form.plate {
 
 .chat__launcher {
     position: fixed;
-    right: var(--space-5);
-    bottom: var(--space-5);
+    right: max(var(--space-4), var(--safe-right));
+    bottom: max(var(--space-4), var(--safe-bottom));
     z-index: 20;
     box-shadow: var(--shadow-lift);
 }
 
 .chat__panel {
     position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     z-index: 30;
     display: flex;
     flex-direction: column;
-    width: min(28rem, 100vw);
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     background-color: var(--color-ground);
-    border-left: 1px solid var(--color-line);
     box-shadow: var(--shadow-lift);
 }
 
@@ -867,12 +884,36 @@ form.plate {
     display: none;
 }
 
+/* The inline script of base.html.twig marks an open panel before the first paint, until the controller connects. */
+:root[data-chat-open] .chat__panel[hidden] {
+    display: flex;
+}
+
+:root[data-chat-open] .chat__launcher {
+    display: none;
+}
+
+@media (min-width: 40rem) {
+    .chat__launcher {
+        right: max(var(--space-5), var(--safe-right));
+        bottom: max(var(--space-5), var(--safe-bottom));
+    }
+
+    .chat__panel {
+        left: auto;
+        width: 28rem;
+        padding-left: 0;
+        border-left: 1px solid var(--color-line);
+    }
+}
+
 .chat__header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    padding: max(var(--space-2), var(--safe-top)) var(--space-3) var(--space-2) var(--space-4);
     background-color: var(--color-plate);
     border-bottom: 1px solid var(--color-line);
 }
@@ -890,6 +931,11 @@ form.plate {
 .chat__tool,
 .chat__delete,
 .chat__conversation-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
     padding: var(--space-1) var(--space-2);
     border: 0;
     border-radius: var(--radius-control);
@@ -1087,6 +1133,9 @@ form.plate {
 }
 
 .chat__attach {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
     font-size: var(--text-sm);
     font-weight: 600;
     text-decoration: underline;

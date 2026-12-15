@@ -124,7 +124,10 @@ final class NotificationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/club-de-voile/materiel');
 
         self::assertSelectorTextSame('#live-sidebar-notifications .count', '1');
-        self::assertSame('1 notification non lue', $crawler->filter('#live-sidebar-notifications .count')->attr('aria-label'));
+        // The badge is hidden from screen readers: the link reads its count as a sentence (ADR 0025).
+        self::assertSame('true', $crawler->filter('#live-sidebar-notifications .count')->attr('aria-hidden'));
+        self::assertSelectorTextSame('#live-sidebar-notifications .visually-hidden', '1 notification non lue');
+        self::assertSelectorTextSame('#live-sidebar-notifications', 'Notifications 1 1 notification non lue');
     }
 
     public function testCreatingAndReadingANotificationIsAPrivateSignalToTheAdmins(): void

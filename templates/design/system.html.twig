@@ -67,17 +67,48 @@
 
         <section class="section" aria-labelledby="guide-states">
             <h2 id="guide-states">États dans un tableau <span class="guide__sample">Exemple</span></h2>
+            <p class="page-header__context">Sous 40rem, chaque ligne devient une carte : chaque cellule porte le titre de sa colonne dans <code>data-label</code>.</p>
             <table>
                 <thead>
                     <tr><th scope="col">Matériel</th><th scope="col">État</th><th scope="col">Emprunteur</th><th scope="col">Retour prévu</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Laser n°7</td><td><span class="state state--out">Sorti</span></td><td>Hugo Petit</td><td>13 déc.</td></tr>
-                    <tr><td>Gilet de sauvetage n°14</td><td><span class="state state--repair">À réparer</span></td><td></td><td></td></tr>
-                    <tr><td>Optimist n°2</td><td><span class="state state--available">Disponible</span></td><td></td><td></td></tr>
-                    <tr><td>VHF n°2</td><td><span class="state state--retired">Hors service</span></td><td></td><td></td></tr>
+                    {% for row in [
+                        ['Laser n°7', 'out', 'Sorti', 'Hugo Petit', '13 déc.'],
+                        ['Gilet de sauvetage n°14', 'repair', 'À réparer', '', ''],
+                        ['Optimist n°2', 'available', 'Disponible', '', ''],
+                        ['VHF n°2', 'retired', 'Hors service', '', ''],
+                    ] %}
+                        <tr>
+                            <td data-label="Matériel">{{ row[0] }}</td>
+                            <td data-label="État"><span class="state state--{{ row[1] }}">{{ row[2] }}</span></td>
+                            <td data-label="Emprunteur">{{ row[3] }}</td>
+                            <td data-label="Retour prévu">{{ row[4] }}</td>
+                        </tr>
+                    {% endfor %}
                 </tbody>
             </table>
+        </section>
+
+        <section class="section" aria-labelledby="guide-icons">
+            <h2 id="guide-icons">Icônes</h2>
+            <p class="page-header__context">Les icônes Lucide, importées dans <code>assets/icons</code> avec <code>ux:icons:import</code>. Une icône est décorative : le texte de son contrôle, visible ou non, donne le nom.</p>
+            <ul class="guide__icons">
+                {% for icon in ['layout-dashboard', 'package', 'tags', 'triangle-alert', 'euro', 'bell', 'key-round', 'building-2', 'menu', 'x', 'panel-left-close', 'panel-left-open', 'log-out', 'message-circle', 'wifi-off'] %}
+                    <li>{{ ux_icon('lucide:' ~ icon) }}<code>{{ icon }}</code></li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="section" aria-labelledby="guide-shell">
+            <h2 id="guide-shell">Navigation</h2>
+            <p class="page-header__context">Sur un téléphone, la barre du haut montre la marque et le bouton du menu, qui ouvre la navigation en tiroir. À partir de 64rem, la navigation est la barre de gauche, que le bouton du haut réduit en rail d’icônes. Le menu de cette page montre les deux.</p>
+            <div class="guide__frame" inert>
+                <div class="topbar">
+                    <span class="topbar__brand">Bosco<span class="brand-dot">.</span></span>
+                    <span class="topbar__menu">{{ ux_icon('lucide:menu') }}</span>
+                </div>
+            </div>
         </section>
 
         <section class="section" aria-labelledby="guide-results">
