@@ -13,8 +13,12 @@ async function logIn(browser: Browser, email: string, association: string = ASSO
     await page.goto('/login');
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(PASSWORD);
+    // The dashboard opens its stream when Stimulus connects, after the URL changed. A test that counts the streams
+    // must start after this one, or it counts it.
+    const dashboardStream = page.waitForRequest((request) => request.url().includes('/.well-known/mercure'));
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(`${association}/tableau-de-bord`);
+    await dashboardStream;
 
     return page;
 }
