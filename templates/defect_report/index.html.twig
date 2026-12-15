@@ -33,10 +33,10 @@
             <tbody>
                 {% for report in reports %}
                     <tr>
-                        <td><a href="{{ path('defect_report_show', slug|merge({id: report.id})) }}">{{ report.title }}</a></td>
-                        <td>{{ report.equipment.name }}{% if report.unit %} · {{ report.unit.label }}{% endif %}</td>
-                        <td>{{ report.reporterFirstName }} {{ report.reporterLastName }}</td>
-                        <td>{{ report.createdAt|date('d/m/Y H:i') }}</td>
+                        <td data-label="{{ 'defect_report.field.title'|trans }}"><a href="{{ path('defect_report_show', slug|merge({id: report.id})) }}">{{ report.title }}</a></td>
+                        <td data-label="{{ 'defect_report.field.item'|trans }}">{{ report.equipment.name }}{% if report.unit %} · {{ report.unit.label }}{% endif %}</td>
+                        <td data-label="{{ 'defect_report.field.reporter'|trans }}">{{ report.reporterFirstName }} {{ report.reporterLastName }}</td>
+                        <td data-label="{{ 'defect_report.field.created_at'|trans }}">{{ report.createdAt|date('d/m/Y H:i') }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

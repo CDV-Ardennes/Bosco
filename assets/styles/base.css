@@ -78,47 +78,207 @@ a:hover {
     }
 }
 
-/* Tables */
+/* The first focusable element of each page: it shows when it gets the focus, and leads to the main content. */
+
+.skip-link {
+    position: absolute;
+    top: calc(var(--space-2) + var(--safe-top));
+    left: calc(var(--space-2) + var(--safe-left));
+    z-index: 100;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-control);
+    background-color: var(--color-ink);
+    color: var(--color-on-ink);
+    font-weight: 700;
+}
+
+.skip-link:not(:focus) {
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link:focus-visible {
+    outline-color: var(--color-ink);
+}
+
+/* The target of the skip link. It is not a control, so it has no focus ring. */
+main[tabindex="-1"]:focus {
+    outline: 0;
+}
+
+/*
+ * Tables. On a phone, a table of the page shows each row as a card: the cells stack, and each cell shows the label of
+ * its column, from its data-label attribute. The markup stays a table. From 40rem, the table is a table (ADR 0025).
+ * The card rules have no specificity (:where), so that the table rules of 40rem replace them.
+ */
 
 table {
     width: 100%;
     border-collapse: collapse;
-    background-color: var(--color-plate);
-    border-radius: var(--radius-plate);
-    box-shadow: var(--shadow-plate);
-    overflow: hidden;
     font-variant-numeric: tabular-nums;
 }
 
-th {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 2px solid var(--color-ink);
-    background-color: var(--color-sunk);
+:where(main) :is(table, thead, tbody, tfoot, tr, th, td) {
+    display: block;
+}
+
+:where(main) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+:where(main) :is(tbody, tfoot) {
+    display: grid;
+    gap: var(--space-3);
+}
+
+:where(main tbody) + :where(tbody, tfoot) {
+    margin-top: var(--space-3);
+}
+
+:where(main) tr {
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-plate);
+    box-shadow: var(--shadow-plate);
+}
+
+:where(main td) {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-line);
+    overflow-wrap: anywhere;
+}
+
+/*
+ * The label of the column, above the value. Screen readers get it from the header of the column, so its alternative
+ * text is empty.
+ */
+:where(main) td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--color-muted);
     font-size: var(--text-xs);
     font-weight: 600;
-    color: var(--color-muted);
-    text-align: left;
 }
 
-td {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-line);
-}
-
-tbody tr:last-child td {
+:where(main tr > :last-child) {
     border-bottom: 0;
 }
 
-tbody tr:hover {
-    background-color: var(--color-sunk);
+/* A header cell in the body names a group of rows, such as a category of the valuation. */
+:where(main tbody) th {
+    padding: var(--space-3) 0;
+    font-weight: 700;
 }
 
-/* Definition lists read as label and value pairs. */
+:where(main tbody) tr:where(:has(> th:only-child)) {
+    padding-inline: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* A link in a cell is a touch target of its own. */
+:where(main td) a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+}
+
+@media (min-width: 40rem) {
+    table {
+        display: table;
+        background-color: var(--color-plate);
+        border-radius: var(--radius-plate);
+        box-shadow: var(--shadow-plate);
+        overflow: hidden;
+    }
+
+    thead {
+        position: static;
+        display: table-header-group;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+    }
+
+    tbody {
+        display: table-row-group;
+        margin: 0;
+    }
+
+    tfoot {
+        display: table-footer-group;
+        margin: 0;
+    }
+
+    tr {
+        display: table-row;
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    th,
+    td {
+        display: table-cell;
+        padding: var(--space-3) var(--space-4);
+    }
+
+    th {
+        border-bottom: 2px solid var(--color-ink);
+        background-color: var(--color-sunk);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--color-muted);
+        text-align: left;
+    }
+
+    td {
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    td[data-label]::before {
+        content: none;
+    }
+
+    td a {
+        display: inline;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    tbody tr:hover {
+        background-color: var(--color-sunk);
+    }
+}
+
+/* Definition lists read as label and value pairs: the label above the value on a phone, beside it from 40rem. */
 
 dl {
     display: grid;
-    grid-template-columns: minmax(8rem, max-content) 1fr;
-    gap: var(--space-3) var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1) var(--space-5);
     margin: 0;
 }
 
@@ -128,8 +288,25 @@ dt {
     padding-top: 0.1rem;
 }
 
+dt:not(:first-child) {
+    margin-top: var(--space-2);
+}
+
 dd {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+    dl {
+        grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+        row-gap: var(--space-3);
+    }
+
+    dt:not(:first-child) {
+        margin-top: 0;
+    }
 }
 
 /*
@@ -257,6 +434,7 @@ button {
 form > button[type="submit"]:not([class]) {
     display: inline-flex;
     align-items: center;
+    min-height: var(--target-min);
     padding: var(--space-3) var(--space-5);
     border: 0;
     border-radius: var(--radius-control);

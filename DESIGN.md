@@ -17,7 +17,7 @@ colors:
   rail-line: "#2e322e"
   rail-current: "#fff"
   rail-current-text: "#111311"
-  bosco-red: "#e4002b"
+  bosco-red: "#d10027"
   bosco-red-tint: "#fde6ea"
   on-red: "#fff"
   available-green: "#18804a"
@@ -91,6 +91,9 @@ spacing:
   band: "10px"
   band-text: "1.5rem"
   rail-width: "15rem"
+  rail-collapsed-width: "4.5rem"
+  topbar-height: "3.5rem"
+  target-min: "2.75rem"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -201,10 +204,10 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Bosco
-Colors: primary: ink #111311; secondary: available-green #18804a; neutral: ground #f1f2ef; primary: bosco-red #e4002b; primary: bosco-red-tint #fde6ea; primary: on-red #fff (+16 more in the sidecar)
+Colors: primary: ink #111311; secondary: available-green #18804a; neutral: ground #f1f2ef; primary: bosco-red #d10027; primary: bosco-red-tint #fde6ea; primary: on-red #fff (+16 more in the sidecar)
 Fonts: Archivo (display, headline, section-label, body, label, bib-title, band-word); Archivo Narrow (number-lg, number-md)
 Type sizes: display 3rem, headline clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem), section-label 0.8125rem, body 1rem, label 0.875rem, number-lg 3.75rem, number-md 2.75rem, bib-title 1.25rem (+1 more in the frontmatter)
-Spacing: 1 0.25rem, 2 0.5rem, 3 0.75rem, 4 1rem, 5 1.5rem, 6 2rem, 7 3rem, 8 4rem, band 10px, band-text 1.5rem, rail-width 15rem
+Spacing: 1 0.25rem, 2 0.5rem, 3 0.75rem, 4 1rem, 5 1.5rem, 6 2rem, 7 3rem, 8 4rem, band 10px, band-text 1.5rem, rail-width 15rem, rail-collapsed-width 4.5rem, topbar-height 3.5rem, target-min 2.75rem
 Radius: control 4px, plate 6px, pill 999px
 North Star: "The Race Bib"
 Rules:
@@ -213,12 +216,13 @@ Rules:
 - The Black Action Rule. The primary action is an ink button.
 - The Narrow Number Rule. Numbers that identify or count equipment are set in Archivo Narrow 700 with tabular figures.
 - The Pinned Plate Rule. A plate lifts only when the whole plate is a link and the pointer is on it.
+- The Thumb Rule. The CSS is mobile-first from 320 px, with `min-width` queries at 40rem and 64rem only. Every control is a touch target of 44 × 44 px at least (`--target-min`), and a table of a list becomes cards on a phone (ADR 0025).
 Don't:
 - Don't use green, blue or red for decoration, links, charts or headings; they are equipment states.
 - Don't use red for a positive or primary action.
 - Don't add a second accent colour, a gradient card or a grey KPI tile.
 - Don't add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
-- Don't use icon fonts or glyph icons; draw the few marks (chevrons, pin holes) with CSS borders.
+- Don't use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.
 - Don't show a club colour or theme: club identity is the logo only.
 - Don't add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.
 - Don't add a second duration or easing curve.

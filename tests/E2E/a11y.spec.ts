@@ -1,0 +1,107 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { ADMIN, ASSOCIATION, hideDebugToolbar, isPhone, logIn, waitForStimulus } from './support';
+
+/*
+ * The accessibility of the pages in scope of ADR 0025: axe finds no WCAG 2.2 AA violation, in the light and the dark
+ * theme, at the viewport of each project (320 px for "phone"). The pages also reflow without a horizontal scroll, and
+ * on a phone every control is a touch target of 44 × 44 px at least.
+ */
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+// The controls that must be a touch target of 44 × 44 px. A link inside a sentence is not one (WCAG 2.5.8).
+const CONTROLS = [
+    'button',
+    'a.button',
+    'input:not([type="hidden"], [type="radio"], [type="checkbox"])',
+    'select',
+    'textarea',
+    'label.choice',
+    'label.theme-switch__option',
+    '.sidebar__link',
+    '.pager__item',
+    '.back-link',
+    '.menu__item',
+    'td a',
+].join(', ');
+
+async function check(page: Page, phone: boolean): Promise<void> {
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const violations = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    expect(violations, `axe on ${page.url()}`).toEqual([]);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `horizontal scroll on ${page.url()}`).toBeLessThanOrEqual(0);
+
+    if (phone) {
+        const small = await page.locator(CONTROLS).evaluateAll((elements) =>
+            elements
+                .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+                .map((element) => ({ element, box: element.getBoundingClientRect() }))
+                .filter(({ box }) => box.width < 43.5 || box.height < 43.5)
+                .map(({ element, box }) => `${element.outerHTML.slice(0, 80)} (${Math.round(box.width)} × ${Math.round(box.height)})`),
+        );
+        expect(small, `small touch targets on ${page.url()}`).toEqual([]);
+    }
+}
+
+for (const theme of ['light', 'dark']) {
+    test(`the pages meet WCAG 2.2 AA in the ${theme} theme`, async ({ page }, testInfo) => {
+        test.setTimeout(120_000);
+        const phone = isPhone(testInfo.project.name);
+        await hideDebugToolbar(page);
+        await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
+
+        // The public pages, without a session.
+        await page.goto('/login');
+        await check(page, phone);
+        await page.goto('/offline');
+        await check(page, phone);
+
+        await logIn(page, ADMIN);
+        await check(page, phone);
+
+        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation']) {
+            await page.goto(`${ASSOCIATION}${path}`);
+            await check(page, phone);
+        }
+
+        // A defect report, an equipment with its closed inventory and a sheet of that inventory.
+        await page.goto(`${ASSOCIATION}/signalements`);
+        await page.locator('main tbody a').first().click();
+        await check(page, phone);
+
+        await page.goto(`${ASSOCIATION}/materiel`);
+        await page.getByRole('link', { name: 'Gilets Aqua Vet L (2008)' }).click();
+        await check(page, phone);
+        const equipmentUrl = page.url();
+
+        await page.locator('main tbody a[href*="/inventaires/"]').first().click();
+        await check(page, phone);
+        await page.locator('main tbody a[href*="/fiches/"]').first().click();
+        await check(page, phone);
+
+        // The shell in its other states: the open drawer of a phone or the collapsed rail of a desktop, and the chat
+        // panel.
+        await waitForStimulus(page);
+        if (phone) {
+            await page.getByRole('button', { name: 'Menu', exact: true }).click();
+            await expect(page.locator('#sidebar')).toBeVisible();
+            await check(page, phone);
+            await page.keyboard.press('Escape');
+        } else {
+            await page.getByRole('button', { name: 'Réduire le menu' }).click();
+            await check(page, phone);
+        }
+        await page.getByRole('button', { name: 'Assistant' }).click();
+        await expect(page.getByRole('region', { name: 'Assistant' })).toBeVisible();
+        await check(page, phone);
+
+        // The public defect report form of the same equipment, without a session.
+        await page.context().clearCookies();
+        await page.goto(equipmentUrl.replace('/materiel/', '/signaler/'));
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await check(page, phone);
+    });
+}

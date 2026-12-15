@@ -17,5 +17,13 @@ export default defineConfig({
         locale: 'fr-FR',
         trace: 'retain-on-failure',
     },
-    projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+    projects: [
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+        // The smallest phone of ADR 0025. It runs the specs of the layout, of the accessibility and of the chat panel.
+        {
+            name: 'phone',
+            testMatch: ['a11y.spec.ts', 'navigation.spec.ts', 'chat.spec.ts'],
+            use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+        },
+    ],
 });

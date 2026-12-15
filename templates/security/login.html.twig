@@ -3,28 +3,30 @@
 {% block title %}{{ 'login.title'|trans }} | Bosco{% endblock %}
 
 {% block body %}
-    <main class="login">
-        <div>
-            <h1 class="login__brand">Bosco<span class="brand-dot">.</span></h1>
+    <div class="login">
+        <header>
+            <p class="login__brand">Bosco<span class="brand-dot">.</span></p>
             <p class="login__tagline">{{ 'login.tagline'|trans }}</p>
-        </div>
+        </header>
 
-        <form class="bib login__form" method="post" action="{{ path('login') }}">
-            <h2>{{ 'login.title'|trans }}</h2>
+        <main id="content" tabindex="-1">
+            <form class="bib login__form" method="post" action="{{ path('login') }}">
+                <h1 class="login__title">{{ 'login.title'|trans }}</h1>
 
-            {% if error %}
-                <p class="flash flash-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
-            {% endif %}
+                {% if error %}
+                    <p class="flash flash-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+                {% endif %}
 
-            <label for="username">{{ 'login.email'|trans }}</label>
-            <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+                <label for="username">{{ 'login.email'|trans }}</label>
+                <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
 
-            <label for="password">{{ 'login.password'|trans }}</label>
-            <input type="password" id="password" name="_password" autocomplete="current-password" required>
+                <label for="password">{{ 'login.password'|trans }}</label>
+                <input type="password" id="password" name="_password" autocomplete="current-password" required>
 
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
-            <button class="button" type="submit">{{ 'login.submit'|trans }}</button>
-        </form>
-    </main>
+                <button class="button" type="submit">{{ 'login.submit'|trans }}</button>
+            </form>
+        </main>
+    </div>
 {% endblock %}

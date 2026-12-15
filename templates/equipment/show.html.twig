@@ -134,15 +134,15 @@
                                 </form>
                             {% endset %}
                             <tr>
-                                <td class="units__label">{{ unit.label }}</td>
-                                <td>
+                                <td class="units__label" data-label="{{ 'equipment.unit.field.label'|trans }}">{{ unit.label }}</td>
+                                <td data-label="{{ 'equipment.field.state'|trans }}">
                                     {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
                                     {% if unit.statusComment %}
                                         <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ unit.statusComment }}</p>
                                     {% endif %}
                                 </td>
-                                <td class="nowrap">{{ unit.priceAtArrival is null ? 'equipment.unit.show.equipment_price'|trans : (unit.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</td>
-                                <td>
+                                <td class="nowrap" data-label="{{ 'equipment.unit.field.price_at_arrival'|trans }}">{{ unit.priceAtArrival is null ? 'equipment.unit.show.equipment_price'|trans : (unit.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</td>
+                                <td data-label="{{ 'equipment.show.actions'|trans }}">
                                     <div class="actions units__actions">
                                         {% if in_menu %}
                                             {{ include('_action_menu.html.twig', {id: 'unit-actions-' ~ unit.id, label: 'equipment.show.actions'|trans, accessible_label: 'equipment.action.unit_menu_label'|trans({'%label%': unit.label}), content: unit_actions}) }}
@@ -184,10 +184,10 @@
                 <tbody>
                     {% for inventory in inventories %}
                         <tr>
-                            <td><a href="{{ path('inventory_show', params|merge({inventoryId: inventory.id})) }}">{{ inventory.startedAt|date('d/m/Y H:i') }}</a></td>
-                            <td>{{ ('inventory_status.' ~ inventory.status.value)|trans }}</td>
-                            <td>{{ inventory.closedAt ? inventory.closedAt|date('d/m/Y H:i') : '' }}</td>
-                            <td>{{ inventory.sheets|length }}</td>
+                            <td data-label="{{ 'inventory.field.started_at'|trans }}"><a href="{{ path('inventory_show', params|merge({inventoryId: inventory.id})) }}">{{ inventory.startedAt|date('d/m/Y H:i') }}</a></td>
+                            <td data-label="{{ 'inventory.field.status'|trans }}">{{ ('inventory_status.' ~ inventory.status.value)|trans }}</td>
+                            <td data-label="{{ 'inventory.field.closed_at'|trans }}">{{ inventory.closedAt ? inventory.closedAt|date('d/m/Y H:i') : '' }}</td>
+                            <td data-label="{{ 'inventory.field.sheets'|trans }}">{{ inventory.sheets|length }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

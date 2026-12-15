@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+# The icons are imported into assets/icons with ux:icons:import and committed: no call to Iconify at render time (ADR 0025).
+ux_icons:
+    default_icon_attributes:
+        fill: currentColor
+        height: '1.25em'
+        width: '1.25em'
+        # An icon is decorative: its control or the text next to it gives the accessible name.
+        aria-hidden: 'true'
+    iconify:
+        on_demand: false
+
+when@prod:
+    ux_icons:
+        # A missing icon leaves a gap in the page instead of an error.
+        ignore_not_found: true

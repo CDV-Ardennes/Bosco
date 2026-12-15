@@ -3,16 +3,21 @@ import { generateCsrfToken } from './csrf_protection_controller.js';
 import { renderMarkdown } from '../markdown.js';
 
 const STORAGE_KEY = 'bosco.chat';
+const OPEN_KEY = 'bosco.chat-open';
+// Below this width, the open panel takes the full screen (ADR 0025, tokens.css).
+const WIDE = '(min-width: 40rem)';
 const ID_PLACEHOLDER = '00000000-0000-7000-8000-000000000000';
 
 /*
  * The chat panel of the layout (ADR 0024). The server renders the conversations and the messages as fragments. The
  * answer of a turn arrives in chunks on the chat topic of the user: the mercure controller receives them on the single
  * connection of the page and passes them in "mercure:chat" events. When the turn ends, the panel fetches the
- * conversation again. The open conversation and the state of the panel survive a page change in the session storage.
+ * conversation again. The open conversation survives a page change in the session storage. The open state of the panel
+ * is kept in the local storage, and the inline script of base.html.twig applies it before the first paint (ADR 0025).
+ * On a phone, the open panel takes the full screen and the rest of the page is inert, until Escape or the close button.
  */
 export default class extends Controller {
-    static targets = ['launcher', 'panel', 'body', 'error', 'form', 'conversationField', 'photo', 'photoName', 'submit'];
+    static targets = ['launcher', 'panel', 'body', 'status', 'error', 'form', 'conversationField', 'photo', 'photoName', 'submit'];
 
     static values = {
         listUrl: String,
@@ -26,7 +31,10 @@ export default class extends Controller {
     connect() {
         this.state = this.#readState();
         this.stream = '';
-        if (this.state.open) {
+        this.wide = window.matchMedia(WIDE);
+        this.onResize = () => this.#setPageInert();
+        this.wide.addEventListener('change', this.onResize);
+        if (readOpen()) {
             this.#show();
         }
         if (this.state.conversation) {
@@ -34,9 +42,13 @@ export default class extends Controller {
         }
     }
 
+    disconnect() {
+        this.wide.removeEventListener('change', this.onResize);
+    }
+
     open() {
         this.#show();
-        this.#saveState({ open: true });
+        writeOpen(true);
         this.formTarget.querySelector('textarea')?.focus();
     }
 
@@ -44,7 +56,9 @@ export default class extends Controller {
         this.panelTarget.hidden = true;
         this.launcherTarget.setAttribute('aria-expanded', 'false');
         this.launcherTarget.hidden = false;
-        this.#saveState({ open: false });
+        delete document.documentElement.dataset.chatOpen;
+        writeOpen(false);
+        this.#setPageInert();
         this.launcherTarget.focus();
     }
 
@@ -165,7 +179,10 @@ export default class extends Controller {
         this.#loadConversation(update.conversation).then(() => {
             if (update.type === 'chat.error') {
                 this.#showError(this.element.dataset.chatTurnError ?? '');
+
+                return;
             }
+            this.#announceAnswer();
         });
     }
 
@@ -180,6 +197,24 @@ export default class extends Controller {
         this.panelTarget.hidden = false;
         this.launcherTarget.setAttribute('aria-expanded', 'true');
         this.launcherTarget.hidden = true;
+        this.#setPageInert();
+    }
+
+    // The full-screen panel of a phone keeps the focus: the other parts of the layout are inert while it is open.
+    #setPageInert() {
+        const inert = !this.panelTarget.hidden && !this.wide.matches;
+        const app = this.element.closest('.app');
+        const others = [...(app?.children ?? []), ...document.body.children].filter((element) => !element.contains(this.element));
+        others.forEach((element) => {
+            element.inert = inert;
+        });
+    }
+
+    // The stream is not a live region, so that a screen reader doesn't read every chunk: the status region reads the
+    // whole answer once, without moving the focus.
+    #announceAnswer() {
+        const last = this.bodyTarget.querySelector('.chat__conversation')?.lastElementChild;
+        this.statusTarget.textContent = last && !last.classList.contains('chat-message--user') ? last.textContent.trim() : '';
     }
 
     async #loadConversation(id) {
@@ -267,9 +302,9 @@ export default class extends Controller {
 
     #readState() {
         try {
-            return { open: false, conversation: null, ...JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') };
+            return { conversation: JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}').conversation ?? null };
         } catch {
-            return { open: false, conversation: null };
+            return { conversation: null };
         }
     }
 
@@ -281,4 +316,23 @@ export default class extends Controller {
             // The storage is full or off: the panel forgets its state at the next page.
         }
     }
+}
+
+function readOpen() {
+    try {
+        return localStorage.getItem(OPEN_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+// When the browser refuses the storage, the panel forgets its state at the next page.
+function writeOpen(open) {
+    try {
+        if (open) {
+            localStorage.setItem(OPEN_KEY, 'true');
+        } else {
+            localStorage.removeItem(OPEN_KEY);
+        }
+    } catch {}
 }

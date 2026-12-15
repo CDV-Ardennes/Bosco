@@ -45,6 +45,8 @@ security:
     # The defect report form of an equipment is public (ADR 0017).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # The files of the installable app (ADR 0025): the browser fetches them without the session.
+        - { path: ^/(manifest\.webmanifest|sw\.js|offline)$, roles: PUBLIC_ACCESS }
         - { path: ^/[^/]+/signaler/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 

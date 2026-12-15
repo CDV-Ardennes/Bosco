@@ -5,7 +5,7 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-    <main class="public-page">
+    <div class="public-page">
         <header class="public-page__header">
             <p class="public-page__brand">Bosco<span class="brand-dot">.</span></p>
             <div class="public-page__club">
@@ -14,6 +14,8 @@
             </div>
         </header>
 
-        {% block content %}{% endblock %}
-    </main>
+        <main class="public-page__main" id="content" tabindex="-1">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
 {% endblock %}

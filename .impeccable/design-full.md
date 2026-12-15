@@ -17,7 +17,7 @@ colors:
   rail-line: "#2e322e"
   rail-current: "#fff"
   rail-current-text: "#111311"
-  bosco-red: "#e4002b"
+  bosco-red: "#d10027"
   bosco-red-tint: "#fde6ea"
   on-red: "#fff"
   available-green: "#18804a"
@@ -91,6 +91,9 @@ spacing:
   band: "10px"
   band-text: "1.5rem"
   rail-width: "15rem"
+  rail-collapsed-width: "4.5rem"
+  topbar-height: "3.5rem"
+  target-min: "2.75rem"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -224,7 +227,7 @@ A near-monochrome race-day palette: ink, grey ground and white plates, with four
 
 ### Primary
 - **Ink** (#111311, dark #f0f1ee): text, headings, the primary button, the focus ring, the band of a bib without a state, and the "out of service" state.
-- **Bosco Red** (#e4002b, dark #ff4d63): the full stop of the "Bosco." mark, the "to repair" state, destructive actions, form errors, late values and count badges.
+- **Bosco Red** (#d10027, dark #ff5a6d): the full stop of the "Bosco." mark, the "to repair" state, destructive actions, form errors, late values and count badges.
 - **On Red** (#fff, dark #111311): text on a red fill (danger button hover, count badge). In dark mode the text turns ink-black, because white on the lighter dark red does not reach 4.5:1.
 
 ### Secondary (equipment states)

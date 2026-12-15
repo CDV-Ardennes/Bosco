@@ -29,8 +29,8 @@
             <tbody>
                 {% for category in categories %}
                     <tr>
-                        <td><a href="{{ path('equipment_create', slug|merge({categoryId: category.id})) }}">{{ category.name }}</a></td>
-                        <td>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
+                        <td data-label="{{ 'equipment.field.category'|trans }}"><a href="{{ path('equipment_create', slug|merge({categoryId: category.id})) }}">{{ category.name }}</a></td>
+                        <td data-label="{{ 'equipment.field.processing_mode'|trans }}">{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

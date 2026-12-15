@@ -167,6 +167,49 @@ final class NavigationTest extends WebTestCase
         );
     }
 
+    public function testTheLayoutHasASkipLinkLandmarksAndATopBar(): void
+    {
+        $this->logInMember();
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        // The skip link is the first element of the body, so it is the first stop of the keyboard.
+        $skipLink = $crawler->filter('body > *')->first();
+        self::assertSame('a', $skipLink->nodeName());
+        self::assertSame('#content', $skipLink->attr('href'));
+        self::assertSame('Aller au contenu', $skipLink->text());
+        self::assertSelectorCount(1, 'main#content[tabindex="-1"]');
+        self::assertSelectorCount(1, 'h1');
+
+        // On a phone, the menu button of the top bar opens the sidebar as a drawer (ADR 0025).
+        $menu = $crawler->filter('header.topbar button.topbar__menu');
+        self::assertSame('sidebar', $menu->attr('aria-controls'));
+        self::assertSame('false', $menu->attr('aria-expanded'));
+        self::assertSame('Menu', $menu->text());
+        self::assertSelectorExists('aside#sidebar nav[aria-label="Navigation principale"]');
+        self::assertSelectorTextSame('#sidebar .sidebar__close', 'Fermer le menu');
+
+        // On a desktop, the collapse button folds the sidebar into a rail.
+        $collapse = $crawler->filter('#sidebar .sidebar__collapse');
+        self::assertSame('sidebar', $collapse->attr('aria-controls'));
+        self::assertSame('Réduire le menu', $collapse->text());
+    }
+
+    public function testEachItemHasADecorativeIconAndItsLabelAsItsName(): void
+    {
+        $this->logInMember();
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        $links = $crawler->filter('.sidebar__link');
+        self::assertGreaterThan(0, $links->count());
+        $links->each(static function (Crawler $link): void {
+            self::assertSame('true', $link->filter('svg')->attr('aria-hidden'));
+            self::assertSame($link->text(), $link->filter('.sidebar__label')->text());
+        });
+        self::assertSame('true', $crawler->filter('.sidebar__logout svg')->attr('aria-hidden'));
+    }
+
     private function logInMember(): void
     {
         $this->client->loginUser(UserFactory::createOne([

@@ -33,6 +33,7 @@ supersedes the old one, and set the status of the old one to
 | 0022 | [Real-time updates with Mercure](0022-real-time-updates-with-mercure.md) | Accepted |
 | 0023 | [Test strategy](0023-test-strategy.md)                       | Accepted |
 | 0024 | [Built-in chatbot](0024-built-in-chatbot.md)                 | Accepted |
+| 0025 | [Mobile-first layout, installable app and accessibility](0025-mobile-first-pwa-and-accessibility.md) | Accepted |
 
 ## Format
 

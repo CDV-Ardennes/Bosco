@@ -1,0 +1,85 @@
+{#
+ # The offline page (ADR 0025). The service worker shows it in place of a page that the network couldn't load, so the
+ # retry button reloads the page that the user asked for. The styles are inline: the worker doesn't cache the assets.
+ #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>{{ 'pwa.offline.title'|trans }} | Bosco</title>
+        <meta name="theme-color" content="#111311">
+        <style>
+            :root {
+                color-scheme: light dark;
+                font-family: system-ui, sans-serif;
+                line-height: 1.5;
+                color: light-dark(#111311, #f0f1ee);
+                background-color: light-dark(#f1f2ef, #1c1f1c);
+            }
+
+            body {
+                display: grid;
+                place-items: center;
+                min-height: 100vh;
+                margin: 0;
+                padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+                box-sizing: border-box;
+            }
+
+            main {
+                display: grid;
+                gap: 1rem;
+                max-width: 26rem;
+            }
+
+            .brand {
+                margin: 0;
+                font-size: 1.5rem;
+                font-weight: 800;
+                letter-spacing: -0.03em;
+            }
+
+            .brand span {
+                color: light-dark(#d10027, #ff5a6d);
+            }
+
+            h1 {
+                margin: 0;
+                font-size: 1.75rem;
+                line-height: 1.15;
+            }
+
+            p {
+                margin: 0;
+            }
+
+            button {
+                justify-self: start;
+                min-width: 2.75rem;
+                min-height: 2.75rem;
+                padding: 0.5rem 1.5rem;
+                border: 2px solid currentColor;
+                border-radius: 4px;
+                background-color: light-dark(#111311, #f0f1ee);
+                color: light-dark(#fff, #111311);
+                font: inherit;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            button:focus-visible {
+                outline: 2px solid light-dark(#111311, #f0f1ee);
+                outline-offset: 2px;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <p class="brand">Bosco<span>.</span></p>
+            <h1>{{ 'pwa.offline.title'|trans }}</h1>
+            <p>{{ 'pwa.offline.message'|trans }}</p>
+            <button type="button" onclick="location.reload()">{{ 'pwa.offline.retry'|trans }}</button>
+        </main>
+    </body>
+</html>
