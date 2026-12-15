@@ -50,7 +50,7 @@ final class NavigationTest extends WebTestCase
         );
     }
 
-    public function testAnAdminSeesTheValuationAndTheNotifications(): void
+    public function testAnAdminSeesTheMaintenanceTheValuationAndTheNotifications(): void
     {
         $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
 
@@ -63,6 +63,7 @@ final class NavigationTest extends WebTestCase
                     ['Matériel', '/club-de-voile/materiel'],
                     ['Catégories', '/club-de-voile/categories'],
                     ['Signalements', '/club-de-voile/signalements'],
+                    ['Maintenance', '/club-de-voile/maintenance'],
                     ['Valorisation', '/club-de-voile/materiel/valorisation'],
                 ]],
                 ['Notifications', '/club-de-voile/notifications'],

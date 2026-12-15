@@ -23,6 +23,12 @@ use App\Domain\Event\InventoryDeleted;
 use App\Domain\Event\InventorySheetChanged;
 use App\Domain\Event\InventorySheetCreated;
 use App\Domain\Event\InventorySheetDeleted;
+use App\Domain\Event\MaintenanceChanged;
+use App\Domain\Event\MaintenanceCreated;
+use App\Domain\Event\MaintenanceDeleted;
+use App\Domain\Event\MaintenanceOperationChanged;
+use App\Domain\Event\MaintenanceOperationCreated;
+use App\Domain\Event\MaintenanceOperationDeleted;
 use App\Domain\Event\PersonalAccessTokenChanged;
 use App\Domain\Event\PersonalAccessTokenCreated;
 use App\Domain\Event\PersonalAccessTokenDeleted;
@@ -52,6 +58,8 @@ final readonly class RecordAuditLog
         |InventoryCreated|InventoryChanged|InventoryDeleted
         |InventorySheetCreated|InventorySheetChanged|InventorySheetDeleted
         |DefectReportCreated|DefectReportChanged|DefectReportDeleted
+        |MaintenanceCreated|MaintenanceChanged|MaintenanceDeleted
+        |MaintenanceOperationCreated|MaintenanceOperationChanged|MaintenanceOperationDeleted
         |PersonalAccessTokenCreated|PersonalAccessTokenChanged|PersonalAccessTokenDeleted $event,
     ): void {
         $this->auditLogRepository->add(AuditLog::record($event));

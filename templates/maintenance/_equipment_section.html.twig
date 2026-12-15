@@ -1,0 +1,70 @@
+{#
+ # The maintenance section of the equipment page, for the admins (ADR 0026): the planned operations of the equipment
+ # and of its units, every maintenance with its operations and total cost, and the total cost per year. Arguments:
+ # maintenance (planned, maintenances, costs, today), equipment, association.
+ #}
+{% set slug = {slug: association.slug.value} %}
+{% set params = slug|merge({id: equipment.id}) %}
+{% set pooled = equipment.category.processingMode.value == 'pooled' %}
+<section class="section" aria-labelledby="maintenance-title">
+    <h2 id="maintenance-title">{{ 'maintenance.equipment.title'|trans }}</h2>
+    <div class="actions">
+        <a class="button button--secondary" href="{{ path('maintenance_operation_new', params) }}">{{ (pooled ? 'maintenance.action.plan_equipment' : 'maintenance.action.plan')|trans }}</a>
+        <a class="button button--secondary" href="{{ path('maintenance_new', params) }}">{{ (pooled ? 'maintenance.action.record_equipment' : 'maintenance.action.record')|trans }}</a>
+    </div>
+
+    <h3 id="maintenance-planned-title">{{ 'maintenance.equipment.planned'|trans }}</h3>
+    {% if maintenance.planned is empty %}
+        <p class="empty">{{ 'maintenance.equipment.no_planned'|trans }}</p>
+    {% else %}
+        <table class="maintenances" aria-labelledby="maintenance-planned-title">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'maintenance.field.planned_date'|trans }}</th>
+                    <th scope="col">{{ 'maintenance.field.operation_name'|trans }}</th>
+                    {% if pooled %}<th scope="col">{{ 'maintenance.field.unit'|trans }}</th>{% endif %}
+                    <th scope="col">{{ 'maintenance.field.note'|trans }}</th>
+                    <th scope="col">{{ 'maintenance.field.actions'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for operation in maintenance.planned %}
+                    {% set overdue = operation.isOverdue(maintenance.today) %}
+                    <tr>
+                        <td class="nowrap" data-label="{{ 'maintenance.field.planned_date'|trans }}">
+                            <span{% if overdue %} class="maintenances__overdue"{% endif %}>{{ operation.date|date('d/m/Y') }}</span>
+                            {% if overdue %}<span class="overdue">{{ 'maintenance.overdue'|trans }}</span>{% endif %}
+                        </td>
+                        <td data-label="{{ 'maintenance.field.operation_name'|trans }}">{{ operation.name }}</td>
+                        {% if pooled %}<td data-label="{{ 'maintenance.field.unit'|trans }}">{{ operation.unit ? operation.unit.label : 'maintenance.whole_equipment'|trans }}</td>{% endif %}
+                        <td data-label="{{ 'maintenance.field.note'|trans }}">{{ operation.remark }}</td>
+                        <td data-label="{{ 'maintenance.field.actions'|trans }}">
+                            <div class="actions">
+                                <a class="button button--secondary" href="{{ path('maintenance_operation_edit', slug|merge({id: operation.id})) }}" aria-label="{{ 'maintenance.action.edit_operation_label'|trans({'%name%': operation.name}) }}">{{ 'maintenance.action.edit'|trans }}</a>
+                                <form method="post" action="{{ path('maintenance_operation_delete', slug|merge({id: operation.id})) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                    <button class="button button--secondary" type="submit" aria-label="{{ 'maintenance.action.delete_operation_label'|trans({'%name%': operation.name}) }}">{{ 'maintenance.action.delete_short'|trans }}</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h3 id="maintenance-done-title">{{ 'maintenance.equipment.done'|trans }}</h3>
+    {% if maintenance.maintenances is empty %}
+        <p class="empty">{{ 'maintenance.equipment.no_done'|trans }}</p>
+    {% else %}
+        {{ include('maintenance/_maintenance_table.html.twig', {maintenances: maintenance.maintenances, show_item: false}) }}
+
+        <h3 id="maintenance-costs-title">{{ 'maintenance.equipment.costs'|trans }}</h3>
+        <dl class="plate maintenance-costs">
+            {% for year, cost in maintenance.costs %}
+                <dt>{{ year }}</dt>
+                <dd>{{ (cost / 100)|format_currency('EUR', locale: 'fr') }}</dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+</section>

@@ -34,7 +34,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
+    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -91,6 +91,9 @@ final class McpToolsTest extends WebTestCase
     #[TestWith(['start_or_resume_inventory', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
     #[TestWith(['record_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
     #[TestWith(['validate_inventory_sheet', ['inventoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'sheetId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d93']])]
+    #[TestWith(['list_maintenance', []])]
+    #[TestWith(['plan_maintenance_operation', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Bougies', 'date' => '2026-12-20']])]
+    #[TestWith(['record_maintenance', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'date' => '2026-12-10', 'extraOperations' => [['name' => 'Bougies']]]])]
     public function testAMemberIsDeniedTheAdminTools(string $tool, array $arguments): void
     {
         self::assertSame('Access Denied.', $this->callToolError($this->memberToken, $tool, $arguments));

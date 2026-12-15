@@ -28,3 +28,10 @@ Send a JPEG, PNG, WebP or HEIC photo.: Envoyez une photo au format JPEG, PNG, We
 Write a message or attach a file.: Écrivez un message ou joignez une photo ou un fichier.
 Send a JPEG, PNG, WebP or HEIC photo, or a CSV file.: Envoyez une photo au format JPEG, PNG, WebP ou HEIC, ou un fichier CSV.
 A CSV file cannot be larger than 1 MB.: Un fichier CSV ne peut pas dépasser 1 Mo.
+
+# Maintenance forms
+Enter the date.: Saisissez la date.
+The date of a maintenance cannot be after today.: La date d’une maintenance ne peut pas être après aujourd’hui.
+Choose a member or enter the name of the performer.: Choisissez un membre ou saisissez le nom de l’intervenant.
+Choose a member or enter a name, not both.: Choisissez un membre ou saisissez un nom, pas les deux.
+Tick or add at least one operation.: Cochez ou ajoutez au moins une opération.

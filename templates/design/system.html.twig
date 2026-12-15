@@ -31,6 +31,7 @@
                     {name: 'Sorti ou réservé', token: '--color-out'},
                     {name: 'À réparer', token: '--color-repair'},
                     {name: 'Hors service', token: '--color-retired'},
+                    {name: 'En retard', token: '--color-warning'},
                 ] %}
                     <li class="guide__swatch" style="--swatch: var({{ swatch.token }})">{{ swatch.name }}<code>{{ swatch.token }}</code></li>
                 {% endfor %}
@@ -118,6 +119,10 @@
                 <li><span><span class="results__name">Laser n°7</span><span class="results__detail">Hugo Petit</span></span><span class="results__value">2 j</span></li>
                 <li><span><span class="results__name">Remorque route</span><span class="results__detail">Marc Delattre</span></span><span class="results__value">5 j</span></li>
             </ol>
+            <ul class="results results--plain maintenance-list">
+                <li><span><span class="results__name">Graissage direction</span><span class="results__detail">Newmatic 360 15 CV</span></span><span class="maintenance-list__date"><span class="overdue">En retard</span><span class="results__value results__value--overdue">01/04/2026</span></span></li>
+                <li><span><span class="results__name">Bougies</span><span class="results__detail">Le semi</span></span><span class="maintenance-list__date"><span class="results__value">15/01/2027</span></span></li>
+            </ul>
             <ul class="results results--plain">
                 <li><span class="results__name">Membres</span><span class="results__value">42</span></li>
                 <li><a class="results__name" href="#guide-results">Catégories de matériel</a><span class="results__value">3</span></li>

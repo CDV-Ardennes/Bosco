@@ -47,6 +47,20 @@
             {% endif %}
         </section>
 
+        {% if planned_maintenance is not null %}
+            <section class="section" aria-labelledby="maintenance-title">
+                <h2 id="maintenance-title">{{ 'dashboard.maintenance.title'|trans }}</h2>
+                {% if planned_maintenance is empty %}
+                    <p class="empty">{{ 'maintenance.index.no_planned'|trans }}</p>
+                {% else %}
+                    {{ include('maintenance/_planned_list.html.twig', {operations: planned_maintenance}) }}
+                {% endif %}
+                <div class="actions">
+                    <a class="button button--secondary" href="{{ path('maintenance_index', slug) }}">{{ 'dashboard.maintenance.link'|trans }}</a>
+                </div>
+            </section>
+        {% endif %}
+
         <section class="section" aria-labelledby="categories-title">
             <h2 id="categories-title">{{ 'category.index.title'|trans }}</h2>
             <ul class="bib-grid category-bibs">

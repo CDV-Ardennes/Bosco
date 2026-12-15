@@ -24,12 +24,14 @@ use App\Domain\Repository\ConversationRepository;
 use App\Domain\Repository\DefectReportRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\ValueObject\Id\ConversationId;
 use App\Infrastructure\Ai\Fake\FakeModel;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
@@ -231,7 +233,7 @@ final class ChatTest extends WebTestCase
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
             'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
-            'bosco_record_inventory_sheet', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
+            'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
 
@@ -294,6 +296,57 @@ final class ChatTest extends WebTestCase
         $this->em->clear();
         $unit = $equipmentRepository->get($this->association->id, $equipment->id)->unitByLabel('M4');
         self::assertSame([EquipmentState::InMaintenance, 'Je resserre la vis de la barre.'], [$unit->state, $unit->statusComment]);
+    }
+
+    public function testAMaintenanceIsRecordedOnlyAfterTheConfirmation(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Bateaux moteur', 'processingMode' => ProcessingMode::Individual]);
+        $boat = EquipmentFactory::createOne(['category' => $category, 'name' => 'Newmatic']);
+        $planned = MaintenanceOperationFactory::createOne(['equipment' => $boat, 'name' => 'Vidange moteur', 'date' => new \DateTimeImmutable('+1 month'), 'note' => 'Kit entretien 100h']);
+        $date = new \DateTimeImmutable('yesterday');
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_record_maintenance', [
+                'equipmentId' => (string) $boat->id,
+                'date' => $date->format('Y-m-d'),
+                'plannedOperations' => [['id' => (string) $planned->id, 'cost' => 2800]],
+                'extraOperations' => [['name' => 'Bougies', 'remark' => 'DCPR6E', 'cost' => 1600]],
+            ])]),
+            new TextResult('Confirmez la maintenance.'),
+            new TextResult('La maintenance est enregistrée.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'J’ai fait la vidange et changé les bougies hier.');
+        $this->runTurn($conversationId);
+
+        $maintenanceRepository = self::getContainer()->get(MaintenanceRepository::class);
+        self::assertSame([], $maintenanceRepository->listByEquipment($this->association->id, $boat->id));
+        $action = $this->conversation($conversationId)->pendingActions()[0] ?? null;
+        self::assertNotNull($action);
+        $crawler = $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action__title', 'Enregistrer une maintenance');
+        self::assertSame(
+            ['Matériel' => 'Newmatic', 'Date' => $date->format('d/m/Y'), 'Intervenant' => 'Vous', 'Opération planifiée réalisée' => 'Vidange moteur · Kit entretien 100h · 28,00 €', 'Opération non planifiée' => 'Bougies · DCPR6E · 16,00 €'],
+            array_combine(
+                $crawler->filter('.chat-action__arguments dt')->each(static fn ($node): string => $node->text()),
+                // The currency format separates the amount from the symbol with a no-break space.
+                $crawler->filter('.chat-action__arguments dd')->each(static fn ($node): string => (string) preg_replace('/\s+/u', ' ', $node->text())),
+            ),
+        );
+
+        $this->client->request('POST', self::SLUG.'/assistant/conversations/'.$conversationId.'/actions/'.$action->id.'/confirmer', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $sent = array_map(static fn ($envelope): object => $envelope->getMessage(), $this->transport()->getSent());
+        $confirmed = end($sent);
+        self::assertInstanceOf(RunConfirmedChatAction::class, $confirmed);
+        self::getContainer()->get(RunConfirmedChatActionHandler::class)($confirmed);
+
+        $this->em->clear();
+        $maintenances = $maintenanceRepository->listByEquipment($this->association->id, $boat->id);
+        self::assertCount(1, $maintenances);
+        self::assertSame(['Vidange moteur', 'Bougies'], array_map(static fn ($operation): string => $operation->name, $maintenances[0]->operations()));
+        self::assertSame(4400, $maintenances[0]->totalCost());
+        self::assertSame((string) $this->admin->id, (string) $maintenances[0]->performer?->id);
     }
 
     public function testADefectReportWithAPhotoRunsOnlyAfterTheConfirmation(): void

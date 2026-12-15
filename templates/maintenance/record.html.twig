@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% form_theme form 'maintenance/_form_theme.html.twig' %}
+
+{% block title %}{{ 'maintenance.record.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    {% set show_path = path('equipment_show', slug|merge({id: equipment.id, _fragment: 'maintenance-title'})) %}
+    <a class="back-link" href="{{ show_path }}">{{ 'form.back_to'|trans({'%name%': equipment.name}) }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'maintenance.record.title'|trans }}</h1>
+            <p class="page-header__context">{{ include('maintenance/_item.html.twig', {subject: {equipment: equipment, unit: unit}}) }}</p>
+        </div>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_row(form.date) }}
+        {{ include('maintenance/_performer_fields.html.twig') }}
+        {{ form_row(form.comment) }}
+        {% if form.plannedOperations is defined %}
+            <fieldset class="field collection">
+                <legend class="field__legend">{{ 'maintenance.field.planned_operations'|trans }}</legend>
+                <p class="help-text">{{ 'maintenance.record.planned_help'|trans }}</p>
+                <div class="collection__list">
+                    {% for row in form.plannedOperations %}
+                        {{ form_row(row, {today: today}) }}
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% do form.plannedOperations.setRendered %}
+        {% endif %}
+        {{ include('maintenance/_operations_field.html.twig', {field: form.operations}) }}
+        {{ include('maintenance/_datalist.html.twig') }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'maintenance.action.record'|trans, cancel_path: show_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

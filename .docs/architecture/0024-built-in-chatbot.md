@@ -79,8 +79,8 @@ visitors: they write the defect reports (ADR 0017).
 
 - `ChatToolbox` replaces the toolbox of the agent `assistant` (the agent has no
   local tool). `apply_equipment_transition`, `create_category`,
-  `create_defect_report`, `import_equipment` and `start_or_resume_inventory`
-  don't run: the toolbox returns "waiting for the
+  `create_defect_report`, `import_equipment`, `plan_maintenance_operation`,
+  `record_maintenance` and `start_or_resume_inventory` don't run: the toolbox returns "waiting for the
   confirmation of the user" to the model, and the turn saves the call as a
   pending action. `record_inventory_sheet` and `validate_inventory_sheet` run
   with no confirmation.

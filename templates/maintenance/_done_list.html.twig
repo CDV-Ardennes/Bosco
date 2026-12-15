@@ -1,0 +1,19 @@
+{#
+ # The done operations of the association, the latest first, with their item, the performer and the cost of the
+ # operation. Arguments: operations, slug.
+ #}
+<ul class="results results--plain maintenance-list">
+    {% for operation in operations %}
+        <li>
+            <span>
+                <span class="results__name">{{ operation.name }}</span>
+                <span class="results__detail">
+                    <a href="{{ path('equipment_show', slug|merge({id: operation.equipment.id, _fragment: 'maintenance-title'})) }}">{{ include('maintenance/_item.html.twig', {subject: operation}) }}</a>
+                    · {{ include('maintenance/_performer.html.twig', {maintenance: operation.maintenance}) }}
+                    {%- if operation.cost is not null %} · {{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}{% endif -%}
+                </span>
+            </span>
+            <span class="results__value">{{ operation.date|date('d/m/Y') }}</span>
+        </li>
+    {% endfor %}
+</ul>

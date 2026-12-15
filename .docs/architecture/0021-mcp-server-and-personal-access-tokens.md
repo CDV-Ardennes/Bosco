@@ -79,7 +79,8 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - `list_categories`, `list_equipment`, `get_equipment` and
   `create_defect_report` need `AssociationVoter::MEMBER`. `create_category`,
   `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
-  `record_inventory_sheet` and `validate_inventory_sheet` need
+  `record_inventory_sheet`, `validate_inventory_sheet`, `list_maintenance`,
+  `plan_maintenance_operation` and `record_maintenance` need
   `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
   can create equipment and run an inventory: an agent acts quickly and on many
   items, so the issue keeps these changes for the admins. The `security`
@@ -124,6 +125,14 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   through `Application/Inventory/ValidateInventorySheet`. No tool closes a
   session: closing marks every unit with no sheet as missing, so it stays in the
   web pages.
+- Issue #45 adds the maintenance tools of ADR 0026. `list_maintenance` reads
+  every planned operation and the maintenances, 25 per page, of the association
+  or of one equipment. `plan_maintenance_operation` plans an operation on an
+  equipment or on a unit. `record_maintenance` records a maintenance: the planned
+  operations that were done, by id, and the extra operations. The performer is
+  the owner of the token, or the `performerName` that the call gives. The costs
+  are in euro cents, like the prices of `import_equipment`. No tool edits or
+  deletes maintenance: these changes stay in the web pages.
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads

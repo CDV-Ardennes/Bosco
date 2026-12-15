@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
         await logIn(page, ADMIN);
         await check(page, phone);
 
-        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation']) {
+        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique']) {
             await page.goto(`${ASSOCIATION}${path}`);
             await check(page, phone);
         }
@@ -81,6 +81,14 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
         await page.locator('main tbody a[href*="/fiches/"]').first().click();
         await check(page, phone);
+
+        // The maintenance section of a motor boat and the form that records a maintenance (ADR 0026).
+        await page.goto(`${ASSOCIATION}/materiel`);
+        await page.getByRole('link', { name: 'Newmatic 360 15 CV' }).click();
+        await check(page, phone);
+        await page.getByRole('link', { name: 'Enregistrer une maintenance' }).click();
+        await check(page, phone);
+        await page.goto(equipmentUrl);
 
         // The shell in its other states: the open drawer of a phone or the collapsed rail of a desktop, and the chat
         // panel.
