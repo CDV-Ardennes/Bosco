@@ -31,6 +31,7 @@ class Conversation
 {
     public const int MESSAGE_MAX_LENGTH = 4000;
     public const int TITLE_MAX_LENGTH = 100;
+    public const int FILE_NAME_MAX_LENGTH = 255;
 
     /** The tool result that the model reads while a write waits for the user. */
     public const string PENDING_ACTION_RESULT = 'Action en attente de la confirmation de l’utilisateur. Elle n’a pas encore été exécutée.';
@@ -95,7 +96,7 @@ class Conversation
     }
 
     /**
-     * The directory of the photos of the conversation in the PhotoStorage.
+     * The directory of the photos and of the CSV files of the conversation in the PhotoStorage.
      */
     public function photoDirectory(): string
     {
@@ -115,16 +116,25 @@ class Conversation
      * moved on.
      *
      * @param string|null $photoExtension of the attached photo, such as "jpg": the photo goes to the path of the message
+     * @param string|null $fileName       of the attached CSV file: only an admin of the association attaches one, to
+     *                                    import equipment (ADR 0024)
      */
-    public function ask(string $text, ?string $photoExtension = null): ConversationMessage
+    public function ask(string $text, ?string $photoExtension = null, ?string $fileName = null): ConversationMessage
     {
         if ($this->answering) {
             throw ChatException::turnInProgress($this->id);
         }
 
         $text = trim($text);
-        if ('' === $text && null === $photoExtension) {
+        $fileName = null === $fileName ? null : mb_substr(trim($fileName), 0, self::FILE_NAME_MAX_LENGTH);
+        if ('' === $text && null === $photoExtension && null === $fileName) {
             throw ChatException::emptyMessage();
+        }
+        if (null !== $photoExtension && null !== $fileName) {
+            throw ChatException::photoAndFile();
+        }
+        if (null !== $fileName && Role::AssociationAdmin !== $this->user->role) {
+            throw ChatException::fileForAdminsOnly($this->user->id);
         }
         if (mb_strlen($text) > self::MESSAGE_MAX_LENGTH) {
             throw ChatException::messageTooLong(self::MESSAGE_MAX_LENGTH);
@@ -135,10 +145,10 @@ class Conversation
         }
 
         if ('' === $this->title) {
-            $this->title = mb_substr('' !== $text ? $text : 'Photo', 0, self::TITLE_MAX_LENGTH);
+            $this->title = mb_substr('' !== $text ? $text : ($fileName ?? 'Photo'), 0, self::TITLE_MAX_LENGTH);
         }
 
-        $message = ConversationMessage::fromUser($this, $text, $photoExtension);
+        $message = ConversationMessage::fromUser($this, $text, $photoExtension, $fileName);
         $this->messages->add($message);
         $this->answering = true;
         $this->touch();

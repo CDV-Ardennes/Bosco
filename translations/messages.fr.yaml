@@ -85,6 +85,7 @@ equipment:
         internal_reference: Référence interne
         notes: Notes
         status_comment: Commentaire d’état
+        initial_status_comment_help: 'Pour un matériel hors-service seulement : pourquoi il ne peut pas servir.'
         created_at: Créé le
         updated_at: Modifié le
     action:
@@ -100,8 +101,8 @@ equipment:
         unit_transition_label: '%transition% : unité %label%'
         unit_menu_label: 'Actions : unité %label%'
         change_state: Changer l’état
-        edit_unit_price: Modifier le prix
-        edit_unit_price_label: 'Modifier le prix : unité %label%'
+        edit_unit: Modifier l’unité
+        edit_unit_label: 'Modifier : unité %label%'
     index:
         title: Matériel
         title_category: 'Matériel : %category%'
@@ -138,10 +139,12 @@ equipment:
             label_help: Par exemple M1, M2 ou XL1.
             price_at_arrival: Prix à l’arrivée (€)
             price_at_arrival_help: Laissez vide pour reprendre le prix à l’arrivée du matériel.
+            notes: Notes
+            notes_help: Ce qui est propre à l’unité, par exemple sa taille ou son usure.
         show:
             equipment_price: Prix du matériel
         edit:
-            title: Prix de l’unité %label%
+            title: Modifier l’unité %label%
     flash:
         created: Le matériel a été créé.
         updated: Le matériel a été modifié.
@@ -151,7 +154,7 @@ equipment:
         transition_not_allowed: Ce changement d’état n’est pas possible depuis l’état actuel.
         unit_added: L’unité a été ajoutée.
         unit_removed: L’unité a été retirée.
-        unit_updated: Le prix de l’unité a été modifié.
+        unit_updated: L’unité a été modifiée.
     valuation:
         title: Valorisation du matériel
         context: Valeur actuelle au %date%. Le matériel prévu et décommissionné n’est pas compté.
@@ -479,16 +482,17 @@ access_token:
 chat:
     launcher: Assistant
     title: Assistant
-    privacy: Vos messages et vos photos sont envoyés au fournisseur du modèle d’IA. Ne partagez pas de données personnelles.
-    empty: Posez une question sur le matériel de l’association, ou joignez une photo.
+    privacy: Vos messages, vos photos et le contenu de vos fichiers sont envoyés au fournisseur du modèle d’IA. Ne partagez pas de données personnelles.
+    empty: Posez une question sur le matériel de l’association, ou joignez une photo. Un administrateur peut joindre un fichier CSV pour importer du matériel.
     conversations:
         empty: Vous n’avez aucune conversation.
     field:
         message: Message
         message_placeholder: Votre message…
-        photo: Joindre une photo
+        attachment: Joindre une photo ou un fichier CSV
     message:
         photo: Photo jointe
+        file: 'Fichier joint : %name%'
         typing: L’assistant écrit…
     action:
         conversations: Conversations
@@ -503,11 +507,14 @@ chat:
         'no': Non
         tool:
             apply_equipment_transition: Changer l’état du matériel
+            create_category: Créer une catégorie
             create_defect_report: Signaler un défaut
             import_equipment: Importer du matériel
             start_or_resume_inventory: Démarrer ou reprendre une session d’inventaire
         argument:
             transition: Action
+            name: Nom
+            processingMode: Mode de traitement
             statusComment: Commentaire d’état
             title: Titre
             description: Description
@@ -515,9 +522,12 @@ chat:
             comment: Commentaire
             state: État
             quantity: Quantité
-            dryRun: Simulation
-            rows: Lignes à importer
             photo: Photo jointe
+        import:
+            equipment: Matériel à créer
+            category: 'Catégorie « %category% »'
+            units: Unités identifiées
+            state: 'État « %state% »'
         status:
             confirmed: Action confirmée
             cancelled: Action annulée
@@ -527,6 +537,10 @@ chat:
         refused: L’assistant ne peut pas traiter cette demande.
         turn_failed: L’assistant n’a pas pu répondre. Envoyez votre message de nouveau.
         generic: Une erreur est survenue. Réessayez.
+        file_for_admins_only: Seul un administrateur de l’association peut joindre un fichier CSV.
+        file_too_large: Un fichier CSV ne peut pas dépasser 1 Mo.
+        file_too_many_rows: Un fichier CSV ne peut pas dépasser 500 lignes remplies.
+        file_unreadable: Le fichier CSV n’a aucune ligne avec au moins deux valeurs.
 
 pwa:
     offline:

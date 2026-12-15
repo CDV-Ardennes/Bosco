@@ -58,6 +58,14 @@ class ConversationMessage
     #[Column(length: 255, nullable: true)]
     public private(set) ?string $photoPath = null;
 
+    /** The path of the CSV file of a message of the user, in the PhotoStorage: its normalized text (ADR 0024). */
+    #[Column(length: 255, nullable: true)]
+    public private(set) ?string $filePath = null;
+
+    /** The name of the CSV file on the computer of the user. */
+    #[Column(length: 255, nullable: true)]
+    public private(set) ?string $fileName = null;
+
     /** The tokens of the turn that ended with this answer. */
     #[Column(nullable: true)]
     public private(set) ?int $inputTokens = null;
@@ -97,11 +105,15 @@ class ConversationMessage
     /**
      * @internal use Conversation::ask()
      */
-    public static function fromUser(Conversation $conversation, string $text, ?string $photoExtension): self
+    public static function fromUser(Conversation $conversation, string $text, ?string $photoExtension, ?string $fileName = null): self
     {
         $message = new self($conversation, ConversationRole::User, $text);
         if (null !== $photoExtension) {
             $message->photoPath = \sprintf('%s/%s.%s', $conversation->photoDirectory(), $message->id, $photoExtension);
+        }
+        if (null !== $fileName) {
+            $message->filePath = \sprintf('%s/%s.csv', $conversation->photoDirectory(), $message->id);
+            $message->fileName = $fileName;
         }
 
         return $message;

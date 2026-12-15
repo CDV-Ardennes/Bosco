@@ -71,6 +71,11 @@ final class EquipmentException extends \DomainException implements Exception
         return new self(\sprintf('The transition "%s" takes no status comment. Only send_to_maintenance and put_out_of_service take one.', $transition));
     }
 
+    public static function statusCommentNotAllowedInState(EquipmentState $state): self
+    {
+        return new self(\sprintf('An equipment or a unit in the state "%s" takes no status comment. Only out_of_service and in_maintenance take one.', $state->value));
+    }
+
     public static function invalidQuantity(): self
     {
         return new self('The quantity of an equipment must be at least 1.');

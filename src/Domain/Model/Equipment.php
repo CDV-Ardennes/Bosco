@@ -119,11 +119,14 @@ class Equipment
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
-    public static function quantity(Category $category, EquipmentDetails $details, int $quantity, EquipmentState $state): self
+    /**
+     * @param string|null $statusComment for an equipment that starts out of service only
+     */
+    public static function quantity(Category $category, EquipmentDetails $details, int $quantity, EquipmentState $state, ?string $statusComment = null): self
     {
         $equipment = new self($category, ProcessingMode::Quantity, $details);
         $equipment->quantity = self::validQuantity($quantity);
-        $equipment->state = self::validInitialState($state);
+        $equipment->startIn($state, $statusComment);
 
         return $equipment;
     }
@@ -133,11 +136,14 @@ class Equipment
         return new self($category, ProcessingMode::Pooled, $details);
     }
 
-    public static function individual(Category $category, EquipmentDetails $details, ?string $serialNumber, EquipmentState $state): self
+    /**
+     * @param string|null $statusComment for an equipment that starts out of service only
+     */
+    public static function individual(Category $category, EquipmentDetails $details, ?string $serialNumber, EquipmentState $state, ?string $statusComment = null): self
     {
         $equipment = new self($category, ProcessingMode::Individual, $details);
         $equipment->serialNumber = self::validSerialNumber($serialNumber);
-        $equipment->state = self::validInitialState($state);
+        $equipment->startIn($state, $statusComment);
 
         return $equipment;
     }
@@ -277,16 +283,17 @@ class Equipment
     }
 
     /**
-     * @param int|null $priceAtArrival in euro cents, null to take the price of the equipment
+     * @param int|null    $priceAtArrival in euro cents, null to take the price of the equipment
+     * @param string|null $statusComment  for a unit that starts out of service only
      */
-    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null): EquipmentUnit
+    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null, ?string $notes = null, ?string $statusComment = null): EquipmentUnit
     {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');
         if ($this->hasUnitLabel($label)) {
             throw EquipmentException::duplicateUnitLabel();
         }
 
-        $unit = new EquipmentUnit($this, $label, $state, $priceAtArrival);
+        $unit = new EquipmentUnit($this, $label, $state, $priceAtArrival, $notes, $statusComment);
         $this->units->add($unit);
         $this->touch();
 
@@ -300,13 +307,15 @@ class Equipment
     }
 
     /**
+     * Changes the price at arrival and the notes of a unit.
+     *
      * @param int|null $priceAtArrival in euro cents, null to take the price of the equipment
      *
      * @throws EquipmentException when the unit is not found, or the price is negative
      */
-    public function changeUnitPriceAtArrival(EquipmentUnitId $unitId, ?int $priceAtArrival): void
+    public function describeUnit(EquipmentUnitId $unitId, ?int $priceAtArrival, ?string $notes): void
     {
-        $this->unit($unitId)->changePriceAtArrival($priceAtArrival);
+        $this->unit($unitId)->describe($priceAtArrival, $notes);
         $this->touch();
     }
 
@@ -398,13 +407,14 @@ class Equipment
         return $quantity;
     }
 
-    private static function validInitialState(EquipmentState $state): EquipmentState
+    private function startIn(EquipmentState $state, ?string $statusComment): void
     {
         if (!$state->isInitial()) {
             throw EquipmentException::invalidInitialState($state);
         }
 
-        return $state;
+        $this->state = $state;
+        $this->statusComment = $state->initialStatusComment($statusComment);
     }
 
     private static function validSerialNumber(?string $serialNumber): ?string

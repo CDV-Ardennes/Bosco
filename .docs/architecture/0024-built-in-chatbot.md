@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-14
+- Amended: 2026-12-15 (CSV files and the import of equipment, issue #47)
 
 ## Context
 
@@ -77,8 +78,9 @@ visitors: they write the defect reports (ADR 0017).
 ### Confirmation of the writes
 
 - `ChatToolbox` replaces the toolbox of the agent `assistant` (the agent has no
-  local tool). `apply_equipment_transition`, `create_defect_report`,
-  `import_equipment` and `start_or_resume_inventory` don't run: the toolbox returns "waiting for the
+  local tool). `apply_equipment_transition`, `create_category`,
+  `create_defect_report`, `import_equipment` and `start_or_resume_inventory`
+  don't run: the toolbox returns "waiting for the
   confirmation of the user" to the model, and the turn saves the call as a
   pending action. `record_inventory_sheet` and `validate_inventory_sheet` run
   with no confirmation.
@@ -107,6 +109,37 @@ visitors: they write the defect reports (ADR 0017).
   it reads the photo and sends it in base64. The model never sees bytes in an
   argument.
 
+### CSV files
+
+This section was added on 2026-12-15 for issue #47. Associations keep their
+inventory in spreadsheets, with columns and conventions of their own. An admin
+attaches the file in the chat, checks how the chatbot reads it, and imports it.
+
+- The form has one attachment field: a photo, or a CSV file. A message has one
+  or the other. Only an admin of the association attaches a CSV file
+  (`Conversation::ask()`): a member gets a clear refusal (403).
+- A CSV file is up to 1 MB and 500 rows. A row counts when at least two of its
+  cells have a value, so that the rows with only a checkbox (`FALSE`) or a
+  computed total (`0,00 €`) don't count. `Application/Chat/CsvFile` reads the
+  file in UTF-8 or Windows-1252, with a comma or a semicolon, and drops the
+  rows that don't count.
+- The storage keeps the normalized text: the rows that count, in UTF-8, with a
+  comma. It goes through `PhotoStorage`, next to the photos:
+  `{association}/chat/{conversation}/{message}.csv`. `conversation_message`
+  stores the path (`file_path`) and the name of the file on the computer of the
+  user (`file_name`), which the conversation shows.
+- Like a photo, the text of the file goes to the model with the last message of
+  the user only. In the older messages, the file is its name in the text.
+- The system prompt describes the import: a mapping of the columns to the
+  fields of Bosco, the grouping of the rows into equipment and units, the
+  dates, the prices, the states, the notes, the likely duplicates, the missing
+  categories (`create_category`), and the batches of `import_equipment`.
+- Each `import_equipment` call waits for one confirmation. The card shows the
+  totals of the batch, computed from its rows by the Twig function
+  `chat_import_totals()`: the equipment per category, the units, and the counts
+  per state. The staged import that issue #47 first asked for was dropped
+  (ADR 0021).
+
 ### Streaming on Mercure
 
 - Each member has a private topic
@@ -126,7 +159,8 @@ visitors: they write the defect reports (ADR 0017).
 
 - The layout includes `templates/chat/_panel.html.twig` when the instance has a
   key and the association has tokens left. The panel tells the user that the
-  messages and the photos go to the provider of the model.
+  messages, the photos and the content of the files go to the provider of the
+  model.
 - The `chat` Stimulus controller fetches the conversations and the messages as
   HTML fragments. It renders the Markdown of the answers with `marked` and
   `DOMPurify` (importmap, ADR 0016), with no image and no form. The open

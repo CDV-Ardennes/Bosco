@@ -116,7 +116,8 @@ final readonly class SymfonyAiChatAgent implements ChatAgent
 
     /**
      * The messages of the conversation for the model. The system prompt comes from the configuration of the agent. Only
-     * the photo of the last message of the user is sent as an image: the model reads the older ones as a photoId.
+     * the photo of the last message of the user is sent as an image: the model reads the older ones as a photoId. In
+     * the same way, only the last message of the user sends the text of its CSV file: the older files are their name.
      *
      * A text of the assistant that no message of the user follows is the request for a confirmation. It is left out:
      * the turn after the confirmation answers the result of the action, and Mistral refuses a conversation that ends
@@ -150,24 +151,33 @@ final readonly class SymfonyAiChatAgent implements ChatAgent
         return $messages;
     }
 
-    private function userMessage(ConversationMessage $message, bool $withImage): MessageInterface
+    /**
+     * @param bool $latest whether the message is the last message of the user: only this one sends its photo or the
+     *                     text of its file
+     */
+    private function userMessage(ConversationMessage $message, bool $latest): MessageInterface
     {
+        if (null !== $message->filePath) {
+            $text = trim(\sprintf("%s\n\n[Fichier CSV joint : %s]", $message->content, $message->fileName));
+
+            return Message::ofUser($latest ? \sprintf("%s\n```csv\n%s```", $text, $this->readFile($message->filePath)) : $text);
+        }
         if (null === $message->photoPath) {
             return Message::ofUser($message->content);
         }
 
         $text = trim(\sprintf("%s\n\n[Photo jointe, photoId : %s]", $message->content, $message->id));
-        if (!$withImage) {
+        if (!$latest) {
             return Message::ofUser($text);
         }
 
         $path = $message->photoPath;
-        $image = new Image(fn (): string => $this->readPhoto($path), $this->photoStorage->mimeType($path));
+        $image = new Image(fn (): string => $this->readFile($path), $this->photoStorage->mimeType($path));
 
         return Message::ofUser($text, $image);
     }
 
-    private function readPhoto(string $path): string
+    private function readFile(string $path): string
     {
         $stream = $this->photoStorage->read($path);
         try {

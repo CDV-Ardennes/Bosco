@@ -3,7 +3,7 @@
  # worker will send: the model can't change them after the confirmation.
  #}
 {% set tool = action.toolName|replace({'bosco_': ''}) %}
-{% set shown = ['title', 'description', 'unitLabel', 'comment', 'statusComment', 'state', 'quantity', 'dryRun'] %}
+{% set shown = ['name', 'title', 'description', 'unitLabel', 'comment', 'statusComment', 'state', 'quantity'] %}
 <div class="chat-action chat-action--{{ action.actionStatus.value }}">
     <p class="chat-action__title">{{ ('chat.action.tool.' ~ tool)|trans }}</p>
     <dl class="chat-action__arguments">
@@ -11,12 +11,26 @@
             {% if key == 'transition' %}
                 <dt>{{ 'chat.action.argument.transition'|trans }}</dt>
                 <dd>{{ ('equipment_transition.' ~ value)|trans }}</dd>
+            {% elseif key == 'processingMode' %}
+                <dt>{{ 'chat.action.argument.processingMode'|trans }}</dt>
+                <dd>{{ ('processing_mode.' ~ value)|trans }}</dd>
             {% elseif key in shown %}
                 <dt>{{ ('chat.action.argument.' ~ key)|trans }}</dt>
                 <dd>{{ value is same as(true) ? 'chat.action.yes'|trans : (value is same as(false) ? 'chat.action.no'|trans : value) }}</dd>
             {% elseif key == 'rows' and value is iterable %}
-                <dt>{{ 'chat.action.argument.rows'|trans }}</dt>
-                <dd>{{ value|length }}</dd>
+                {% set totals = chat_import_totals(action) %}
+                <dt>{{ 'chat.action.import.equipment'|trans }}</dt>
+                <dd>{{ totals.equipment }}</dd>
+                {% for category, count in totals.categories %}
+                    <dt>{{ 'chat.action.import.category'|trans({'%category%': category}) }}</dt>
+                    <dd>{{ count }}</dd>
+                {% endfor %}
+                <dt>{{ 'chat.action.import.units'|trans }}</dt>
+                <dd>{{ totals.units }}</dd>
+                {% for state, count in totals.states %}
+                    <dt>{{ 'chat.action.import.state'|trans({'%state%': ('equipment_state.' ~ state)|trans}) }}</dt>
+                    <dd>{{ count }}</dd>
+                {% endfor %}
             {% elseif key == 'photoId' %}
                 <dt>{{ 'chat.action.argument.photo'|trans }}</dt>
                 <dd>{{ 'chat.action.yes'|trans }}</dd>

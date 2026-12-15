@@ -116,7 +116,7 @@ final class EquipmentCrudTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
         self::assertSame('2026-12-11', $crawler->filter('#equipment_inventoryEntryDate')->attr('value'));
-        self::assertSame(['Prévu', 'En service'], $crawler->filter('#equipment_state label')->each(static fn ($label): string => $label->text()));
+        self::assertSame(['Prévu', 'En service', 'Manquante', 'Hors-service'], $crawler->filter('#equipment_state label')->each(static fn ($label): string => $label->text()));
         self::assertCount(0, $crawler->filter('#equipment_serialNumber'));
 
         $this->client->submitForm('Enregistrer', [
@@ -155,6 +155,28 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame('Hangar', $equipment->location);
         self::assertSame('PLT-01', $equipment->internalReference);
         self::assertSame('Orange fluo', $equipment->notes);
+    }
+
+    public function testAnEquipmentStartsOutOfServiceWithAStatusComment(): void
+    {
+        $category = $this->category('Mobilier', ProcessingMode::Quantity);
+
+        $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
+        $this->client->submitForm('Enregistrer', [
+            'equipment[name]' => 'Frigo de bar',
+            'equipment[quantity]' => '2',
+            'equipment[state]' => 'in_service',
+            'equipment[statusComment]' => 'Ne refroidit plus',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#equipment_statusComment_error1', 'Seul un matériel hors-service à sa création prend un commentaire d’état.');
+
+        $this->client->submitForm('Enregistrer', ['equipment[state]' => 'out_of_service']);
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.state', 'Hors-service');
+        self::assertSelectorTextSame('.status-comment', 'Commentaire d’état : Ne refroidit plus');
+        self::assertSame([EquipmentState::OutOfService, 'Ne refroidit plus'], [$this->onlyEquipment()->state, $this->onlyEquipment()->statusComment]);
     }
 
     public function testItCreatesAPooledEquipmentWithoutState(): void
@@ -478,7 +500,7 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame(['M1'], $crawler->filter('table.units tbody tr td:first-child')->each(static fn ($cell): string => $cell->text()));
     }
 
-    public function testItChangesThePriceAtArrivalOfAUnit(): void
+    public function testItChangesThePriceAtArrivalAndTheNotesOfAUnit(): void
     {
         $equipment = $this->equipment($this->category('Dériveurs', ProcessingMode::Pooled), 'Lasers', ['unitLabels' => ['207653'], 'priceAtArrival' => 750_000]);
         $unit = $equipment->units()[0];
@@ -486,22 +508,47 @@ final class EquipmentCrudTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
         $this->client->click($crawler->filter('a[href$="/units/'.$unit->id.'/modifier"]')->link());
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Prix de l’unité 207653');
+        self::assertSelectorTextSame('h1', 'Modifier l’unité 207653');
 
-        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '-1']);
+        $this->client->submitForm('Enregistrer', ['equipment_unit_edit[priceAtArrival]' => '-1']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('body', 'Cette valeur doit être supérieure ou égale à zéro.');
 
-        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '6900']);
+        $this->client->submitForm('Enregistrer', ['equipment_unit_edit[priceAtArrival]' => '6900', 'equipment_unit_edit[notes]' => 'Voile neuve en 2025']);
         self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.flash-success', 'Le prix de l’unité a été modifié.');
+        self::assertSelectorTextContains('.flash-success', 'L’unité a été modifiée.');
         self::assertSame("6\u{202f}900,00\u{a0}€", $crawler->filter('table.units tbody tr td')->eq(2)->text());
+        self::assertSelectorTextSame('table.units .units__notes', 'Notes : Voile neuve en 2025');
 
-        $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/units/'.$unit->id.'/modifier'));
-        $this->client->submitForm('Enregistrer', ['equipment_unit_price[priceAtArrival]' => '']);
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id.'/units/'.$unit->id.'/modifier'));
+        self::assertSame('Voile neuve en 2025', $crawler->filter('#equipment_unit_edit_notes')->text());
+        $this->client->submitForm('Enregistrer', ['equipment_unit_edit[priceAtArrival]' => '', 'equipment_unit_edit[notes]' => ' ']);
         $this->em->clear();
-        self::assertNull($this->repository()->get($this->association->id, $equipment->id)->units()[0]->priceAtArrival);
+        $unit = $this->repository()->get($this->association->id, $equipment->id)->units()[0];
+        self::assertSame([null, null], [$unit->priceAtArrival, $unit->notes]);
+    }
+
+    public function testAUnitStartsMissingOrOutOfServiceWithNotes(): void
+    {
+        $equipment = $this->equipment($this->category('Combinaisons', ProcessingMode::Pooled), 'Shorty Tribord');
+
+        $crawler = $this->client->request('GET', $this->url('/materiel/'.$equipment->id));
+        self::assertSame(['Prévu', 'En service', 'Manquante', 'Hors-service'], $crawler->filter('#equipment_unit_state label')->each(static fn ($label): string => $label->text()));
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'EFV8', 'equipment_unit[state]' => 'missing', 'equipment_unit[notes]' => 'Bleu, taille S', 'equipment_unit[statusComment]' => 'Perdue']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#equipment_unit_statusComment_error1', 'Seule une unité hors-service à sa création prend un commentaire d’état.');
+
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'EFV8', 'equipment_unit[state]' => 'missing', 'equipment_unit[notes]' => 'Bleu, taille S', 'equipment_unit[statusComment]' => '']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'XS2', 'equipment_unit[state]' => 'out_of_service', 'equipment_unit[statusComment]' => 'Grignotée au torse']);
+        $crawler = $this->client->followRedirect();
+
+        self::assertSame(
+            ['Manquante', 'Hors-service Commentaire d’état : Grignotée au torse'],
+            $crawler->filter('table.units tbody tr')->each(static fn ($row): string => $row->filter('td')->eq(1)->text()),
+        );
+        self::assertSame(['Notes : Bleu, taille S'], $crawler->filter('table.units .units__notes')->each(static fn ($notes): string => $notes->text()));
     }
 
     public function testAUnitOfAnotherEquipmentCannotBeEdited(): void
@@ -535,12 +582,12 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame($trigger->attr('popovertarget'), $menu->attr('id'));
         self::assertSame(['État', 'Unité'], $menu->filter('.menu__label')->each(static fn ($label): string => $label->text()));
         self::assertSame(
-            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner', 'Modifier le prix', 'QR code', 'Retirer'],
+            ['Mettre hors-service', 'Envoyer en maintenance', 'Déclarer manquante', 'Décommissionner', 'Modifier l’unité', 'QR code', 'Retirer'],
             $menu->filter('.menu__item')->each(static fn ($item): string => $item->text()),
         );
 
         self::assertCount(0, $m2Row->filter('[popover]'), 'A row with two actions keeps its buttons.');
-        self::assertSame(['Modifier le prix', 'Retirer'], $m2Row->filter('.button')->each(static fn ($button): string => $button->text()));
+        self::assertSame(['Modifier l’unité', 'Retirer'], $m2Row->filter('.button')->each(static fn ($button): string => $button->text()));
 
         $this->client->submitForm('Mettre hors-service');
         $crawler = $this->client->followRedirect();

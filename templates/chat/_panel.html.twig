@@ -42,10 +42,10 @@
             {{ form_widget(form.message, {attr: {'data-action': 'keydown.enter->chat#submitOnEnter'}}) }}
             <div class="chat__form-actions">
                 <label class="chat__attach">
-                    {{ 'chat.field.photo'|trans }}
-                    {{ form_widget(form.photo, {attr: {class: 'visually-hidden', 'data-chat-target': 'photo', 'data-action': 'chat#photoChosen'}}) }}
+                    {{ 'chat.field.attachment'|trans }}
+                    {{ form_widget(form.attachment, {attr: {class: 'visually-hidden', 'data-chat-target': 'attachment', 'data-action': 'chat#attachmentChosen'}}) }}
                 </label>
-                <span class="chat__photo-name" data-chat-target="photoName"></span>
+                <span class="chat__attachment-name" data-chat-target="attachmentName"></span>
                 <button class="button" type="submit" data-chat-target="submit">{{ 'chat.action.send'|trans }}</button>
             </div>
             {{ form_rest(form) }}

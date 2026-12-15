@@ -8,6 +8,7 @@
         </div>
         {% if form.serialNumber is defined %}{{ form_row(form.serialNumber) }}{% endif %}
         {% if form.state is defined %}{{ form_row(form.state) }}{% endif %}
+        {% if form.statusComment is defined %}{{ form_row(form.statusComment) }}{% endif %}
     </section>
 
     <section class="form-section" aria-labelledby="equipment-details">

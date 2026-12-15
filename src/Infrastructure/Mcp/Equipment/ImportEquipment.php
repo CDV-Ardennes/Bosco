@@ -9,7 +9,7 @@ use App\Infrastructure\Security\AssociationVoter;
 
 #[McpTool(
     name: 'import_equipment',
-    description: 'Creates up to '.ImportEquipmentUseCase::MAX_ROWS.' pieces of equipment at once (association admins only). All or nothing: when a row has an error, nothing is saved and the errors are returned by row index. Call it with dryRun first, show the preview to the user, then call it again without dryRun.',
+    description: 'Creates up to '.ImportEquipmentUseCase::MAX_ROWS.' pieces of equipment at once (association admins only). It only creates: it never changes an existing equipment. All or nothing: when a row has an error, nothing is saved and the errors are returned by row index.',
     annotations: ['readOnlyHint' => false, 'destructiveHint' => false, 'idempotentHint' => false],
     security: 'is_granted("'.AssociationVoter::ADMIN.'", user.association)',
     input: ImportEquipmentInput::class,
@@ -24,7 +24,6 @@ final readonly class ImportEquipment
      */
     public function __construct(
         public bool $saved,
-        public bool $dryRun,
         public array $equipment,
         public array $errors,
     ) {

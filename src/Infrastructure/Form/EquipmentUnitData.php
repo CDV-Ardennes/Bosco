@@ -26,6 +26,11 @@ final class EquipmentUnitData
     #[Assert\PositiveOrZero]
     public ?int $priceAtArrival = null;
 
+    public ?string $notes = null;
+
+    /** For a unit that starts out of service. */
+    public ?string $statusComment = null;
+
     public function __construct(public readonly Equipment $equipment)
     {
     }
@@ -36,6 +41,16 @@ final class EquipmentUnitData
         if (null !== $this->label && $this->equipment->hasUnitLabel($this->label)) {
             $context->buildViolation('This equipment already has a unit with this identifier.')
                 ->atPath('label')
+                ->addViolation();
+        }
+    }
+
+    #[Assert\Callback]
+    public function validateStatusComment(ExecutionContextInterface $context): void
+    {
+        if (null !== EquipmentState::validStatusComment($this->statusComment) && true !== $this->state?->acceptsStatusComment()) {
+            $context->buildViolation('Only a unit that starts out of service takes a status comment.')
+                ->atPath('statusComment')
                 ->addViolation();
         }
     }

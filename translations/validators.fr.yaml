@@ -16,6 +16,8 @@ Enter the inventory entry date.: Saisissez la date d’entrée à l’inventaire
 Enter the quantity.: Saisissez la quantité possédée.
 Choose a state.: Choisissez un état.
 This equipment already has a unit with this identifier.: Ce matériel a déjà une unité avec cet identifiant.
+Only an equipment that starts out of service takes a status comment.: Seul un matériel hors-service à sa création prend un commentaire d’état.
+Only a unit that starts out of service takes a status comment.: Seule une unité hors-service à sa création prend un commentaire d’état.
 
 # Inventory sheet form
 Choose a unit.: Choisissez une unité.
@@ -23,4 +25,6 @@ Enter the counted quantity.: Saisissez la quantité comptée.
 Choose a result.: Choisissez un résultat.
 This change of state is not possible from the current state.: Ce changement d’état n’est pas possible depuis l’état actuel.
 Send a JPEG, PNG, WebP or HEIC photo.: Envoyez une photo au format JPEG, PNG, WebP ou HEIC.
-Write a message or attach a photo.: Écrivez un message ou joignez une photo.
+Write a message or attach a file.: Écrivez un message ou joignez une photo ou un fichier.
+Send a JPEG, PNG, WebP or HEIC photo, or a CSV file.: Envoyez une photo au format JPEG, PNG, WebP ou HEIC, ou un fichier CSV.
+A CSV file cannot be larger than 1 MB.: Un fichier CSV ne peut pas dépasser 1 Mo.

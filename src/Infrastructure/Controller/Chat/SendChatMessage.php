@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Chat;
 
 use App\Application\Chat\ChatUnavailable;
+use App\Application\Chat\CsvFile;
 use App\Application\Chat\SendChatMessage as SendChatMessageUseCase;
 use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\ChatException;
@@ -55,17 +56,23 @@ final readonly class SendChatMessage
             );
         }
 
-        $photo = null === $data->photo ? null : new PhotoUpload(
-            fopen($data->photo->getPathname(), 'r') ?: throw new \RuntimeException('The uploaded photo cannot be read.'),
-            $data->photo->guessExtension() ?? $data->photo->getClientOriginalExtension(),
+        $attachment = $data->attachment;
+        $photo = null === $attachment || $data->isCsv() ? null : new PhotoUpload(
+            fopen($attachment->getPathname(), 'r') ?: throw new \RuntimeException('The uploaded photo cannot be read.'),
+            $attachment->guessExtension() ?? $attachment->getClientOriginalExtension(),
         );
 
         try {
+            $file = null === $attachment || !$data->isCsv() ? null : CsvFile::read(
+                $attachment->getContent(),
+                $attachment->getClientOriginalName(),
+            );
             $conversation = ($this->sendChatMessage)(
                 $user,
                 null !== $data->conversation && '' !== $data->conversation ? new ConversationId($data->conversation) : null,
                 (string) $data->message,
                 $photo,
+                $file,
             );
         } catch (ChatException|ChatUnavailable $e) {
             return $this->chatErrorResponder->respond($e);

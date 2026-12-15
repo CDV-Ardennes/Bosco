@@ -67,6 +67,7 @@ final readonly class CreateEquipment
                 $data->state,
                 $data->quantity,
                 $data->serialNumber,
+                $data->statusComment,
             );
 
             $session = $request->getSession();

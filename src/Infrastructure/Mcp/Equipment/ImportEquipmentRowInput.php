@@ -20,8 +20,11 @@ final class ImportEquipmentRowInput
     /** Y-m-d, today by default */
     public ?string $inventoryEntryDate = null;
 
-    #[ApiProperty(schema: ['description' => 'the initial state of the equipment, or of the units of a pooled equipment, in_service by default', 'type' => ['string', 'null'], 'enum' => ['planned', 'in_service', null]])]
+    #[ApiProperty(schema: ['description' => 'the initial state of the equipment, or of the units of a pooled equipment that have no state, in_service by default', 'type' => ['string', 'null'], 'enum' => ImportEquipmentUnitInput::STATES])]
     public ?string $state = null;
+
+    /** out_of_service only: why the equipment, or the units with no comment, can't be used */
+    public ?string $statusComment = null;
 
     /** required for the quantity mode */
     public ?int $quantity = null;
@@ -29,8 +32,8 @@ final class ImportEquipmentRowInput
     /** for the individual mode */
     public ?string $serialNumber = null;
 
-    /** @var list<string>|null the labels of the units of a pooled equipment, such as "M1", "M2" */
-    public ?array $unitLabels = null;
+    /** @var list<ImportEquipmentUnitInput>|null the units of a pooled equipment */
+    public ?array $units = null;
 
     public ?string $location = null;
 

@@ -7,7 +7,8 @@
         {% if message.role.value == 'user' %}
             <div class="chat-message chat-message--user">
                 {% if message.content is not empty %}<p class="chat-message__text">{{ message.content }}</p>{% endif %}
-                {% if message.photoPath is not null %}<p class="chat-message__photo">{{ 'chat.message.photo'|trans }}</p>{% endif %}
+                {% if message.photoPath is not null %}<p class="chat-message__attachment">{{ 'chat.message.photo'|trans }}</p>{% endif %}
+                {% if message.fileName is not null %}<p class="chat-message__attachment">{{ 'chat.message.file'|trans({'%name%': message.fileName}) }}</p>{% endif %}
             </div>
         {% elseif message.role.value == 'assistant' %}
             <div class="chat-message chat-message--assistant" data-markdown>{{ message.content }}</div>

@@ -22,12 +22,12 @@ use Symfony\Component\Clock\Clock;
 
 /**
  * Creates several pieces of equipment at once, for the MCP tool import_equipment (ADR 0021). The import is all or
- * nothing: every row is built and checked first, and nothing is saved when a row has an error. A dry run checks the
- * rows and saves nothing.
+ * nothing: every row is built and checked first, and nothing is saved when a row has an error.
  */
 final readonly class ImportEquipment
 {
-    public const int MAX_ROWS = 50;
+    /** Half of the 500 rows of a CSV file of the chat (ADR 0024), so that such a file takes two confirmations. */
+    public const int MAX_ROWS = 250;
 
     public function __construct(
         private CategoryRepository $categoryRepository,
@@ -41,7 +41,7 @@ final readonly class ImportEquipment
      *
      * @throws EquipmentException when there is no row, or more than MAX_ROWS
      */
-    public function __invoke(AssociationId $associationId, array $rows, bool $dryRun): ImportEquipmentResult
+    public function __invoke(AssociationId $associationId, array $rows): ImportEquipmentResult
     {
         if ([] === $rows || \count($rows) > self::MAX_ROWS) {
             throw EquipmentException::invalidImportSize(self::MAX_ROWS);
@@ -57,7 +57,7 @@ final readonly class ImportEquipment
             }
         }
 
-        if ([] !== $errors || $dryRun) {
+        if ([] !== $errors) {
             return new ImportEquipmentResult($equipment, $errors, false);
         }
 
@@ -92,12 +92,15 @@ final readonly class ImportEquipment
         $state = null === $row->state ? EquipmentState::InService : self::state($row->state);
 
         $equipment = match ($category->processingMode) {
-            ProcessingMode::Quantity => Equipment::quantity($category, $details, $row->quantity ?? throw EquipmentException::invalidQuantity(), $state),
+            ProcessingMode::Quantity => Equipment::quantity($category, $details, $row->quantity ?? throw EquipmentException::invalidQuantity(), $state, $row->statusComment),
             ProcessingMode::Pooled => Equipment::pooled($category, $details),
-            ProcessingMode::Individual => Equipment::individual($category, $details, $row->serialNumber, $state),
+            ProcessingMode::Individual => Equipment::individual($category, $details, $row->serialNumber, $state, $row->statusComment),
         };
-        foreach ($row->unitLabels as $label) {
-            $equipment->addUnit($label, $state);
+        foreach ($row->units as $unit) {
+            // A unit with no state takes the state and the status comment of its row.
+            null === $unit->state
+                ? $equipment->addUnit($unit->label, $state, $unit->priceAtArrival, $unit->notes, $unit->statusComment ?? $row->statusComment)
+                : $equipment->addUnit($unit->label, self::state($unit->state), $unit->priceAtArrival, $unit->notes, $unit->statusComment);
         }
 
         return $equipment;

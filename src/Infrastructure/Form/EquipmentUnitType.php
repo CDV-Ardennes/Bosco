@@ -7,6 +7,7 @@ use App\Domain\Model\EquipmentState;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -31,7 +32,13 @@ final class EquipmentUnitType extends AbstractType
                 'expanded' => true,
                 'block_prefix' => 'equipment_state',
             ])
-            ->add('priceAtArrival', MoneyType::class, EquipmentUnitPriceType::priceOptions());
+            ->add('statusComment', TextareaType::class, [
+                'label' => 'equipment.field.status_comment',
+                'help' => 'equipment.field.initial_status_comment_help',
+                'required' => false,
+            ])
+            ->add('priceAtArrival', MoneyType::class, EquipmentUnitEditType::priceOptions())
+            ->add('notes', TextareaType::class, EquipmentUnitEditType::notesOptions());
     }
 
     public function configureOptions(OptionsResolver $resolver): void

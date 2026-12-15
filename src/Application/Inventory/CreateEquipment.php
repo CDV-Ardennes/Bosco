@@ -22,9 +22,10 @@ final readonly class CreateEquipment
     }
 
     /**
-     * @param int|null       $quantity     required for the Quantity mode, ignored otherwise
-     * @param string|null    $serialNumber used by the Individual mode only
-     * @param EquipmentState $state        the initial state, ignored for the Pooled mode
+     * @param int|null       $quantity      required for the Quantity mode, ignored otherwise
+     * @param string|null    $serialNumber  used by the Individual mode only
+     * @param EquipmentState $state         the initial state, ignored for the Pooled mode
+     * @param string|null    $statusComment for an equipment that starts out of service, ignored for the Pooled mode
      */
     public function __invoke(
         AssociationId $associationId,
@@ -33,13 +34,14 @@ final readonly class CreateEquipment
         EquipmentState $state,
         ?int $quantity = null,
         ?string $serialNumber = null,
+        ?string $statusComment = null,
     ): Equipment {
         $category = $this->categoryRepository->get($associationId, $categoryId);
 
         $equipment = match ($category->processingMode) {
-            ProcessingMode::Quantity => Equipment::quantity($category, $details, $quantity ?? throw EquipmentException::invalidQuantity(), $state),
+            ProcessingMode::Quantity => Equipment::quantity($category, $details, $quantity ?? throw EquipmentException::invalidQuantity(), $state, $statusComment),
             ProcessingMode::Pooled => Equipment::pooled($category, $details),
-            ProcessingMode::Individual => Equipment::individual($category, $details, $serialNumber, $state),
+            ProcessingMode::Individual => Equipment::individual($category, $details, $serialNumber, $state, $statusComment),
         };
         $this->equipmentRepository->save($equipment);
 

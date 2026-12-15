@@ -151,6 +151,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The notes of a unit, in the text of the page under the label. */
+.units__notes {
+    max-width: 40rem;
+    margin-top: var(--space-1);
+    color: var(--color-muted);
+    font-family: var(--font-text);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    white-space: pre-line;
+}
+
 .units__actions {
     gap: var(--space-2);
 }

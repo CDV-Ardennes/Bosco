@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Equipment;
 
-use App\Application\Inventory\ChangeEquipmentUnitPrice;
+use App\Application\Inventory\UpdateEquipmentUnit;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
-use App\Infrastructure\Form\EquipmentUnitPriceData;
-use App\Infrastructure\Form\EquipmentUnitPriceType;
+use App\Infrastructure\Form\EquipmentUnitEditData;
+use App\Infrastructure\Form\EquipmentUnitEditType;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,7 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 /**
- * Changes the price at arrival of a unit of a pooled equipment.
+ * Changes the price at arrival and the notes of a unit of a pooled equipment.
  */
 #[Route(
     '/{slug}/materiel/{id}/units/{unitId}/modifier',
@@ -38,7 +38,7 @@ final readonly class EditEquipmentUnit
 {
     public function __construct(
         private EquipmentRepository $equipmentRepository,
-        private ChangeEquipmentUnitPrice $changeUnitPrice,
+        private UpdateEquipmentUnit $updateEquipmentUnit,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -54,11 +54,11 @@ final readonly class EditEquipmentUnit
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $data = EquipmentUnitPriceData::fromUnit($unit);
-        $form = $this->formFactory->create(EquipmentUnitPriceType::class, $data)->handleRequest($request);
+        $data = EquipmentUnitEditData::fromUnit($unit);
+        $form = $this->formFactory->create(EquipmentUnitEditType::class, $data)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            ($this->changeUnitPrice)($association->id, $equipment->id, $unit->id, $data->priceAtArrival);
+            ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes);
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);
