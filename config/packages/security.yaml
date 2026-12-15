@@ -19,6 +19,10 @@ security:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        # The readiness probe of Kubernetes (ADR 0028): no token, no session.
+        health:
+            pattern: ^/healthz$
+            security: false
         # The MCP clients send a personal access token in the Authorization header (ADR 0021), the chatbot sends its
         # internal token (ADR 0024).
         mcp:

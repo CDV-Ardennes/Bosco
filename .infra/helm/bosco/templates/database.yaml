@@ -1,0 +1,36 @@
+# The PostgreSQL of Bosco, run by the CloudNativePG operator of the cluster. The operator creates the Service bosco-db-rw
+# and the Secret bosco-db-app (the credentials of the owner), which gives DATABASE_URL. One instance on longhorn-cnpg:
+# no standby and no backup yet (ADR 0028).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: bosco-db
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+  annotations:
+    # "helm uninstall" keeps the database. Deleting it is a deliberate "kubectl delete cluster bosco-db".
+    helm.sh/resource-policy: keep
+spec:
+  instances: 1
+  # The major version of dev (compose.yaml) and of serverVersion in DATABASE_URL.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  storage:
+    storageClass: longhorn-cnpg
+    size: 2Gi
+  postgresql:
+    # The defaults of PostgreSQL and CloudNativePG keep up to 1.5 GB of WAL, most of the volume.
+    parameters:
+      max_wal_size: 256MB
+      min_wal_size: 64MB
+      wal_keep_size: 64MB
+      shared_buffers: 64MB
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 256Mi

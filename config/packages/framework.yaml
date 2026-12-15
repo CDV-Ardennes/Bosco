@@ -6,7 +6,9 @@ framework:
     enabled_locales: [fr]
 
     # Note that the session will be started ONLY if you read or write from it.
+    # The sessions are in PostgreSQL, so that a restart or a deploy doesn't log the users out (ADR 0028).
     session:
+        handler_id: '%env(DATABASE_URL)%'
         isolate_attributes: true
 
     #esi: true
