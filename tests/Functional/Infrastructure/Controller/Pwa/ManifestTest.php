@@ -23,8 +23,8 @@ final class ManifestTest extends WebTestCase
         self::assertSame('/', $manifest['start_url']);
         self::assertSame('/', $manifest['scope']);
         self::assertSame('standalone', $manifest['display']);
-        self::assertSame('#111311', $manifest['theme_color']);
-        self::assertSame('#f1f2ef', $manifest['background_color']);
+        self::assertSame('#104273', $manifest['theme_color']);
+        self::assertSame('#eef2f6', $manifest['background_color']);
         self::assertSame(
             [['192x192', null], ['512x512', null], ['512x512', 'maskable']],
             array_map(static fn (array $icon): array => [$icon['sizes'], $icon['purpose'] ?? null], $manifest['icons']),

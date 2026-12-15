@@ -27,8 +27,8 @@ final readonly class ShowManifest
             'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
-            'theme_color' => '#111311',
-            'background_color' => '#f1f2ef',
+            'theme_color' => '#104273',
+            'background_color' => '#eef2f6',
             'icons' => [
                 ['src' => $this->packages->getUrl('images/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
                 ['src' => $this->packages->getUrl('images/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png'],
