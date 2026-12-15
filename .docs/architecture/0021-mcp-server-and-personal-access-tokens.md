@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-12-14
 - Amended: 2026-12-15 (`create_category` and the rows of `import_equipment`, issue #47)
+- Amended: 2026-12-15 (attribute values in `import_equipment`, attributes in
+  `create_category`, `add_category_attributes`, issue #54)
 
 ## Context
 
@@ -78,7 +80,7 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   bare list, so that API Platform doesn't build a Hydra collection.
 - `list_categories`, `list_equipment`, `get_equipment` and
   `create_defect_report` need `AssociationVoter::MEMBER`. `create_category`,
-  `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
+  `add_category_attributes`, `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
   `record_inventory_sheet`, `validate_inventory_sheet`, `list_maintenance`,
   `plan_maintenance_operation`, `record_maintenance` and
   `set_equipment_attributes` need
@@ -142,8 +144,33 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   equipment, or of a unit found by its id or by its label, by attribute name.
   A null or empty value removes it, and the attributes that the call doesn't
   list keep their values. The tool returns the view of `get_equipment`
-  (`output: GetEquipment::class`). No tool changes the definitions: they stay in
-  the web pages. `list_equipment` searches the attribute values too.
+  (`output: GetEquipment::class`). `list_equipment` searches the attribute
+  values too.
+- Issue #54 lets the tools create attributes, so that the chatbot can import the
+  columns of a CSV file as attributes. `create_category` takes an optional list
+  of attributes (`{name, type}`), and `add_category_attributes`
+  (`AssociationVoter::ADMIN`) adds attributes at the end of the list of a
+  category, through `Application/Inventory/AddCategoryAttributes`. A name that
+  the category already has, without regard to case, is refused. An added
+  attribute changes no value, so no equipment is loaded. No tool renames,
+  removes or retypes an attribute: these changes drop or convert values
+  (ADR 0027), and stay in the web pages.
+- Issue #54 adds `attributes` to the rows of `import_equipment` and to the
+  entries of `units`: a JSON object of values by attribute name, such as
+  `{"Couleur": "Noir"}` (`additionalProperties` in the schema). The issue asked
+  for a map, not the list of `{name, value}` of `set_equipment_attributes`: a
+  call of 250 rows costs fewer tokens. In the Individual and Quantity modes, the
+  values of the row go to the equipment. In the Pooled mode, the values of an
+  entry of `units` go to the unit, and a value that every unit of the row has
+  goes to the equipment, so that a unit added later shows it too. A value stays
+  on the units when the row gives another value for this attribute. An
+  attribute name that the category doesn't have is a row error. A value that
+  doesn't match its type is not an error: it goes to the notes (ADR 0027), and
+  the output lists it in `valuesInNotes` (`row`, `unitLabel`, `name`, `value`).
+- Issue #54 asked to check the values at the staging of the import and to show
+  their counts on the card of `commit_import`. The staged import was dropped
+  (see above): `import_equipment` checks and saves them in one call, and its
+  confirmation card in the chatbot shows the counts (ADR 0024).
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads

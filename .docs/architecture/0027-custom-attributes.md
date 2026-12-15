@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
+- Amended: 2026-12-15 (import of attribute values from a CSV file, issue #54)
 
 ## Context
 
@@ -118,7 +119,24 @@ an aggregate never changes another aggregate.
 - ADR 0021 describes the tools: the attributes in `list_categories` and
   `get_equipment`, and `set_equipment_attributes`, by attribute name. The
   chatbot asks for a confirmation before it runs `set_equipment_attributes`
-  (ADR 0024). The definitions are edited in the web pages only.
+  (ADR 0024). The definitions are edited in the web pages, except the creation
+  of attributes that issue #54 adds to the tools.
+
+### Import of values
+
+This section was added on 2026-12-15 for issue #54.
+
+- `Application/Inventory/ImportEquipment` reads the values of a row by attribute
+  name, with `validValue()` like the forms. A value that doesn't match the type
+  of its attribute is not an error, because a spreadsheet often has a few odd
+  cells (« ? », « 2025 » in a date column), and refusing the row would block the
+  whole batch. The import writes the raw value on a line « Nom : valeur » at the
+  end of the notes of the equipment, or of the unit, and the result lists each
+  value moved to the notes, by row.
+- In the Pooled mode, a value that every unit of a row has goes to the
+  equipment, with the rule of `effectiveAttributeValue()`: every unit shows it,
+  and a unit added later too. The comparison uses the values once read, so
+  « 1,5 » and « 1.5 » are the same value.
 
 ## Consequences
 
@@ -129,6 +147,7 @@ an aggregate never changes another aggregate.
   find a date attribute.
 - Saving a category with many equipment loads them all when an attribute is
   removed or retyped. This is acceptable for the size of an association.
-- Required attributes, choice lists, units of measure and the import of
-  attribute values from a CSV file are out of scope. A later ticket adapts
-  `import_equipment` to the attributes.
+- Required attributes, choice lists and units of measure are out of scope.
+  Issue #54 adds the attribute values to `import_equipment`.
+- A value of the wrong type in an import stays in the notes as text. A member
+  moves it to the attribute by hand after fixing it.

@@ -15,4 +15,7 @@ final class CreateCategoryInput
     public string $processingMode;
 
     public ?string $description = null;
+
+    /** @var list<AttributeDefinitionInput>|null the custom attributes of the equipment of the category, in order */
+    public ?array $attributes = null;
 }

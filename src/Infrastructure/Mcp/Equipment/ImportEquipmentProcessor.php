@@ -7,6 +7,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Application\Inventory\EquipmentImportRow;
 use App\Application\Inventory\EquipmentImportUnit;
+use App\Application\Inventory\ImportedValueInNotes;
 use App\Application\Inventory\ImportEquipment as ImportEquipmentUseCase;
 use App\Infrastructure\Mcp\CurrentMember;
 
@@ -18,9 +19,9 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
     private const array FIELDS = [
         'categoryId', 'name', 'inventoryEntryDate', 'state', 'statusComment', 'quantity', 'serialNumber', 'units',
         'location', 'internalReference', 'notes', 'priceAtArrival', 'manufacturingYear', 'yearlyDecrease',
-        'estimatedReplacementPrice',
+        'estimatedReplacementPrice', 'attributes',
     ];
-    private const array UNIT_FIELDS = ['label', 'state', 'notes', 'priceAtArrival', 'statusComment'];
+    private const array UNIT_FIELDS = ['label', 'state', 'notes', 'priceAtArrival', 'statusComment', 'attributes'];
 
     public function __construct(
         private ImportEquipmentUseCase $importEquipment,
@@ -42,6 +43,11 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
             $result->saved,
             array_map(EquipmentSummary::fromEquipment(...), $result->equipment),
             array_map(static fn (int $row, string $message): ImportRowError => new ImportRowError($row, $message), array_keys($result->errors), array_values($result->errors)),
+            array_merge(...array_map(
+                static fn (int $row, array $values): array => array_map(static fn (ImportedValueInNotes $value): ImportValueInNotes => new ImportValueInNotes($row, $value->unitLabel, $value->attribute, $value->value), $values),
+                array_keys($result->valuesInNotes),
+                array_values($result->valuesInNotes),
+            )),
         );
     }
 
@@ -54,6 +60,7 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
         /** @var list<array<string, mixed>> $units */
         $units = $row['units'] ?? [];
         $row['units'] = array_map(self::unit(...), $units);
+        $row['attributes'] ??= [];
         // The JSON number becomes the text that YearlyDecrease parses, so that a third decimal is still refused.
         if (\is_int($row['yearlyDecrease'] ?? null) || \is_float($row['yearlyDecrease'] ?? null)) {
             $row['yearlyDecrease'] = (string) $row['yearlyDecrease'];
@@ -68,7 +75,10 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
      */
     private static function unit(array $unit): EquipmentImportUnit
     {
+        $unit = array_intersect_key($unit, array_flip(self::UNIT_FIELDS));
+        $unit['attributes'] ??= [];
+
         // @phpstan-ignore argument.type (the JSON schema of the tool has checked the type of each field)
-        return new EquipmentImportUnit(...array_intersect_key($unit, array_flip(self::UNIT_FIELDS)));
+        return new EquipmentImportUnit(...$unit);
     }
 }

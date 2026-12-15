@@ -630,6 +630,7 @@ chat:
         'no': Non
         tool:
             apply_equipment_transition: Changer l’état du matériel
+            add_category_attributes: Ajouter des attributs à une catégorie
             create_category: Créer une catégorie
             create_defect_report: Signaler un défaut
             import_equipment: Importer du matériel
@@ -653,6 +654,8 @@ chat:
             date: Date
             note: Note
             performerName: Intervenant
+            category: Catégorie
+            attribute: 'Attribut « %attribute% »'
         attributes:
             removed: Valeur supprimée
         maintenance:
@@ -664,6 +667,9 @@ chat:
             category: 'Catégorie « %category% »'
             units: Unités identifiées
             state: 'État « %state% »'
+            attribute: 'Attribut « %attribute% »'
+            attribute_values: '{1}1 valeur|]1,Inf[%count% valeurs'
+            attribute_notes: 'dont %count% dans les notes'
         status:
             confirmed: Action confirmée
             cancelled: Action annulée

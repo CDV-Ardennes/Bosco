@@ -20,6 +20,7 @@ final readonly class EquipmentImportRow
      * @param int|null                  $priceAtArrival            in euro cents
      * @param string|null               $yearlyDecrease            a percentage from 0 to 100, with at most two decimals
      * @param int|null                  $estimatedReplacementPrice in euro cents
+     * @param array<string, mixed>      $attributes                the values of the equipment, by attribute name of the category
      */
     public function __construct(
         public string $categoryId,
@@ -37,6 +38,7 @@ final readonly class EquipmentImportRow
         public ?string $manufacturingYear = null,
         public ?string $yearlyDecrease = null,
         public ?int $estimatedReplacementPrice = null,
+        public array $attributes = [],
     ) {
     }
 }

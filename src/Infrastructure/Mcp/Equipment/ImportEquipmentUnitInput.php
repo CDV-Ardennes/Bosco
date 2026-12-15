@@ -27,7 +27,7 @@ final class ImportEquipmentUnitInput
     #[ApiProperty(schema: ['description' => 'the initial state of the unit, the state of the row by default', 'type' => ['string', 'null'], 'enum' => self::STATES])]
     public ?string $state = null;
 
-    /** what the unit has of its own, such as its size, its colour or its condition */
+    /** what the unit has of its own and that no attribute holds, such as its condition */
     public ?string $notes = null;
 
     /** the value of the unit when it entered the inventory, in euro cents; the price of the row by default */
@@ -35,4 +35,8 @@ final class ImportEquipmentUnitInput
 
     /** out_of_service only: why the unit can't be used */
     public ?string $statusComment = null;
+
+    /** @var array<string, string|int|float|bool|null>|null */
+    #[ApiProperty(schema: ['description' => 'the values of the unit by attribute name of the category, such as {"Taille": "M"}. A value that does not match the type of its attribute goes to the notes of the unit', 'type' => ['object', 'null'], 'additionalProperties' => ['type' => ['string', 'number', 'boolean', 'null']]])]
+    public ?array $attributes = null;
 }
