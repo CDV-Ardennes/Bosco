@@ -17,3 +17,16 @@ framework:
 when@test:
     framework:
         test: true
+        # The tests use the mock session storage, so this handler never stores a session. The schema listener of
+        # Doctrine adds the "sessions" table only when the handler reaches the database of Doctrine, and DATABASE_URL
+        # has no "_test" suffix: the handler takes the connection of Doctrine instead.
+        session:
+            handler_id: test.session.handler
+
+    services:
+        test.session.handler:
+            class: Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler
+            arguments:
+                - !service
+                    class: PDO
+                    factory: ['@doctrine.dbal.default_connection', 'getNativeConnection']

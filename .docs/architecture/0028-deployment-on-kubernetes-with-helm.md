@@ -85,7 +85,11 @@ route. ADR 0006 built the image without pushing it.
 
 The sessions are in Postgres, in every environment, with `PdoSessionHandler`
 on `DATABASE_URL` (table `sessions`). A restart or a deploy no longer logs the
-users out. The tests keep the mock storage of `framework.test`.
+users out. The tests keep the mock storage of `framework.test`. In the test
+environment, the handler takes the connection of Doctrine instead of
+`DATABASE_URL`, which has no `_test` suffix: the schema listener of Doctrine
+adds the `sessions` table only when the handler reaches the same database, and
+the CI checks that the migrations give the schema of the test environment.
 
 ### Mercure
 
