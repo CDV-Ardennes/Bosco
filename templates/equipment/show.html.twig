@@ -100,7 +100,7 @@
                 <div class="actions">
                     <a class="button button--secondary" href="{{ path('equipment_qr_code_print', params) }}">{{ 'defect_report.qr_code.print'|trans }}</a>
                     <a class="button button--secondary" href="{{ path('equipment_qr_code', params) }}" download="qr-code-{{ equipment.id }}.svg">{{ 'defect_report.qr_code.download'|trans }}</a>
-                    <a class="button button--secondary" href="{{ path('defect_report_new', params) }}">{{ 'defect_report.qr_code.open'|trans }}</a>
+                    <a class="button button--secondary" href="{{ path('public_item', params) }}">{{ 'defect_report.qr_code.open'|trans }}</a>
                 </div>
             </div>
         </div>

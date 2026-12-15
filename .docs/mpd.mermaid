@@ -61,6 +61,7 @@ erDiagram
     equipment_unit {
         UUID id PK
         VARCHAR(50) label UK "unique with equipment_id"
+        CHAR(6) short_code UK "Crockford base32, unique across associations"
         VARCHAR(16) state
         INT price_at_arrival "nullable, euro cents"
         TEXT status_comment "nullable, out_of_service and in_maintenance only"

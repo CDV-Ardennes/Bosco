@@ -227,7 +227,7 @@ final class TriageDefectReportTest extends WebTestCase
         $crawler = $this->client->request('GET', $equipmentUrl);
 
         self::assertSame($equipmentUrl.'/qr-code', $crawler->filter('.qr-code img')->attr('src'));
-        self::assertSame('/club-de-voile/signaler/'.$equipment->id, $crawler->selectLink('Ouvrir le formulaire public')->attr('href'));
+        self::assertSame('/club-de-voile/fiche/'.$equipment->id, $crawler->selectLink('Ouvrir la page publique')->attr('href'));
         self::assertSame(
             [$equipmentUrl.'/units/'.$m1->id.'/qr-code/imprimer'],
             $crawler->filter('.units a[aria-label^="QR code"]')->each(static fn ($link): ?string => $link->attr('href')),

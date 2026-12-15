@@ -9,6 +9,7 @@ use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
@@ -20,6 +21,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\ShortCode;
 use App\Domain\ValueObject\YearlyDecrease;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
@@ -317,6 +319,79 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $connection = $this->em->getConnection();
         self::assertSame(['Plots'], $connection->fetchFirstColumn('SELECT name FROM equipment'));
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM equipment_unit'));
+    }
+
+    public function testItGetsAUnitByItsShortCodeInAnyAssociation(): void
+    {
+        $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1');
+        $other = $this->equipmentWithUnits($this->association('Club d’aviron'), 'Pagaies', 'P1');
+        $code = $other->units()[0]->shortCode;
+        $this->em->clear();
+
+        $unit = $this->repository->getUnitByShortCode($code);
+
+        self::assertSame('P1', $unit->label);
+        self::assertSame('Pagaies', $unit->equipment->name);
+        self::assertSame('club-d-aviron', $unit->equipment->association->slug->value);
+    }
+
+    public function testItFailsToGetAnUnknownShortCode(): void
+    {
+        $code = $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1')->units()[0]->shortCode;
+        $unknown = new ShortCode('000000' === $code->value ? '000001' : '000000');
+
+        $this->expectException(EquipmentException::class);
+
+        $this->repository->getUnitByShortCode($unknown);
+    }
+
+    public function testItDrawsANewShortCodeWhenTheCodeIsTaken(): void
+    {
+        $association = $this->association('Club de voile');
+        $taken = $this->equipmentWithUnits($association, 'Gilets', 'M1')->units()[0]->shortCode;
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled, 'Pagaies'), self::details('Pagaies'));
+        $first = $equipment->addUnit('P1', EquipmentState::InService);
+        $second = $equipment->addUnit('P2', EquipmentState::InService);
+        self::forceShortCode($first, $taken);
+        self::forceShortCode($second, $taken);
+
+        $this->repository->save($equipment);
+
+        $codes = [$taken->value, $first->shortCode->value, $second->shortCode->value];
+        self::assertSame($codes, array_unique($codes), 'Each new unit whose code is taken, by a saved unit or by another new unit, gets a new code.');
+        self::assertSame(3, $this->em->getConnection()->fetchOne('SELECT COUNT(DISTINCT short_code) FROM equipment_unit'));
+    }
+
+    public function testASavedUnitKeepsItsShortCode(): void
+    {
+        $equipment = $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1');
+        $code = $equipment->units()[0]->shortCode->value;
+
+        $equipment->addUnit('M2', EquipmentState::InService);
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        $loaded = $this->repository->get($equipment->association->id, $equipment->id);
+        self::assertSame($code, $loaded->units()[0]->shortCode->value);
+    }
+
+    private function equipmentWithUnits(Association $association, string $name, string ...$labels): Equipment
+    {
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled, $name), self::details($name));
+        foreach ($labels as $label) {
+            $equipment->addUnit($label, EquipmentState::InService);
+        }
+        $this->repository->save($equipment);
+
+        return $equipment;
+    }
+
+    /**
+     * Gives the unit a code that is already taken, as random_int() could.
+     */
+    private static function forceShortCode(EquipmentUnit $unit, ShortCode $code): void
+    {
+        new \ReflectionProperty(EquipmentUnit::class, 'shortCode')->setValue($unit, $code);
     }
 
     private function association(string $name): Association

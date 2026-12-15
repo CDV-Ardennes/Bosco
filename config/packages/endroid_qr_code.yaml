@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../schema.json
-# The QR codes that open the public defect report form (ADR 0017, ADR 0018), served by ShowEquipmentQrCode.
+# The QR codes that open the public page of an item (ADR 0017, ADR 0018, ADR 0029), served by ShowEquipmentQrCode.
 endroid_qr_code:
     # The bundle route renders any text as a QR code. The application builds its QR codes itself.
     route_enabled: false

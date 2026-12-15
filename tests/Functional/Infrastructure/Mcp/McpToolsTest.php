@@ -268,6 +268,9 @@ final class McpToolsTest extends WebTestCase
         self::assertSame([['Couleur', 'noir/rouge']], self::pairs(self::at($shorty, 'attributes')));
         self::assertSame([[['Taille', 'S']], [['Taille', 'XS']]], array_map(self::pairs(...), self::column($shorty, 'units', 'attributes')));
         self::assertSame(['BON', 'Vérifiée le : 2025'], self::column($shorty, 'units', 'notes'));
+        /** @var list<string> $codes */
+        $codes = $this->em->getConnection()->fetchFirstColumn('SELECT short_code FROM equipment_unit WHERE equipment_id = ?', [self::at($result, 'equipment.0.id')]);
+        self::assertCount(2, array_unique($codes), 'Each imported unit gets its own short code (ADR 0029).');
         $laser = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => self::at($result, 'equipment.1.id')]);
         self::assertSame([['Longueur', 4.2]], self::pairs(self::at($laser, 'attributes')));
 

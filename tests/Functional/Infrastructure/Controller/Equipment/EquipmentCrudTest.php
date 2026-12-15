@@ -477,6 +477,12 @@ final class EquipmentCrudTest extends WebTestCase
             [['M1', 'Prévu', "45,00\u{a0}€"], ['M2', 'En service', 'Prix du matériel']],
             $crawler->filter('table.units tbody tr')->each(static fn ($row): array => [$row->filter('td')->eq(0)->text(), $row->filter('td')->eq(1)->text(), $row->filter('td')->eq(2)->text()]),
         );
+        /** @var list<string> $codes */
+        $codes = $this->em->getConnection()->fetchFirstColumn('SELECT short_code FROM equipment_unit WHERE equipment_id = ?', [(string) $equipment->id]);
+        self::assertCount(2, array_unique($codes), 'Each unit gets its own short code (ADR 0029).');
+        foreach ($codes as $code) {
+            self::assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{6}$/', $code);
+        }
 
         $this->client->submitForm('Ajouter l’unité', ['equipment_unit[label]' => 'M3', 'equipment_unit[priceAtArrival]' => '-1']);
         self::assertResponseStatusCodeSame(422);

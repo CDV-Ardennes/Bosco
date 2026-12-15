@@ -51,6 +51,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         [$gilets, $verres, $zodiac] = $result->equipment;
         self::assertSame(['M1', 'M2'], array_map(static fn ($unit): string => $unit->label, $gilets->units()));
         self::assertSame(EquipmentState::InService, $gilets->units()[0]->state);
+        self::assertCount(2, array_unique(array_map(static fn ($unit): string => $unit->shortCode->value, $gilets->units())), 'Each unit gets a short code.');
         self::assertSame(24, $verres->quantity);
         self::assertSame(EquipmentState::Planned, $verres->state);
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $verres->inventoryEntryDate);

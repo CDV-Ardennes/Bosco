@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-14
+- Amended: 2026-12-15 (the QR codes open the public page of the item, issue #66,
+  ADR 0029)
 
 ## Context
 
@@ -40,10 +42,11 @@ another aggregate.
 ### Public pages
 
 - The form is at `/{slug}/signaler/{id}`, and `/{slug}/signaler/{id}/{unitId}`
-  for a unit. The routes use the existing ids, and resolve the association from
-  the slug (ADR 0007). `access_control` gives `PUBLIC_ACCESS` to
-  `^/[^/]+/signaler/`. These controllers have no `#[IsGranted]`, unlike the rule
-  of ADR 0011.
+  for a unit. The public page of the item (ADR 0029) links to it, and the QR
+  codes printed before ADR 0029 open it. The routes use the existing ids, and
+  resolve the association from the slug (ADR 0007). `access_control` gives
+  `PUBLIC_ACCESS` to `^/[^/]+/signaler/`. These controllers have no
+  `#[IsGranted]`, unlike the rule of ADR 0011.
 - The pages show the name of the association, the name of the equipment, the
   label of the unit and, for a pooled equipment without a unit in the URL, an
   optional list of the units that are not decommissioned. Nothing else: no
@@ -72,10 +75,12 @@ another aggregate.
   SVG, with the error correction level `medium`, because a printed sticker
   wears out. The route of the bundle is disabled: it renders any text as a QR
   code.
-- `ShowEquipmentQrCode` returns the SVG of the absolute URL of the form, for an
-  equipment or a unit, to the members only. Nothing is stored. The equipment
-  page shows the QR code of the equipment, and each unit that is not
-  decommissioned has a link to its own QR code.
+- `ShowEquipmentQrCode` returns the SVG of a QR code, for an equipment or a
+  unit, to the members only. Since ADR 0029, the QR code holds the URL of the
+  public page of the equipment, or the short URL of the unit, instead of the URL
+  of the form. Nothing is stored. The equipment page shows the QR code of the
+  equipment, and each unit that is not decommissioned has a link to its own QR
+  code.
 
 ### Triage
 

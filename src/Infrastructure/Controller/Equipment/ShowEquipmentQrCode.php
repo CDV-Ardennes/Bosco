@@ -8,17 +8,17 @@ use App\Domain\Model\Association;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Infrastructure\QrCode\QrCodeUrl;
 use App\Infrastructure\Security\AssociationVoter;
 use Endroid\QrCode\Builder\BuilderInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The SVG QR code that opens the public defect report form of an equipment or of a unit (ADR 0017). Members print it
+ * The SVG QR code that opens the public page of an equipment, or the short URL of a unit (ADR 0029). Members print it
  * and stick it on the item. The image is generated on each request, and nothing is stored.
  */
 #[Route(
@@ -39,7 +39,7 @@ final readonly class ShowEquipmentQrCode
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private BuilderInterface $svgQrCodeBuilder,
-        private UrlGeneratorInterface $urls,
+        private QrCodeUrl $qrCodeUrl,
     ) {
     }
 
@@ -52,10 +52,7 @@ final readonly class ShowEquipmentQrCode
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $parameters = ['slug' => $association->slug->value, 'id' => (string) $equipment->id];
-        $url = null === $unit
-            ? $this->urls->generate('defect_report_new', $parameters, UrlGeneratorInterface::ABSOLUTE_URL)
-            : $this->urls->generate('defect_report_new_unit', $parameters + ['unitId' => (string) $unit->id], UrlGeneratorInterface::ABSOLUTE_URL);
+        $url = null === $unit ? $this->qrCodeUrl->ofEquipment($equipment) : $this->qrCodeUrl->ofUnit($unit);
         $result = $this->svgQrCodeBuilder->build(data: $url);
 
         return new Response($result->getString(), Response::HTTP_OK, [

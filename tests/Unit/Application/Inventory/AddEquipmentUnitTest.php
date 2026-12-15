@@ -25,6 +25,7 @@ final class AddEquipmentUnitTest extends EquipmentUseCaseTestCase
 
         self::assertSame([$unit], $item->units());
         self::assertSame(EquipmentState::Planned, $unit->state);
+        self::assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{6}$/', $unit->shortCode->value);
     }
 
     public function testItDoesNotSaveADuplicateUnit(): void
