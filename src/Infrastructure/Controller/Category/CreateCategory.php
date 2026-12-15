@@ -38,7 +38,7 @@ final readonly class CreateCategory
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->name && null !== $data->processingMode);
-            $category = ($this->createCategory)($association->id, $data->name, $data->processingMode, $data->description);
+            $category = ($this->createCategory)($association->id, $data->name, $data->processingMode, $data->description, $data->attributeDefinitions());
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);

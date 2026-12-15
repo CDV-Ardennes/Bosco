@@ -218,6 +218,44 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
+    public function testItLoadsTheAttributesOfTheMotorBoatsAndOfTheDinghies(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+        // The values of each equipment or unit, in the order of the attributes of its category.
+        $values = static fn (string $table, string $label): array => $connection->fetchAllNumeric(
+            \sprintf(
+                "SELECT x.%1\$s, a.attribute->>'name', x.attribute_values->>(a.attribute->>'id')
+                FROM %2\$s x JOIN equipment e ON e.id = %3\$s JOIN category c ON c.id = e.category_id
+                CROSS JOIN LATERAL jsonb_array_elements(c.attributes) WITH ORDINALITY AS a(attribute, rank)
+                WHERE c.name = :category AND x.attribute_values->>(a.attribute->>'id') IS NOT NULL
+                ORDER BY x.%1\$s, a.rank",
+                $label,
+                $table,
+                'equipment' === $table ? 'x.id' : 'x.equipment_id',
+            ),
+            ['category' => 'equipment' === $table ? 'Bateaux moteur' : 'Dériveurs'],
+        );
+
+        self::assertSame(
+            ['Marque', 'Modèle', 'N° de série moteur', 'Puissance (CV)', 'Filtre à huile', 'Filtre à essence', 'Bougies', 'Kit entretien'],
+            $connection->fetchFirstColumn("SELECT a->>'name' FROM category c, jsonb_array_elements(c.attributes) a WHERE c.name = 'Bateaux moteur'"),
+        );
+        self::assertSame(
+            [
+                ['Le semi', 'Marque', 'Mercury'], ['Le semi', 'Modèle', '25CV EFI'], ['Le semi', 'Puissance (CV)', '25'], ['Le semi', 'Filtre à huile', '8M0162831'], ['Le semi', 'Filtre à essence', '8M0088825'], ['Le semi', 'Bougies', 'DCPR6E'], ['Le semi', 'Kit entretien', '8M0120839'],
+                ['Newmatic 360 15 CV', 'Marque', 'Mercury'], ['Newmatic 360 15 CV', 'Modèle', '15CV EFI'], ['Newmatic 360 15 CV', 'N° de série moteur', '1R044748'], ['Newmatic 360 15 CV', 'Puissance (CV)', '15'], ['Newmatic 360 15 CV', 'Filtre à huile', '8M0162831'], ['Newmatic 360 15 CV', 'Filtre à essence', '8537331'], ['Newmatic 360 15 CV', 'Bougies', 'DCPR6E'], ['Newmatic 360 15 CV', 'Kit entretien', '8M0151469'],
+                ['Newmatic 360 25 CV', 'Marque', 'Mercury'], ['Newmatic 360 25 CV', 'Modèle', '25CV EFI'], ['Newmatic 360 25 CV', 'N° de série moteur', '1R029555'], ['Newmatic 360 25 CV', 'Puissance (CV)', '25'], ['Newmatic 360 25 CV', 'Filtre à huile', '8M0162831'], ['Newmatic 360 25 CV', 'Filtre à essence', '8M0088825'], ['Newmatic 360 25 CV', 'Bougies', 'DCPR6E'], ['Newmatic 360 25 CV', 'Kit entretien', '8M0120839'],
+            ],
+            $values('equipment', 'name'),
+        );
+        self::assertSame(
+            [['Lasers XD régate', 'Taille de voile', 'Radial']],
+            $connection->fetchAllNumeric("SELECT e.name, a->>'name', e.attribute_values->>(a->>'id') FROM equipment e JOIN category c ON c.id = e.category_id, jsonb_array_elements(c.attributes) a WHERE c.name = 'Dériveurs' AND e.attribute_values->>(a->>'id') IS NOT NULL"),
+        );
+        self::assertSame([['207653', 'Taille de voile', 'Standard']], $values('equipment_unit', 'label'), 'The units 207665, 207666 and 207696 take the value of the equipment.');
+    }
+
     public function testItLoadsPendingDefectReportsOnAUnitAndOnAnIndividualEquipment(): void
     {
         AppStory::load();

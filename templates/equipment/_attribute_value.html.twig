@@ -1,0 +1,15 @@
+{#
+ # A value of a custom attribute, with the format of its type (ADR 0027). Arguments: value, and type, an AttributeType.
+ # A URL opens in a new tab.
+ #}
+{%- if type.value == 'number' -%}
+    {{- value|format_number(locale: 'fr') -}}
+{%- elseif type.value == 'date' -%}
+    {{- value|date('d/m/Y') -}}
+{%- elseif type.value == 'yes_no' -%}
+    {{- (value ? 'attribute_value.yes' : 'attribute_value.no')|trans -}}
+{%- elseif type.value == 'url' -%}
+    <a href="{{ value }}" target="_blank" rel="noopener noreferrer">{{ value }}<span class="visually-hidden"> {{ 'attribute_value.new_tab'|trans }}</span></a>
+{%- else -%}
+    {{- value -}}
+{%- endif -%}

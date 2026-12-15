@@ -1,4 +1,18 @@
+{#
+ # The category form. Arguments: form, cancel_path, and dropped, the number of values that the change of the attributes
+ # drops (ADR 0027): the form then asks to confirm it.
+ #}
+{% form_theme form 'category/_form_theme.html.twig' %}
 {{ form_start(form, {attr: {class: 'plate form'}}) }}
+    {% if dropped|default(0) > 0 %}
+        <div class="flash flash-error" role="alert" id="attributes-dropped">
+            {{ 'category.attributes.dropped'|trans({'%count%': dropped}) }}
+        </div>
+    {% endif %}
+    {{ form_row(form.name) }}
+    {{ form_row(form.processingMode) }}
+    {{ form_row(form.description) }}
+    {{ include('category/_attributes_field.html.twig', {field: form.attributes}) }}
     {{ form_rest(form) }}
-    {{ include('form/_actions.html.twig', {submit_label: 'category.action.save'|trans}) }}
+    {{ include('form/_actions.html.twig', {submit_label: (dropped|default(0) > 0 ? 'category.action.confirm_save' : 'category.action.save')|trans}) }}
 {{ form_end(form) }}

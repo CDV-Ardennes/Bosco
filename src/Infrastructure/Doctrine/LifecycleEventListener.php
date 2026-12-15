@@ -48,6 +48,8 @@ use App\Domain\Model\Maintenance;
 use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\User;
+use App\Domain\ValueObject\AttributeDefinition;
+use App\Domain\ValueObject\AttributeValues;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -238,6 +240,8 @@ final readonly class LifecycleEventListener
             $value instanceof \BackedEnum => $value->value,
             $value instanceof \DateTimeInterface => $value->format('date_immutable' === $metadata->getTypeOfField($field) ? 'Y-m-d' : 'Y-m-d H:i:s'),
             $value instanceof \Stringable => (string) $value,
+            $value instanceof AttributeValues => $value->toArray(),
+            \is_array($value) && array_is_list($value) && array_all($value, static fn (mixed $item): bool => $item instanceof AttributeDefinition) => array_map(static fn (mixed $definition): ?array => $definition instanceof AttributeDefinition ? $definition->toArray() : null, $value),
             \is_object($value) && property_exists($value, 'value') => self::normalize($metadata, $field, $value->value),
             default => throw new \LogicException(\sprintf('The field "%s" of %s has a value that the audit log cannot store.', $field, $metadata->getName())),
         };

@@ -101,6 +101,20 @@ This section was added on 2026-12-15 for issue #47.
   `UpdateEquipmentUnit`). The equipment page shows them under the label of the
   unit.
 
+### Custom attributes
+
+This section was added on 2026-12-15 for issue #52. ADR 0027 describes the
+custom attributes.
+
+- A category declares typed attributes, and its equipment holds the values, in
+  every processing mode.
+- In the Pooled mode, each unit can have its own values. A unit value replaces
+  the value of the equipment for this unit, and a unit with no value takes the
+  value of its equipment (`EquipmentUnit::effectiveAttributeValue()`). The
+  Quantity and Individual modes have values on the equipment only.
+- The form that edits a unit changes its attribute values too
+  (`Equipment::changeUnitAttributeValues()`).
+
 ### Rules between categories and equipment
 
 - Deleting a category deletes its equipment and their units

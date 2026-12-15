@@ -10,6 +10,9 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
+        dql:
+            string_functions:
+                ATTRIBUTE_VALUES_TEXT: App\Infrastructure\Doctrine\Query\AttributeValuesText
         mappings:
             Model:
                 type: attribute

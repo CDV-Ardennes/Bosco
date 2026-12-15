@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Infrastructure\Mcp;
 use App\Application\AccessToken\IssuePersonalAccessToken;
 use App\Application\Inventory\ImportEquipment;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
@@ -34,7 +35,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'start_or_resume_inventory', 'validate_inventory_sheet'];
+    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'set_equipment_attributes', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -94,6 +95,7 @@ final class McpToolsTest extends WebTestCase
     #[TestWith(['list_maintenance', []])]
     #[TestWith(['plan_maintenance_operation', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Bougies', 'date' => '2026-12-20']])]
     #[TestWith(['record_maintenance', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'date' => '2026-12-10', 'extraOperations' => [['name' => 'Bougies']]]])]
+    #[TestWith(['set_equipment_attributes', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'values' => [['name' => 'Marque', 'value' => 'Mercury']]]])]
     public function testAMemberIsDeniedTheAdminTools(string $tool, array $arguments): void
     {
         self::assertSame('Access Denied.', $this->callToolError($this->memberToken, $tool, $arguments));
@@ -388,6 +390,66 @@ final class McpToolsTest extends WebTestCase
         self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->state);
     }
 
+    public function testTheToolsReadTheAttributesAndTheirValues(): void
+    {
+        $category = CategoryFactory::createOne([
+            'association' => $this->association,
+            'name' => 'Dériveurs',
+            'processingMode' => ProcessingMode::Pooled,
+            'attributes' => ['Taille de voile' => AttributeType::Text, 'Lattes' => AttributeType::Number],
+        ]);
+        $lasers = EquipmentFactory::createOne([
+            'category' => $category,
+            'name' => 'Lasers XD régate',
+            'unitLabels' => ['207653', '207665'],
+            'attributeValues' => ['Taille de voile' => 'Radial'],
+            'unitAttributeValues' => ['207653' => ['Taille de voile' => 'Standard']],
+        ]);
+
+        $categories = $this->callTool($this->memberToken, 'list_categories');
+        self::assertSame([['Taille de voile', 'text'], ['Lattes', 'number']], self::pairs(self::at($categories, 'categories.0.attributes'), 'type'));
+
+        $result = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $lasers->id]);
+        self::assertSame([['Taille de voile', 'Radial']], self::pairs(self::at($result, 'attributes')));
+        self::assertSame([[['Taille de voile', 'Standard']], []], array_map(self::pairs(...), self::column($result, 'units', 'attributes')));
+
+        self::assertSame(['Lasers XD régate'], self::column($this->callTool($this->memberToken, 'list_equipment', ['query' => 'standard']), 'equipment', 'name'));
+    }
+
+    public function testAnAdminSetsTheAttributeValuesOfAnEquipmentAndOfAUnit(): void
+    {
+        $category = CategoryFactory::createOne([
+            'association' => $this->association,
+            'name' => 'Dériveurs',
+            'processingMode' => ProcessingMode::Pooled,
+            'attributes' => ['Taille de voile' => AttributeType::Text, 'Lattes' => AttributeType::Number, 'Révision' => AttributeType::Date],
+        ]);
+        $lasers = EquipmentFactory::createOne(['category' => $category, 'name' => 'Lasers', 'unitLabels' => ['207653'], 'attributeValues' => ['Lattes' => 3]]);
+        $arguments = ['equipmentId' => (string) $lasers->id];
+
+        $result = $this->callTool($this->adminToken, 'set_equipment_attributes', [...$arguments, 'values' => [['name' => ' taille de voile ', 'value' => 'Radial'], ['name' => 'Révision', 'value' => '15/03/2026']]]);
+
+        self::assertSame([['Taille de voile', 'Radial'], ['Lattes', 3], ['Révision', '2026-03-15']], self::pairs(self::at($result, 'attributes')));
+        self::assertContains(['equipment.changed', (string) $this->admin->id], $this->auditEntries('equipment'));
+
+        $result = $this->callTool($this->adminToken, 'set_equipment_attributes', [...$arguments, 'unitLabel' => '207653', 'values' => [['name' => 'Taille de voile', 'value' => 'Standard'], ['name' => 'Lattes', 'value' => 4]]]);
+        self::assertSame([[['Taille de voile', 'Standard'], ['Lattes', 4]]], array_map(self::pairs(...), self::column($result, 'units', 'attributes')));
+
+        $result = $this->callTool($this->adminToken, 'set_equipment_attributes', [...$arguments, 'values' => [['name' => 'Lattes', 'value' => null]]]);
+        self::assertSame([['Taille de voile', 'Radial'], ['Révision', '2026-03-15']], self::pairs(self::at($result, 'attributes')));
+
+        self::assertSame('The category has no attribute named "Couleur". Its attributes: Taille de voile, Lattes, Révision.', $this->callToolError($this->adminToken, 'set_equipment_attributes', [...$arguments, 'values' => [['name' => 'Couleur', 'value' => 'Rouge']]]));
+        self::assertStringContainsString('Enter a number', $this->callToolError($this->adminToken, 'set_equipment_attributes', [...$arguments, 'values' => [['name' => 'Lattes', 'value' => 'beaucoup']]]));
+        self::assertStringContainsString('No unit with the label "M9"', $this->callToolError($this->adminToken, 'set_equipment_attributes', [...$arguments, 'unitLabel' => 'M9', 'values' => [['name' => 'Lattes', 'value' => 2]]]));
+    }
+
+    public function testSettingAttributeValuesOfAnotherAssociationFails(): void
+    {
+        $other = EquipmentFactory::createOne(['category' => CategoryFactory::createOne(['processingMode' => ProcessingMode::Individual, 'attributes' => ['Marque' => AttributeType::Text]])]);
+
+        self::assertStringContainsString('not found', $this->callToolError($this->adminToken, 'set_equipment_attributes', ['equipmentId' => (string) $other->id, 'values' => [['name' => 'Marque', 'value' => 'Mercury']]]));
+    }
+
     public function testTheServerOffersThePromptsForPhotos(): void
     {
         $prompts = self::column($this->mcp($this->memberToken, 'prompts/list'), 'result.prompts', 'name');
@@ -398,6 +460,22 @@ final class McpToolsTest extends WebTestCase
 
         self::assertSame('user', self::at($result, 'result.messages.0.role'));
         self::assertStringContainsString('Run the inventory of the equipment "abc-123"', self::text($result, 'result.messages.0.content.text'));
+    }
+
+    /**
+     * The name and the value (or another key) of each attribute of a list.
+     *
+     * @return list<array{mixed, mixed}>
+     */
+    private static function pairs(mixed $items, string $key = 'value'): array
+    {
+        self::assertIsArray($items);
+
+        return array_values(array_map(static function (mixed $item) use ($key): array {
+            self::assertIsArray($item);
+
+            return [$item['name'] ?? null, $item[$key] ?? null];
+        }, $items));
     }
 
     private function pooled(string ...$labels): Equipment

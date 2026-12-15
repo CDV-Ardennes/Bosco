@@ -62,6 +62,9 @@ final class EquipmentData
     /** At the creation, for an equipment that starts out of service. */
     public ?string $statusComment = null;
 
+    /** @var array<string, mixed> the values of the attributes of the category, by attribute id (ADR 0027) */
+    public array $attributeValues = [];
+
     public function __construct(public readonly ProcessingMode $processingMode)
     {
     }
@@ -81,6 +84,7 @@ final class EquipmentData
         $data->quantity = $equipment->quantity;
         $data->serialNumber = $equipment->serialNumber;
         $data->state = $equipment->state;
+        $data->attributeValues = $equipment->attributeValues->toArray();
 
         return $data;
     }

@@ -4,7 +4,8 @@
  #}
 {% set tool = action.toolName|replace({'bosco_': ''}) %}
 {% set shown = ['name', 'title', 'description', 'unitLabel', 'comment', 'statusComment', 'state', 'quantity'] %}
-{% set maintenance = tool in ['plan_maintenance_operation', 'record_maintenance'] ? chat_maintenance_summary(action) : null %}
+{# The summary gives the name of the equipment, also for set_equipment_attributes. #}
+{% set maintenance = tool in ['plan_maintenance_operation', 'record_maintenance', 'set_equipment_attributes'] ? chat_maintenance_summary(action) : null %}
 <div class="chat-action chat-action--{{ action.actionStatus.value }}">
     <p class="chat-action__title">{{ ('chat.action.tool.' ~ tool)|trans }}</p>
     <dl class="chat-action__arguments">
@@ -35,6 +36,16 @@
                 {% for state, count in totals.states %}
                     <dt>{{ 'chat.action.import.state'|trans({'%state%': ('equipment_state.' ~ state)|trans}) }}</dt>
                     <dd>{{ count }}</dd>
+                {% endfor %}
+            {% elseif key == 'values' and tool == 'set_equipment_attributes' and value is iterable %}
+                {% for item in value %}
+                    <dt>{{ item.name|default('') }}</dt>
+                    <dd>
+                        {%- if item.value is same as(true) -%}{{ 'chat.action.yes'|trans }}
+                        {%- elseif item.value is same as(false) -%}{{ 'chat.action.no'|trans }}
+                        {%- elseif item.value is null or item.value is same as('') -%}{{ 'chat.action.attributes.removed'|trans }}
+                        {%- else -%}{{ item.value }}{%- endif -%}
+                    </dd>
                 {% endfor %}
             {% elseif key == 'date' and maintenance %}
                 <dt>{{ 'chat.action.argument.date'|trans }}</dt>

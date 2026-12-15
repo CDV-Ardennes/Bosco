@@ -18,8 +18,10 @@ final readonly class UpdateEquipment
     }
 
     /**
-     * @param int|null    $quantity     required for the Quantity mode, ignored otherwise
-     * @param string|null $serialNumber used by the Individual mode only
+     * @param int|null             $quantity        required for the Quantity mode, ignored otherwise
+     * @param string|null          $serialNumber    used by the Individual mode only
+     * @param array<string, mixed> $attributeValues the values of the attributes of the category, by attribute id; null
+     *                                              or an empty text removes a value, a missing id keeps it
      */
     public function __invoke(
         AssociationId $associationId,
@@ -27,6 +29,7 @@ final readonly class UpdateEquipment
         EquipmentDetails $details,
         ?int $quantity = null,
         ?string $serialNumber = null,
+        array $attributeValues = [],
     ): Equipment {
         $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->describe($details);
@@ -36,6 +39,7 @@ final readonly class UpdateEquipment
             ProcessingMode::Individual => $equipment->changeSerialNumber($serialNumber),
             ProcessingMode::Pooled => null,
         };
+        $equipment->changeAttributeValues($attributeValues);
         $this->equipmentRepository->save($equipment);
 
         return $equipment;

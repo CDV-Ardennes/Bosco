@@ -78,6 +78,19 @@
         </dl>
     </section>
 
+    {% set attributes = equipment.category.attributes|filter(attribute => equipment.attributeValues.get(attribute.id ~ '') is not null) %}
+    {% if attributes is not empty %}
+        <section class="section" aria-labelledby="attributes-title">
+            <h2 id="attributes-title">{{ 'equipment.show.attributes'|trans }}</h2>
+            <dl class="plate">
+                {% for attribute in attributes %}
+                    <dt>{{ attribute.name }}</dt>
+                    <dd>{{ include('equipment/_attribute_value.html.twig', {value: equipment.attributeValues.get(attribute.id ~ ''), type: attribute.type}) }}</dd>
+                {% endfor %}
+            </dl>
+        </section>
+    {% endif %}
+
     <section class="section" aria-labelledby="qr-code-title">
         <h2 id="qr-code-title">{{ 'defect_report.qr_code.title'|trans }}</h2>
         <div class="plate qr-code">
@@ -110,6 +123,9 @@
                             <th scope="col">{{ 'equipment.unit.field.label'|trans }}</th>
                             <th scope="col">{{ 'equipment.field.state'|trans }}</th>
                             <th scope="col">{{ 'equipment.unit.field.price_at_arrival'|trans }}</th>
+                            {% if equipment.category.attributes is not empty %}
+                                <th scope="col">{{ 'equipment.unit.field.attributes'|trans }}</th>
+                            {% endif %}
                             <th scope="col">{{ 'equipment.show.actions'|trans }}</th>
                         </tr>
                     </thead>
@@ -152,6 +168,22 @@
                                     {% endif %}
                                 </td>
                                 <td class="nowrap" data-label="{{ 'equipment.unit.field.price_at_arrival'|trans }}">{{ unit.priceAtArrival is null ? 'equipment.unit.show.equipment_price'|trans : (unit.priceAtArrival / 100)|format_currency('EUR', locale: 'fr') }}</td>
+                                {% if equipment.category.attributes is not empty %}
+                                    {# The values that replace the ones of the equipment for this unit. #}
+                                    {% set unit_attributes = equipment.category.attributes|filter(attribute => unit.attributeValues.get(attribute.id ~ '') is not null) %}
+                                    <td data-label="{{ 'equipment.unit.field.attributes'|trans }}">
+                                        {% if unit_attributes is empty %}
+                                            {{ 'equipment.unit.show.equipment_attributes'|trans }}
+                                        {% else %}
+                                            <dl class="units__attributes">
+                                                {% for attribute in unit_attributes %}
+                                                    <dt>{{ attribute.name }}</dt>
+                                                    <dd>{{ include('equipment/_attribute_value.html.twig', {value: unit.attributeValues.get(attribute.id ~ ''), type: attribute.type}) }}</dd>
+                                                {% endfor %}
+                                            </dl>
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
                                 <td data-label="{{ 'equipment.show.actions'|trans }}">
                                     <div class="actions units__actions">
                                         {% if in_menu %}

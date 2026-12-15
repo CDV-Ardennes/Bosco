@@ -5,7 +5,9 @@ namespace App\Infrastructure\Form;
 
 use App\Domain\Model\ProcessingMode;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -35,7 +37,19 @@ final class CategoryType extends AbstractType
             ->add('description', TextareaType::class, [
                 'label' => 'category.field.description',
                 'required' => false,
-            ]);
+            ])
+            ->add('attributes', CollectionType::class, [
+                'label' => 'category.field.attributes',
+                'help' => 'category.field.attributes_help',
+                // The rows have required fields. The list itself can be empty: its legend says it is optional.
+                'entry_type' => AttributeDefinitionType::class,
+                'entry_options' => ['label' => false],
+                'allow_add' => true,
+                'allow_delete' => true,
+                'prototype' => true,
+            ])
+            // Set by the controller after it showed how many values the change drops (ADR 0027).
+            ->add('confirmedDrops', HiddenType::class, ['empty_data' => '0']);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

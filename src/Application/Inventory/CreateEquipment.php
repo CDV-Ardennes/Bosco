@@ -22,10 +22,11 @@ final readonly class CreateEquipment
     }
 
     /**
-     * @param int|null       $quantity      required for the Quantity mode, ignored otherwise
-     * @param string|null    $serialNumber  used by the Individual mode only
-     * @param EquipmentState $state         the initial state, ignored for the Pooled mode
-     * @param string|null    $statusComment for an equipment that starts out of service, ignored for the Pooled mode
+     * @param int|null             $quantity        required for the Quantity mode, ignored otherwise
+     * @param string|null          $serialNumber    used by the Individual mode only
+     * @param EquipmentState       $state           the initial state, ignored for the Pooled mode
+     * @param string|null          $statusComment   for an equipment that starts out of service, ignored for the Pooled mode
+     * @param array<string, mixed> $attributeValues the values of the attributes of the category, by attribute id
      */
     public function __invoke(
         AssociationId $associationId,
@@ -35,6 +36,7 @@ final readonly class CreateEquipment
         ?int $quantity = null,
         ?string $serialNumber = null,
         ?string $statusComment = null,
+        array $attributeValues = [],
     ): Equipment {
         $category = $this->categoryRepository->get($associationId, $categoryId);
 
@@ -43,6 +45,7 @@ final readonly class CreateEquipment
             ProcessingMode::Pooled => Equipment::pooled($category, $details),
             ProcessingMode::Individual => Equipment::individual($category, $details, $serialNumber, $state, $statusComment),
         };
+        $equipment->changeAttributeValues($attributeValues);
         $this->equipmentRepository->save($equipment);
 
         return $equipment;

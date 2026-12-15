@@ -28,5 +28,12 @@
         {{ form_row(form.notes) }}
     </section>
 
+    {% if form.attributeValues is defined %}
+        <section class="form-section" aria-labelledby="equipment-attributes">
+            <h2 id="equipment-attributes">{{ 'equipment.form.attributes'|trans }}</h2>
+            {{ form_widget(form.attributeValues) }}
+        </section>
+    {% endif %}
+
     {{ include('form/_actions.html.twig', {submit_label: 'equipment.action.save'|trans}) }}
 {{ form_end(form) }}

@@ -869,7 +869,7 @@ h2 > .count {
 
 /*
  * A collection of rows in a form, such as the operations of a maintenance. The form_collection Stimulus controller
- * adds and removes the rows.
+ * adds, removes and moves the rows.
  */
 
 .collection__list {
@@ -888,6 +888,12 @@ h2 > .count {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     gap: 0 var(--space-4);
+}
+
+.collection__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 .planned-operation__check {

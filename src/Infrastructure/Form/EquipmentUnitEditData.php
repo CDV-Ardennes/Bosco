@@ -7,7 +7,7 @@ use App\Domain\Model\EquipmentUnit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * The data of the form that changes the price at arrival and the notes of a unit.
+ * The data of the form that changes the price at arrival, the notes and the attribute values of a unit.
  */
 final class EquipmentUnitEditData
 {
@@ -17,11 +17,15 @@ final class EquipmentUnitEditData
 
     public ?string $notes = null;
 
+    /** @var array<string, mixed> the values that replace the ones of the equipment, by attribute id (ADR 0027) */
+    public array $attributeValues = [];
+
     public static function fromUnit(EquipmentUnit $unit): self
     {
         $data = new self();
         $data->priceAtArrival = $unit->priceAtArrival;
         $data->notes = $unit->notes;
+        $data->attributeValues = $unit->attributeValues->toArray();
 
         return $data;
     }

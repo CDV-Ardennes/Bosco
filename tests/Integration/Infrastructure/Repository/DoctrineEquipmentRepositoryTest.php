@@ -5,6 +5,7 @@ namespace App\Tests\Integration\Infrastructure\Repository;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
@@ -14,6 +15,7 @@ use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\EquipmentSearch;
 use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
@@ -104,6 +106,27 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame(EquipmentState::Planned, $loaded->unit($m1->id)->state);
         self::assertSame(4500, $loaded->unit($m1->id)->priceAtArrival);
         self::assertNull($loaded->unit($m2->id)->priceAtArrival);
+    }
+
+    public function testItRoundTripsTheAttributeDefinitionsAndValues(): void
+    {
+        $category = $this->category($this->association('Club de voile'), ProcessingMode::Pooled);
+        $sail = AttributeDefinition::create('Taille de voile', AttributeType::Text);
+        $battens = AttributeDefinition::create('Lattes', AttributeType::Number);
+        $category->defineAttributes([$sail, $battens]);
+        $this->categoryRepository->save($category);
+        $equipment = Equipment::pooled($category, self::details('Lasers'));
+        $equipment->changeAttributeValues([(string) $sail->id => 'Radial', (string) $battens->id => '3,5']);
+        $unit = $equipment->addUnit('207653', EquipmentState::InService, attributeValues: [(string) $sail->id => 'Standard']);
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        $loaded = $this->repository->get($category->association->id, $equipment->id);
+
+        self::assertEquals([$sail, $battens], $loaded->category->attributes);
+        self::assertSame([(string) $sail->id => 'Radial', (string) $battens->id => 3.5], $loaded->attributeValues->toArray());
+        self::assertSame([(string) $sail->id => 'Standard'], $loaded->unit($unit->id)->attributeValues->toArray());
+        self::assertSame([], $this->em->getUnitOfWork()->getEntityChangeSet($loaded), 'A loaded equipment has no change.');
     }
 
     public function testItSavesTheTransitionsOfAUnitAndItsRemoval(): void
@@ -219,6 +242,28 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame(['Laser 100%'], $search(new EquipmentSearch(query: 'lsr')), 'The query searches the serial number.');
         self::assertSame(['Laser 100%'], $search(new EquipmentSearch(query: '100%')), 'The query escapes the wildcards of LIKE.');
         self::assertSame([], $search(new EquipmentSearch(query: '_')));
+    }
+
+    public function testTheSearchMatchesTheAttributeValuesOfTheEquipmentAndOfTheirUnits(): void
+    {
+        $association = $this->association('Club de voile');
+        $boats = $this->category($association, ProcessingMode::Pooled, 'Bateaux moteur');
+        $serial = AttributeDefinition::create('N° de série moteur', AttributeType::Text);
+        $boats->defineAttributes([$serial]);
+        $this->categoryRepository->save($boats);
+        $newmatic = $this->equipment($boats, 'Newmatic 360 25 CV');
+        $newmatic->changeAttributeValues([(string) $serial->id => '1R029555']);
+        $this->repository->save($newmatic);
+        $fleet = $this->equipment($boats, 'Flotte');
+        $fleet->addUnit('B1', EquipmentState::InService, attributeValues: [(string) $serial->id => '1R044748']);
+        $this->repository->save($fleet);
+        $this->equipment($boats, 'Le semi');
+
+        $search = fn (string $query): array => self::names(iterator_to_array($this->repository->search($association->id, new EquipmentSearch(query: $query), 1, 10)->getCurrentPageResults(), false));
+
+        self::assertSame(['Newmatic 360 25 CV'], $search('1r029555'));
+        self::assertSame(['Flotte'], $search('1R044748'), 'The query searches the attribute values of the units.');
+        self::assertSame([], $search(substr((string) $serial->id, 0, 8)), 'The query doesn\'t search the attribute ids.');
     }
 
     public function testACategoryOfAnotherAssociationFiltersNothingIn(): void

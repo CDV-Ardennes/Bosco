@@ -16,6 +16,8 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  * Creates an equipment with the named constructor of the processing mode of its category. quantity(), pooled() and
  * individual() give a category of that mode. "quantity" is used by the Quantity mode, "serialNumber" by the
  * Individual mode, "unitLabels" by the Pooled mode, and "state" by the modes that have a state on the equipment.
+ * "attributeValues" ([attribute name => value]) and "unitAttributeValues" ([unit label => [attribute name => value]])
+ * set the values of the custom attributes of the category.
  *
  * @extends PersistentObjectFactory<Equipment>
  */
@@ -58,6 +60,8 @@ final class EquipmentFactory extends PersistentObjectFactory
             'quantity' => 10,
             'serialNumber' => null,
             'unitLabels' => [],
+            'attributeValues' => [],
+            'unitAttributeValues' => [],
         ];
     }
 
@@ -78,6 +82,8 @@ final class EquipmentFactory extends PersistentObjectFactory
             \assert(\is_int($attributes['quantity']));
             \assert(null === $attributes['serialNumber'] || \is_string($attributes['serialNumber']));
             \assert(\is_array($attributes['unitLabels']));
+            \assert(\is_array($attributes['attributeValues']));
+            \assert(\is_array($attributes['unitAttributeValues']));
 
             $details = new EquipmentDetails(
                 $attributes['name'],
@@ -98,9 +104,21 @@ final class EquipmentFactory extends PersistentObjectFactory
                 ProcessingMode::Individual => Equipment::individual($category, $details, $attributes['serialNumber'], $attributes['state']),
             };
 
+            $byId = static function (array $values) use ($category): array {
+                $byId = [];
+                foreach ($values as $name => $value) {
+                    $byId[(string) $category->attributeByName((string) $name)->id] = $value;
+                }
+
+                return $byId;
+            };
+            $equipment->changeAttributeValues($byId($attributes['attributeValues']));
+
             foreach ($attributes['unitLabels'] as $label) {
                 \assert(\is_string($label));
-                $equipment->addUnit($label, EquipmentState::InService);
+                $unitValues = $attributes['unitAttributeValues'][$label] ?? [];
+                \assert(\is_array($unitValues));
+                $equipment->addUnit($label, EquipmentState::InService, attributeValues: $byId($unitValues));
             }
 
             return $equipment;

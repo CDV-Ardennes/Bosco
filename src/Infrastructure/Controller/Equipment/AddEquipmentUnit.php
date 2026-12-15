@@ -61,11 +61,14 @@ final readonly class AddEquipmentUnit
         }
 
         $data = new EquipmentUnitData($equipment);
-        $form = $this->formFactory->create(EquipmentUnitType::class, $data)->handleRequest($request);
+        $form = $this->formFactory->create(EquipmentUnitType::class, $data, [
+            'attributes' => $equipment->category->attributes,
+            'inherited_attribute_values' => $equipment->attributeValues,
+        ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->label && null !== $data->state);
-            ($this->addUnit)($association->id, $equipment->id, $data->label, $data->state, $data->priceAtArrival, $data->notes, $data->statusComment);
+            ($this->addUnit)($association->id, $equipment->id, $data->label, $data->state, $data->priceAtArrival, $data->notes, $data->statusComment, $data->attributeValues);
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);

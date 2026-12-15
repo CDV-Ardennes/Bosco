@@ -5,9 +5,11 @@ namespace App\Tests\Unit\Domain\Model;
 
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\Slug;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -130,6 +132,75 @@ final class CategoryTest extends TestCase
         $category->describe('');
 
         self::assertNull($category->description);
+    }
+
+    public function testItDefinesItsAttributesInOrder(): void
+    {
+        $clock = self::mockTime('2026-12-10 10:00:00');
+        $category = new Category($this->association, 'Bateaux moteur', ProcessingMode::Individual);
+        $clock->sleep(60);
+        $brand = AttributeDefinition::create('  Marque ', AttributeType::Text);
+        $power = AttributeDefinition::create('Puissance (CV)', AttributeType::Number);
+
+        $change = $category->defineAttributes([$brand, $power]);
+
+        self::assertTrue($change->isEmpty());
+        self::assertSame([$brand, $power], $category->attributes);
+        self::assertSame('Marque', $category->attributes[0]->name);
+        self::assertSame($power, $category->attribute($power->id));
+        self::assertSame($power, $category->attributeByName(' puissance (cv) '));
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 10:01:00'), $category->updatedAt);
+    }
+
+    public function testItRefusesTwoAttributesWithTheSameName(): void
+    {
+        $category = new Category($this->association, 'Bateaux moteur', ProcessingMode::Individual);
+
+        $this->expectExceptionObject(CategoryException::duplicateAttributeName('marque'));
+
+        $category->defineAttributes([AttributeDefinition::create('Marque', AttributeType::Text), AttributeDefinition::create('marque', AttributeType::Number)]);
+    }
+
+    public function testItSaysWhichAttributesARemovedOrRetyped(): void
+    {
+        $category = new Category($this->association, 'Bateaux moteur', ProcessingMode::Individual);
+        $brand = AttributeDefinition::create('Marque', AttributeType::Text);
+        $power = AttributeDefinition::create('Puissance', AttributeType::Text);
+        $plugs = AttributeDefinition::create('Bougies', AttributeType::Text);
+        $category->defineAttributes([$brand, $power, $plugs]);
+
+        $change = $category->defineAttributes([
+            new AttributeDefinition($power->id, 'Puissance (CV)', AttributeType::Number),
+            new AttributeDefinition($brand->id, 'Marque du moteur', AttributeType::Text),
+        ]);
+
+        self::assertSame([(string) $plugs->id], $change->removed);
+        self::assertSame([(string) $power->id => [AttributeType::Text, AttributeType::Number]], $change->retyped);
+        self::assertSame(['Puissance (CV)', 'Marque du moteur'], array_map(static fn (AttributeDefinition $attribute): string => $attribute->name, $category->attributes));
+    }
+
+    public function testAnUnchangedListKeepsTheDefinitions(): void
+    {
+        $clock = self::mockTime('2026-12-10 10:00:00');
+        $category = new Category($this->association, 'Bateaux moteur', ProcessingMode::Individual);
+        $brand = AttributeDefinition::create('Marque', AttributeType::Text);
+        $category->defineAttributes([$brand]);
+        $clock->sleep(60);
+
+        $category->defineAttributes([new AttributeDefinition($brand->id, 'Marque', AttributeType::Text)]);
+
+        self::assertSame($brand, $category->attributes[0]);
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 10:00:00'), $category->updatedAt);
+    }
+
+    public function testItSaysWhenNoAttributeHasAName(): void
+    {
+        $category = new Category($this->association, 'Bateaux moteur', ProcessingMode::Individual);
+        $category->defineAttributes([AttributeDefinition::create('Marque', AttributeType::Text)]);
+
+        $this->expectExceptionObject(CategoryException::attributeNotFound('Couleur', ['Marque']));
+
+        $category->attributeByName(' Couleur ');
     }
 
     private static function slugGenerator(string $slug = 'stub'): SlugGenerator

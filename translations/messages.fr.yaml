@@ -3,6 +3,19 @@ processing_mode:
     pooled: Unités identifiées
     individual: Pièce unique
 
+attribute_type:
+    text: Texte
+    number: Nombre
+    date: Date
+    yes_no: Oui/Non
+    url: Lien
+
+attribute_value:
+    'yes': Oui
+    'no': Non
+    none: Non renseigné
+    new_tab: (s’ouvre dans un nouvel onglet)
+
 processing_mode_help:
     quantity: Un stock compté, sans identifier chaque pièce. Par exemple des plots ou des bouées.
     pooled: Des pièces identifiées une à une, comme les gilets M1, M2 ou XL1.
@@ -38,6 +51,11 @@ category:
         processing_mode: Mode de traitement des matériels
         description: Description
         processing_mode_locked: 'Le mode ne peut plus changer : la catégorie contient du matériel.'
+        attributes: Attributs
+        attributes_help: Les champs que chaque matériel de la catégorie remplit, dans cet ordre. Par exemple la marque ou la référence du filtre à huile d’un moteur.
+        attribute_row: Attribut
+        attribute_name: Nom de l’attribut
+        attribute_type: Type
         created_at: Créée le
         updated_at: Modifiée le
     action:
@@ -47,12 +65,20 @@ category:
         new_equipment: Ajouter du matériel
         delete: Supprimer
         save: Enregistrer
+        confirm_save: Confirmer et enregistrer
         back: Retour aux catégories
+        add_attribute: Ajouter un attribut
+        remove_attribute: Retirer l’attribut
+        move_up: Monter
+        move_down: Descendre
+    attributes:
+        dropped: '{1}Cette modification supprime 1 valeur du matériel de la catégorie. Confirmez pour enregistrer.|]1,Inf[Cette modification supprime %count% valeurs du matériel de la catégorie. Confirmez pour enregistrer.'
     index:
         title: Catégories de matériel
         empty: Aucune catégorie pour le moment.
     show:
         no_description: Aucune description
+        no_attribute: Aucun attribut
         equipment: Matériel
         no_equipment: Aucun matériel dans cette catégorie pour le moment.
         delete_help: La suppression est définitive, et elle supprime aussi le matériel de la catégorie.
@@ -127,12 +153,14 @@ equipment:
         actions: Actions
         unit: Unité
         none: Non renseigné
+        attributes: Attributs
         delete_help: La suppression est définitive. Pour garder la trace du matériel, décommissionnez-le.
     status_comment:
         help: Pourquoi ce changement d’état ? Par exemple « Je resserre la vis de la barre ».
     form:
         essentials: L’essentiel
         details: Détails
+        attributes: Attributs
     unit:
         field:
             label: Identifiant
@@ -141,8 +169,11 @@ equipment:
             price_at_arrival_help: Laissez vide pour reprendre le prix à l’arrivée du matériel.
             notes: Notes
             notes_help: Ce qui est propre à l’unité, par exemple sa taille ou son usure.
+            attributes: Attributs propres
+            attribute_inherited: 'Valeur du matériel : %value%. Laissez vide pour la reprendre.'
         show:
             equipment_price: Prix du matériel
+            equipment_attributes: Ceux du matériel
         edit:
             title: Modifier l’unité %label%
     flash:
@@ -604,6 +635,7 @@ chat:
             import_equipment: Importer du matériel
             plan_maintenance_operation: Planifier une opération de maintenance
             record_maintenance: Enregistrer une maintenance
+            set_equipment_attributes: Modifier les attributs du matériel
             start_or_resume_inventory: Démarrer ou reprendre une session d’inventaire
         argument:
             transition: Action
@@ -621,6 +653,8 @@ chat:
             date: Date
             note: Note
             performerName: Intervenant
+        attributes:
+            removed: Valeur supprimée
         maintenance:
             performer_me: Vous
             planned_operation: Opération planifiée réalisée

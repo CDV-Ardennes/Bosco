@@ -15,7 +15,8 @@ final readonly class EquipmentSearch
     /**
      * @param EquipmentState|null $state the state of the equipment, or of at least one unit of a pooled equipment
      * @param string|null         $query searched without regard to case in the name, the internal reference, the
-     *                                   serial number, the location and the labels of the units
+     *                                   serial number, the location, the attribute values (ADR 0027), and the
+     *                                   labels and the attribute values of the units
      */
     public function __construct(
         public ?CategoryId $categoryId = null,
