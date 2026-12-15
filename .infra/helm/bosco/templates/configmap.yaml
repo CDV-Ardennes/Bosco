@@ -7,6 +7,10 @@ metadata:
     {{- include "bosco.labels" . | nindent 4 }}
 data:
   DEFAULT_URI: https://bosco.cdv-ardennes.fr
+  # No migration creates the table of the Messenger messages. With auto_setup, the transport creates it on its first
+  # use. The worker then waits for messages instead of failing, and is ready before the migration Job of the first
+  # release, which Helm starts only when every pod is ready.
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=1
   # TLS ends at Traefik. The app reads X-Forwarded-Proto from the cluster network, so that the URLs it generates and
   # the cookies use HTTPS.
   SYMFONY_TRUSTED_PROXIES: private_ranges
@@ -20,6 +24,6 @@ data:
   # Scaleway Object Storage. The bucket must exist: nothing here creates it.
   S3_ENDPOINT: https://s3.fr-par.scw.cloud
   S3_REGION: fr-par
-  S3_BUCKET: bosco
+  S3_BUCKET: cdv08-bosco
   # A sender that Brevo, the provider of MAILER_DSN, has verified.
   MAILER_FROM: Bosco <bosco@cdv-ardennes.fr>

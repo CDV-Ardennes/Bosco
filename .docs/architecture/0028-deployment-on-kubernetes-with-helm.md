@@ -69,6 +69,11 @@ route. ADR 0006 built the image without pushing it.
     in a later release;
   - when the Job fails, `--rollback-on-failure` rolls the release back, and
     `--all-or-nothing` leaves the schema unchanged.
+- No migration creates the table of the Messenger messages: in dev,
+  `composer reset` runs `messenger:setup-transports`. In production, the
+  transport has `auto_setup=1`, and creates the table on its first use. Without
+  it, the worker of the first release fails on the missing table, is never
+  ready, and Helm never starts the migration Job.
 
 ### The probes
 
@@ -102,10 +107,12 @@ subscribers of the other.
 ### The secrets
 
 - The secrets are GitHub secrets: `APP_SECRET`, `MERCURE_JWT_SECRET`,
-  `CHAT_TOKEN_SECRET`, `MISTRAL_API_KEY`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` in
-  the repository, and `MAILER_DSN` (Brevo) in the organisation. The deploy job
-  writes them into the Secret `bosco` before `helm upgrade`. The chart only
-  refers to this Secret.
+  `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` in the environment
+  `prod`, and `MISTRAL_API_KEY`, `MAILER_DSN` (Brevo) in the organisation. The
+  deploy job runs in the environment `prod`, which only the branch `main` can
+  deploy. A secret of the environment replaces the secret of the organisation
+  with the same name. The deploy job writes them into the Secret `bosco` before
+  `helm upgrade`. The chart only refers to this Secret.
 - A change of the Secret alone doesn't restart the pods. Each deploy restarts
   them, because the image tag changes.
 - The mailer uses `symfony/brevo-mailer`. `MAILER_FROM` must be a sender that

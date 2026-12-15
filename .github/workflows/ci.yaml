@@ -215,6 +215,10 @@ jobs:
     name: Deploy
     if: github.event_name == 'push'
     needs: [ code-quality, tests, e2e, docker, helm ]
+    # The secrets of the app are secrets of the environment "prod", which only the branch main can deploy.
+    environment:
+      name: prod
+      url: https://bosco.cdv-ardennes.fr
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-production
