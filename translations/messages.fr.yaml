@@ -200,6 +200,39 @@ equipment:
         incomplete: '{1}1 matériel n’a pas de prix pour tous ses articles : le total est incomplet.|]1,Inf[%count% matériels n’ont pas de prix pour tous leurs articles : le total est incomplet.'
         empty: Aucun matériel compté pour le moment.
 
+inventory_book:
+    title: Livret d’inventaire
+    hint: Imprimez cette page ou enregistrez-la en PDF avec la commande Imprimer du navigateur (Ctrl+P). Chaque catégorie commence sur une nouvelle page.
+    empty: Aucun matériel dans le livret.
+    toc: Sommaire
+    equipment_count: '{0}Aucun matériel|{1}1 matériel|]1,Inf[%count% matériels'
+    total_price_at_arrival: Prix à l’arrivée total
+    total_current_value: Valeur actuelle totale
+    cover:
+        rna: RNA
+        siret: SIRET
+        printed_on: Imprimé le
+        equipment_count: Matériels
+        item_count: Articles
+        planned: Le matériel prévu figure dans le livret, mais pas dans les totaux.
+    equipment:
+        processing_mode: Mode de traitement
+        quantity: Quantité
+        values: Valeurs
+        price_at_arrival: Prix à l’arrivée d’un article
+        current_value: Valeur actuelle d’un article
+        estimated_replacement_price: Prix de remplacement estimé d’un article
+        not_set: Non renseigné
+        incomplete: 'Un article n’a pas de prix : les totaux sont incomplets.'
+        planned: Les articles prévus ne sont pas comptés dans les totaux.
+        units: Unités
+        no_unit: Aucune unité.
+        unit_price_at_arrival: Prix à l’arrivée
+        latest_maintenances: Dernières maintenances
+        no_maintenance: Aucune maintenance.
+        planned_operations: Opérations planifiées
+        no_planned_operation: Aucune opération planifiée.
+
 inventory_status:
     in_progress: En cours
     closed: Validé
@@ -462,6 +495,7 @@ navigation:
     categories: Catégories
     defect_reports: Signalements
     valuation: Valorisation
+    inventory_book: Livret d’inventaire
     maintenance: Maintenance
     notifications: Notifications
     access_tokens: Jetons d’accès

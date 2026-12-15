@@ -25,6 +25,17 @@ interface MaintenanceRepository
     public function listByEquipment(AssociationId $associationId, EquipmentId $equipmentId): array;
 
     /**
+     * The latest maintenances of each equipment of the association, with their operations. The maintenances of an
+     * equipment and of its units share the limit. The maintenances of a decommissioned equipment or unit are left out
+     * before the limit is applied.
+     *
+     * @param positive-int $perEquipment
+     *
+     * @return list<Maintenance> the latest first
+     */
+    public function listLatestByEquipment(AssociationId $associationId, int $perEquipment): array;
+
+    /**
      * The maintenances of the association, or of one equipment and its units, with their operations, one page at a
      * time.
      *

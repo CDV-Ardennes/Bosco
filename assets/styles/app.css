@@ -554,6 +554,229 @@
     }
 }
 
+/*
+ * The inventory book of the association (issue #56). On screen, the book reads as one long page. On paper, the cover
+ * and the table of contents fill the first pages, each category starts on a new page, and an equipment block doesn't
+ * break across two pages when it fits on one.
+ */
+
+.inventory-book {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.inventory-book h2,
+.inventory-book h3,
+.inventory-book h4 {
+    margin: 0;
+}
+
+.inventory-book__cover,
+.inventory-book__toc,
+.inventory-book__equipment {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-plate);
+    box-shadow: var(--shadow-plate);
+}
+
+.inventory-book__kicker {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.inventory-book :is(.inventory-book__cover, .inventory-book__category-header) h2 {
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+
+.inventory-book__cover h2 {
+    font-size: var(--text-2xl);
+    text-wrap: balance;
+}
+
+.inventory-book__category-header h2 {
+    font-size: var(--text-xl);
+}
+
+.inventory-book__totals dd {
+    font-family: var(--font-number);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.inventory-book__note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.inventory-book__toc ol {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: var(--space-5);
+}
+
+.inventory-book__count {
+    margin-left: var(--space-2);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.inventory-book__category {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.inventory-book__category-header {
+    display: grid;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--color-brand);
+}
+
+.inventory-book__category-header p {
+    margin: 0;
+    color: var(--color-muted);
+}
+
+.inventory-book__equipment h4 {
+    font-size: var(--text-md);
+}
+
+.inventory-book__equipment > p {
+    margin: 0;
+}
+
+/* In the book, an empty list is a line of text, not a plate that invites to add an item. */
+.inventory-book .empty {
+    padding: 0;
+    border: 0;
+    color: var(--color-muted);
+    text-align: left;
+}
+
+@media (min-width: 40rem) {
+    .inventory-book__fields {
+        grid-template-columns: 18rem minmax(0, 1fr);
+    }
+}
+
+.inventory-book__notes {
+    white-space: pre-line;
+}
+
+.inventory-book__table {
+    box-shadow: none;
+}
+
+@page inventory-book {
+    size: A4;
+    margin: 15mm;
+}
+
+@media print {
+    /* The dark theme would print light text on white paper: the book always prints with the light colours. */
+    :root:has(.inventory-book) {
+        color-scheme: light;
+    }
+
+    html:has(.inventory-book),
+    body:has(.inventory-book) .app {
+        display: block;
+        background: none;
+    }
+
+    body:has(.inventory-book) {
+        background: #fff;
+    }
+
+    body:has(.inventory-book) :is(.sidebar, .topbar, .chat),
+    body:has(.inventory-book) .app__main > :not(.inventory-book) {
+        display: none;
+    }
+
+    body:has(.inventory-book) .app__main {
+        max-width: none;
+        padding: 0;
+    }
+
+    .inventory-book {
+        display: block;
+        page: inventory-book;
+        font-size: 10pt;
+    }
+
+    .inventory-book__cover,
+    .inventory-book__toc,
+    .inventory-book__equipment {
+        padding: 0;
+        box-shadow: none;
+        background: none;
+    }
+
+    .inventory-book__cover {
+        min-height: 240mm;
+        align-content: center;
+    }
+
+    .inventory-book__toc {
+        break-before: page;
+    }
+
+    .inventory-book__category {
+        display: block;
+        break-before: page;
+    }
+
+    .inventory-book__category-header {
+        margin-bottom: 6mm;
+        break-after: avoid;
+    }
+
+    .inventory-book__equipment {
+        margin-bottom: 6mm;
+        padding-bottom: 6mm;
+        border-bottom: 0.3mm solid var(--color-line);
+        break-inside: avoid;
+    }
+
+    .inventory-book__equipment:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    .inventory-book :is(h3, h4) {
+        break-after: avoid;
+    }
+
+    .inventory-book a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .inventory-book table {
+        border: 0.3mm solid var(--color-line);
+        box-shadow: none;
+    }
+
+    .inventory-book tr {
+        break-inside: avoid;
+    }
+
+    .inventory-book :is(.state, .overdue) {
+        print-color-adjust: exact;
+    }
+}
+
 /* The status filter of the defect reports. */
 
 .status-filter {

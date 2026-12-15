@@ -19,11 +19,12 @@
         {label: 'navigation.categories', icon: 'tags', route: 'category_index', params: slug, routes: 'category_'},
         {label: 'navigation.defect_reports', icon: 'triangle-alert', route: 'defect_report_index', params: slug, routes: 'defect_report_'},
     ] %}
-    {# The valuation screen (ADR 0012) and the maintenance (ADR 0026) are for the admins of the association only. #}
+    {# The valuation screen (ADR 0012), the inventory book and the maintenance (ADR 0026) are for the admins of the association only. #}
     {% if is_admin %}
         {% set inventory_items = inventory_items|merge([
             {label: 'navigation.maintenance', icon: 'wrench', route: 'maintenance_index', params: slug, routes: 'maintenance_'},
             {label: 'navigation.valuation', icon: 'euro', route: 'equipment_valuation', params: slug},
+            {label: 'navigation.inventory_book', icon: 'book-open', route: 'inventory_book', params: slug},
         ]) %}
     {% endif %}
     {% set items = [
