@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Twig;
 
 use App\Application\Chat\ChatAvailability;
+use App\Domain\Exception\EquipmentException;
+use App\Domain\Exception\MaintenanceException;
+use App\Domain\Exception\ValueObjectException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Conversation;
 use App\Domain\Model\ConversationMessage;
@@ -11,6 +14,10 @@ use App\Domain\Model\ConversationRole;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\MaintenanceOperationRepository;
+use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\Id\MaintenanceOperationId;
 use App\Infrastructure\Form\ChatMessageType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
@@ -25,6 +32,8 @@ final readonly class Chat
         private ChatAvailability $chatAvailability,
         private FormFactoryInterface $formFactory,
         private CategoryRepository $categoryRepository,
+        private EquipmentRepository $equipmentRepository,
+        private MaintenanceOperationRepository $maintenanceOperationRepository,
     ) {
     }
 
@@ -102,5 +111,58 @@ final readonly class Chat
         ksort($totals['categories']);
 
         return $totals;
+    }
+
+    /**
+     * The equipment and the operations of a plan_maintenance_operation or record_maintenance call, for its
+     * confirmation card (ADR 0026). The planned operations are given by id: the card shows their names. An id that the
+     * association doesn't have shows "?", and the tool refuses the call anyway.
+     *
+     * @return array{equipment: ?string, operations: list<array{name: string, planned: bool, remark: ?string, cost: ?int}>} the cost in euro cents
+     */
+    #[AsTwigFunction('chat_maintenance_summary')]
+    public function maintenanceSummary(ConversationMessage $action): array
+    {
+        $associationId = $action->conversation->association->id;
+        $arguments = $action->toolArguments ?? [];
+
+        $equipment = null;
+        if (\is_string($arguments['equipmentId'] ?? null)) {
+            try {
+                $equipment = $this->equipmentRepository->get($associationId, new EquipmentId($arguments['equipmentId']))->name;
+            } catch (EquipmentException|ValueObjectException) {
+                $equipment = '?';
+            }
+        }
+
+        $operations = [];
+        $planned = $arguments['plannedOperations'] ?? [];
+        foreach (\is_array($planned) ? $planned : [] as $row) {
+            if (!\is_array($row)) {
+                continue;
+            }
+            try {
+                $operation = $this->maintenanceOperationRepository->get($associationId, new MaintenanceOperationId(\is_string($row['id'] ?? null) ? $row['id'] : ''));
+                $name = $operation->name;
+                $remark = \array_key_exists('remark', $row) ? $row['remark'] : $operation->remark;
+            } catch (MaintenanceException|ValueObjectException) {
+                $name = '?';
+                $remark = $row['remark'] ?? null;
+            }
+            $operations[] = ['name' => $name, 'planned' => true, 'remark' => \is_string($remark) ? $remark : null, 'cost' => \is_int($row['cost'] ?? null) ? $row['cost'] : null];
+        }
+        $extra = $arguments['extraOperations'] ?? [];
+        foreach (\is_array($extra) ? $extra : [] as $row) {
+            if (\is_array($row)) {
+                $operations[] = [
+                    'name' => \is_string($row['name'] ?? null) ? $row['name'] : '?',
+                    'planned' => false,
+                    'remark' => \is_string($row['remark'] ?? null) ? $row['remark'] : null,
+                    'cost' => \is_int($row['cost'] ?? null) ? $row['cost'] : null,
+                ];
+            }
+        }
+
+        return ['equipment' => $equipment, 'operations' => $operations];
     }
 }

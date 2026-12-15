@@ -82,6 +82,11 @@
     --color-repair-tint: var(--color-red-tint);
     --color-retired: var(--color-ink);
 
+    /* Warning: an overdue maintenance operation (ADR 0026). Text in amber keeps a contrast of 4.5:1 on the ground, the
+       plates and the amber tint (WCAG 1.4.3). */
+    --color-warning: light-dark(#8a5a00, #f0b44c);
+    --color-warning-tint: light-dark(#fdf0d5, #3a2c12);
+
     /* Type */
     --font-text: "Archivo", system-ui, sans-serif;
     --font-number: "Archivo Narrow", "Archivo", system-ui, sans-serif;

@@ -182,6 +182,42 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
+    public function testItLoadsTheMaintenanceSpreadsheetOfTheMotorBoats(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+
+        self::assertSame(
+            [
+                ['name' => 'Le semi', 'date' => '2026-04-01', 'count' => 2],
+                ['name' => 'Le semi', 'date' => '2027-01-15', 'count' => 4],
+                ['name' => 'Newmatic 360 15 CV', 'date' => '2026-04-01', 'count' => 1],
+                ['name' => 'Newmatic 360 15 CV', 'date' => '2026-07-01', 'count' => 2],
+                ['name' => 'Newmatic 360 15 CV', 'date' => '2027-01-15', 'count' => 4],
+                ['name' => 'Newmatic 360 25 CV', 'date' => '2026-04-01', 'count' => 1],
+                ['name' => 'Newmatic 360 25 CV', 'date' => '2027-01-15', 'count' => 3],
+            ],
+            $connection->fetchAllAssociative('SELECT e.name, o.date, COUNT(*) AS count FROM maintenance_operation o JOIN equipment e ON e.id = o.equipment_id WHERE o.maintenance_id IS NULL GROUP BY e.name, o.date ORDER BY e.name, o.date'),
+        );
+        self::assertSame(
+            [
+                ['name' => 'Le semi', 'date' => '2026-01-17', 'performer_name' => 'Yohan', 'operations' => 3, 'total' => 7072],
+                ['name' => 'Le semi', 'date' => '2026-02-14', 'performer_name' => 'Yohan', 'operations' => 1, 'total' => 1311],
+                ['name' => 'Newmatic 360 15 CV', 'date' => '2025-07-26', 'performer_name' => 'Yohan', 'operations' => 3, 'total' => 1600],
+                ['name' => 'Newmatic 360 15 CV', 'date' => '2026-01-17', 'performer_name' => 'Yohan', 'operations' => 4, 'total' => 8024],
+                ['name' => 'Newmatic 360 25 CV', 'date' => '2026-01-17', 'performer_name' => 'Yohan', 'operations' => 1, 'total' => 2800],
+                ['name' => 'Newmatic 360 25 CV', 'date' => '2026-02-14', 'performer_name' => 'Yohan', 'operations' => 1, 'total' => 1311],
+            ],
+            $connection->fetchAllAssociative(
+                'SELECT e.name, m.date, m.performer_name, COUNT(o.id) AS operations, SUM(o.cost) AS total FROM maintenance m JOIN equipment e ON e.id = m.equipment_id JOIN maintenance_operation o ON o.maintenance_id = m.id GROUP BY e.name, m.date, m.performer_name ORDER BY e.name, m.date',
+            ),
+        );
+        self::assertSame(
+            ['Bougies' => 'Vidange à faire', 'Filtre à essence' => 'Nettoyage sans remplacement'],
+            $connection->fetchAllKeyValue("SELECT o.name, o.remark FROM maintenance_operation o JOIN maintenance m ON m.id = o.maintenance_id WHERE m.date = '2025-07-26' AND o.remark IS NOT NULL ORDER BY o.name"),
+        );
+    }
+
     public function testItLoadsPendingDefectReportsOnAUnitAndOnAnIndividualEquipment(): void
     {
         AppStory::load();

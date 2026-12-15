@@ -20,6 +20,8 @@ use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\InventoryFactory;
+use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
+use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Zenstruck\Foundry\Attribute\AsFixture;
@@ -33,7 +35,8 @@ use Zenstruck\Foundry\Story;
  * small catalog with one category of each processing mode, and a closed inventory session of its pooled equipment.
  * Each association has two pending defect reports: one on a unit of a pooled equipment, one on an individual
  * equipment. The admins have a notification of each report: the first one is read. Some boats of the sailing club
- * have a price at arrival and a yearly decrease, for the valuation screen.
+ * have a price at arrival and a yearly decrease, for the valuation screen. The motor boats of the sailing club have the
+ * maintenance history and the planned operations of the maintenance spreadsheet of the club (ADR 0026).
  */
 #[AsFixture(name: 'main')]
 final class AppStory extends Story
@@ -120,9 +123,10 @@ final class AppStory extends Story
         ]);
         $motorBoatDecrease = ['yearlyDecrease' => '12'];
         $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024, attributes: $motorBoatDecrease + ['priceAtArrival' => 650_000]);
-        $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease);
+        $newmatic15 = $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease);
         $this->boat($motorBoats, 'Abeille Forges', 2024, 'Moteur électrique de 1 kW.', attributes: $motorBoatDecrease + ['priceAtArrival' => 200_000]);
-        $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.', attributes: $motorBoatDecrease);
+        $semi = $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.', attributes: $motorBoatDecrease);
+        $this->motorBoatMaintenance($newmatic15, $newmatic, $semi);
 
         $cruisers = CategoryFactory::createOne([
             'association' => $association,
@@ -295,6 +299,70 @@ final class AppStory extends Story
             'phone' => '06 12 34 56 78',
         ]);
         NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($engine)]);
+    }
+
+    /**
+     * The maintenance spreadsheet of the motor boats of the sailing club: the done history of each boat, by the typed
+     * performer "Yohan", and the planned operations. The seasons of the sheet get exact dates, so the operations of
+     * 2026 are overdue.
+     */
+    private function motorBoatMaintenance(Equipment $newmatic15, Equipment $newmatic25, Equipment $semi): void
+    {
+        $seasonStart = new \DateTimeImmutable('2026-04-01');
+        $season = new \DateTimeImmutable('2026-07-01');
+        $winter = new \DateTimeImmutable('2027-01-15');
+        $planned = [
+            [$newmatic15, 'Graissage direction', $seasonStart],
+            [$newmatic25, 'Graissage direction', $seasonStart],
+            [$semi, 'Graissage direction', $seasonStart],
+            [$semi, 'Gonflage et recherche de fuites', $seasonStart],
+            [$newmatic15, 'Réparation filoirs ligne de vie', $season],
+            [$newmatic15, 'Renforcement rouleaux remorque', $season],
+            [$newmatic15, 'Vidange + Filtre', $winter],
+            [$newmatic25, 'Vidange + Filtre', $winter],
+            [$semi, 'Vidange + Filtre', $winter],
+            [$newmatic15, 'Pompe à eau', $winter],
+            [$semi, 'Pompe à eau', $winter],
+            [$newmatic15, 'Bougies', $winter],
+            [$newmatic25, 'Bougies', $winter],
+            [$semi, 'Bougies', $winter],
+            [$newmatic15, 'Vidange embase', $winter],
+            [$newmatic25, 'Vidange embase', $winter],
+            [$semi, 'Vidange embase', $winter],
+        ];
+        foreach ($planned as [$boat, $name, $date]) {
+            MaintenanceOperationFactory::createOne(['equipment' => $boat, 'name' => $name, 'date' => $date]);
+        }
+
+        $done = [
+            [$newmatic15, '2025-07-26', [
+                ['Bougies', 'Vidange à faire', 1600],
+                ['Graissage direction', null, 0],
+                ['Filtre à essence', 'Nettoyage sans remplacement', 0],
+            ]],
+            [$newmatic15, '2026-01-17', [
+                ['Vidange moteur', null, 2800],
+                ['Vidange embase', null, 1594],
+                ['Filtre à essence', 'Kit entretien 100h', 3630],
+                ['Filtre à huile', 'Kit entretien 100h', 0],
+            ]],
+            [$newmatic25, '2026-01-17', [['Vidange moteur', null, 2800]]],
+            [$newmatic25, '2026-02-14', [['Filtre à huile', null, 1311]]],
+            [$semi, '2026-01-17', [
+                ['Bougies', null, 2678],
+                ['Vidange moteur', null, 2800],
+                ['Vidange embase', null, 1594],
+            ]],
+            [$semi, '2026-02-14', [['Filtre à Huile', null, 1311]]],
+        ];
+        foreach ($done as [$boat, $date, $operations]) {
+            MaintenanceFactory::createOne([
+                'equipment' => $boat,
+                'date' => new \DateTimeImmutable($date),
+                'performerName' => 'Yohan',
+                'operations' => $operations,
+            ]);
+        }
     }
 
     /**

@@ -34,6 +34,7 @@ supersedes the old one, and set the status of the old one to
 | 0023 | [Test strategy](0023-test-strategy.md)                       | Accepted |
 | 0024 | [Built-in chatbot](0024-built-in-chatbot.md)                 | Accepted |
 | 0025 | [Mobile-first layout, installable app and accessibility](0025-mobile-first-pwa-and-accessibility.md) | Accepted |
+| 0026 | [Maintenance](0026-maintenance.md)                           | Accepted |
 
 ## Format
 

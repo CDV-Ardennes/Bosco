@@ -11,6 +11,8 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\InventorySheet;
+use App\Domain\Model\Maintenance;
+use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\User;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
@@ -23,6 +25,8 @@ use App\Infrastructure\Doctrine\Type\EquipmentUnitIdType;
 use App\Infrastructure\Doctrine\Type\HostType;
 use App\Infrastructure\Doctrine\Type\InventoryIdType;
 use App\Infrastructure\Doctrine\Type\InventorySheetIdType;
+use App\Infrastructure\Doctrine\Type\MaintenanceIdType;
+use App\Infrastructure\Doctrine\Type\MaintenanceOperationIdType;
 use App\Infrastructure\Doctrine\Type\ManufacturingYearType;
 use App\Infrastructure\Doctrine\Type\PersonalAccessTokenIdType;
 use App\Infrastructure\Doctrine\Type\RnaType;
@@ -56,6 +60,8 @@ final class MappingTest extends KernelTestCase
     #[TestWith([InventorySheetIdType::NAME, InventorySheetIdType::class])]
     #[TestWith([DefectReportIdType::NAME, DefectReportIdType::class])]
     #[TestWith([PersonalAccessTokenIdType::NAME, PersonalAccessTokenIdType::class])]
+    #[TestWith([MaintenanceIdType::NAME, MaintenanceIdType::class])]
+    #[TestWith([MaintenanceOperationIdType::NAME, MaintenanceOperationIdType::class])]
     public function testCustomTypesAreRegistered(string $name, string $class): void
     {
         self::bootKernel();
@@ -81,6 +87,8 @@ final class MappingTest extends KernelTestCase
     #[TestWith([InventorySheet::class])]
     #[TestWith([DefectReport::class])]
     #[TestWith([PersonalAccessToken::class])]
+    #[TestWith([Maintenance::class])]
+    #[TestWith([MaintenanceOperation::class])]
     public function testEntitiesAreMappedWithoutErrors(string $class): void
     {
         self::bootKernel();

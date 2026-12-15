@@ -1,0 +1,2 @@
+{# The item of an operation or a maintenance: the equipment, and the unit of a pooled equipment. #}
+{{- subject.equipment.name }}{% if subject.unit %} · {{ 'maintenance.unit'|trans({'%label%': subject.unit.label}) }}{% endif -%}

@@ -34,6 +34,7 @@ final readonly class ShowEquipment
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private InventoryRepository $inventoryRepository,
+        private EquipmentMaintenanceSection $maintenanceSection,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -61,6 +62,7 @@ final readonly class ShowEquipment
             'unit_form' => $unitForm,
             'inventories' => $this->inventoryRepository->listByEquipment($association->id, $equipment->id),
             'can_start_inventory' => Inventory::canStart($equipment),
+            'maintenance' => $this->maintenanceSection->of($association, $equipment),
         ]));
     }
 }

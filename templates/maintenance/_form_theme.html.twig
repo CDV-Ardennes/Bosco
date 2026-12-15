@@ -1,0 +1,35 @@
+{#
+ # The rows of the maintenance forms. An operation row is a row of the form_collection Stimulus controller: the
+ # prototype of the collection renders the same block. A planned operation row labels its checkbox with the name and
+ # the date of the operation.
+ #}
+{% block maintenance_operation_row %}
+    <div class="collection__row" role="group" aria-label="{{ 'maintenance.field.operation_row'|trans }}" data-form-collection-target="row">
+        {{ form_widget(form.id) }}
+        <div class="collection__fields">
+            {{ form_row(form.name) }}
+            {{ form_row(form.remark) }}
+            {{ form_row(form.cost) }}
+        </div>
+        <button class="button button--secondary collection__remove" type="button" data-action="form-collection#remove">{{ 'maintenance.action.remove_operation'|trans }}</button>
+    </div>
+{% endblock %}
+
+{% block planned_operation_row_row %}
+    {% set operation = form.vars.data.operation %}
+    {% set overdue = operation.isOverdue(today) %}
+    <div class="collection__row planned-operation" role="group" aria-labelledby="{{ form.done.vars.id }}_name">
+        <div class="planned-operation__check">
+            {{ form_widget(form.done) }}
+            <label for="{{ form.done.vars.id }}">
+                <span class="planned-operation__name" id="{{ form.done.vars.id }}_name">{{ operation.name }}</span>
+                <span class="planned-operation__date">{{ 'maintenance.planned_on'|trans({'%date%': operation.date|date('d/m/Y')}) }}</span>
+                {% if overdue %}<span class="overdue">{{ 'maintenance.overdue'|trans }}</span>{% endif %}
+            </label>
+        </div>
+        <div class="collection__fields">
+            {{ form_row(form.remark) }}
+            {{ form_row(form.cost) }}
+        </div>
+    </div>
+{% endblock %}

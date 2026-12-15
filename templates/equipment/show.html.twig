@@ -117,8 +117,8 @@
                         {% for unit in equipment.units %}
                             {% set unit_params = params|merge({unitId: unit.id}) %}
                             {% set has_qr_code = unit.state.value != 'decommissioned' %}
-                            {# The transitions, the QR code, "Modifier l’unité" and "Retirer". #}
-                            {% set in_menu = finite_reachable_transitions(unit)|length + (has_qr_code ? 1 : 0) + 2 > 2 %}
+                            {# The transitions, the QR code, "Modifier l’unité", "Retirer", and the maintenance actions of the admins. #}
+                            {% set in_menu = finite_reachable_transitions(unit)|length + (has_qr_code ? 1 : 0) + 2 + (maintenance ? 2 : 0) > 2 %}
                             {% set item_class = in_menu ? 'menu__item' : 'button button--secondary' %}
                             {% set unit_actions %}
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.field.state'|trans }}</p>{% endif %}
@@ -132,6 +132,11 @@
                                     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
                                     <button class="{{ item_class }}" type="submit" aria-label="{{ 'equipment.action.remove_unit_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.remove_unit'|trans }}</button>
                                 </form>
+                                {% if maintenance %}
+                                    {% if in_menu %}<p class="menu__label">{{ 'maintenance.equipment.title'|trans }}</p>{% endif %}
+                                    <a class="{{ item_class }}" href="{{ path('maintenance_unit_operation_new', unit_params) }}" aria-label="{{ 'maintenance.action.plan_unit_label'|trans({'%label%': unit.label}) }}">{{ 'maintenance.action.plan'|trans }}</a>
+                                    <a class="{{ item_class }}" href="{{ path('maintenance_unit_new', unit_params) }}" aria-label="{{ 'maintenance.action.record_unit_label'|trans({'%label%': unit.label}) }}">{{ 'maintenance.action.record'|trans }}</a>
+                                {% endif %}
                             {% endset %}
                             <tr>
                                 <td class="units__label" data-label="{{ 'equipment.unit.field.label'|trans }}">
@@ -170,6 +175,10 @@
                 {{ include('form/_actions.html.twig', {submit_label: 'equipment.action.add_unit'|trans}) }}
             {{ form_end(unit_form) }}
         </section>
+    {% endif %}
+
+    {% if maintenance %}
+        {{ include('maintenance/_equipment_section.html.twig') }}
     {% endif %}
 
     <section class="section" aria-labelledby="inventories-title">

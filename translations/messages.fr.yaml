@@ -247,6 +247,91 @@ inventory:
         drafts_remain: L’inventaire contient des brouillons. Validez-les ou supprimez-les d’abord.
         already_closed: L’inventaire est déjà validé.
 
+maintenance:
+    overdue: En retard
+    unit: 'Unité %label%'
+    whole_equipment: Tout le matériel
+    planned_on: 'Prévue le %date%'
+    performer_deleted: Membre supprimé
+    index:
+        title: Maintenance
+        context: Les opérations planifiées et les dernières opérations réalisées, hors matériel réformé.
+        planned: Opérations planifiées
+        no_planned: Aucune opération planifiée.
+        done: Dernières opérations réalisées
+        no_done: Aucune opération réalisée.
+    history:
+        title: Historique des maintenances
+        count: '{0}Aucune maintenance|{1}1 maintenance|]1,Inf[%count% maintenances'
+        empty: Aucune maintenance enregistrée.
+    equipment:
+        title: Maintenance
+        planned: Opérations planifiées
+        no_planned: Aucune opération planifiée.
+        done: Maintenances réalisées
+        no_done: Aucune maintenance enregistrée.
+        costs: Coût total par année
+    plan:
+        title: Planifier une opération
+        edit_title: Modifier l’opération planifiée
+        delete_help: Supprimer cette opération planifiée. Elle n’apparaîtra plus dans les opérations à venir.
+    record:
+        title: Enregistrer une maintenance
+        planned_help: Cochez les opérations réalisées. Elles prennent la date de la maintenance. Les autres restent planifiées.
+    edit:
+        title: Modifier la maintenance
+        delete_help: Supprimer cette maintenance et toutes ses opérations, y compris celles qui étaient planifiées.
+    field:
+        operation_name: Opération
+        operation_name_help: Par exemple « Vidange moteur » ou « Bougies ».
+        planned_date: Date prévue
+        note: Note
+        note_help: Par exemple « Commander le kit avant ».
+        date: Date
+        item: Matériel
+        unit: Unité
+        performer: Intervenant
+        performer_member: Membre de l’association
+        performer_member_placeholder: Choisir un membre
+        performer_help: Choisissez un membre, ou saisissez le nom d’un intervenant extérieur.
+        performer_name: Autre intervenant
+        comment: Commentaire
+        planned_operations: Opérations planifiées
+        extra_operations: Opérations non planifiées
+        operations: Opérations
+        operation_row: Opération
+        remark: Remarque
+        cost: Coût (€)
+        total_cost: Coût total
+        actions: Actions
+    action:
+        history: Voir l’historique complet
+        back: Retour à la maintenance
+        plan: Planifier une opération
+        plan_equipment: Planifier une opération sur tout le matériel
+        plan_unit_label: 'Planifier une opération : unité %label%'
+        record: Enregistrer une maintenance
+        record_equipment: Enregistrer une maintenance de tout le matériel
+        record_unit_label: 'Enregistrer une maintenance : unité %label%'
+        save: Enregistrer les modifications
+        edit: Modifier
+        edit_label: 'Modifier la maintenance du %date%'
+        edit_operation_label: 'Modifier l’opération « %name% »'
+        delete: Supprimer la maintenance
+        delete_short: Supprimer
+        delete_operation: Supprimer l’opération
+        delete_operation_label: 'Supprimer l’opération « %name% »'
+        add_operation: Ajouter une opération
+        remove_operation: Retirer cette opération
+    flash:
+        operation_planned: L’opération a été planifiée.
+        operation_updated: L’opération planifiée a été modifiée.
+        operation_deleted: L’opération planifiée a été supprimée.
+        recorded: La maintenance a été enregistrée.
+        updated: La maintenance a été modifiée.
+        deleted: La maintenance a été supprimée.
+        refused: 'La maintenance n’a pas pu être enregistrée. Une opération a peut-être changé entre-temps : rechargez la page.'
+
 defect_report_status:
     pending: En attente
     acknowledged: Pris en compte
@@ -343,6 +428,7 @@ navigation:
     categories: Catégories
     defect_reports: Signalements
     valuation: Valorisation
+    maintenance: Maintenance
     notifications: Notifications
     access_tokens: Jetons d’accès
     platform: Plateforme
@@ -376,6 +462,9 @@ dashboard:
         started_at: Commencé le %date%
         drafts: '{0}Aucun brouillon|{1}1 brouillon|]1,Inf[%count% brouillons'
         remaining_units: '{0}Toutes les unités ont une fiche|{1}1 unité à inventorier|]1,Inf[%count% unités à inventorier'
+    maintenance:
+        title: Prochaines opérations de maintenance
+        link: Voir la maintenance
 
 notification:
     index:
@@ -510,6 +599,8 @@ chat:
             create_category: Créer une catégorie
             create_defect_report: Signaler un défaut
             import_equipment: Importer du matériel
+            plan_maintenance_operation: Planifier une opération de maintenance
+            record_maintenance: Enregistrer une maintenance
             start_or_resume_inventory: Démarrer ou reprendre une session d’inventaire
         argument:
             transition: Action
@@ -523,6 +614,14 @@ chat:
             state: État
             quantity: Quantité
             photo: Photo jointe
+            equipment: Matériel
+            date: Date
+            note: Note
+            performerName: Intervenant
+        maintenance:
+            performer_me: Vous
+            planned_operation: Opération planifiée réalisée
+            extra_operation: Opération non planifiée
         import:
             equipment: Matériel à créer
             category: 'Catégorie « %category% »'

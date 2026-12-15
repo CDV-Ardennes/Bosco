@@ -15,6 +15,8 @@ use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\Inventory;
+use App\Domain\Model\Maintenance;
+use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
@@ -23,12 +25,15 @@ use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\DefectReportRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
+use App\Domain\Repository\MaintenanceOperationRepository;
+use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\PersonalAccessTokenRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Host;
+use App\Domain\ValueObject\Performer;
 use App\Domain\ValueObject\Reporter;
 use App\Infrastructure\Doctrine\LifecycleEventListener;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -282,6 +287,38 @@ final class LifecycleEventListenerTest extends KernelTestCase
             'status' => ['pending', 'acknowledged'],
         ], self::decodeSorted($entries[1]['changes']));
         self::assertSame([(string) $association->id, (string) $association->id], array_column($entries, 'association_id'));
+    }
+
+    public function testTheMaintenanceAndItsOperationsHaveTheirOwnLifecycle(): void
+    {
+        self::mockTime('2026-12-15 10:00:00');
+        $association = $this->association();
+        $equipment = Equipment::individual($this->category($association, ProcessingMode::Individual), new EquipmentDetails('Newmatic', new \DateTimeImmutable('2024-03-15')), null, EquipmentState::InService);
+        $this->equipmentRepository->save($equipment);
+        $operationRepository = self::getContainer()->get(MaintenanceOperationRepository::class);
+        $maintenanceRepository = self::getContainer()->get(MaintenanceRepository::class);
+        $planned = MaintenanceOperation::plan($equipment, null, 'Bougies', new \DateTimeImmutable('2027-01-15'), 'Kit');
+
+        $entries = $this->newEntries(function () use ($operationRepository, $maintenanceRepository, $planned, $equipment): void {
+            $operationRepository->save($planned);
+            $maintenance = Maintenance::record($equipment, null, new \DateTimeImmutable('2026-12-14'), Performer::named('Yohan'), null, [['operation' => $planned, 'remark' => 'Kit', 'cost' => 1600]], []);
+            $maintenanceRepository->save($maintenance);
+            $maintenanceRepository->remove($maintenance);
+        });
+
+        self::assertSame(
+            // Doctrine deletes the operations before their maintenance.
+            ['maintenance_operation.created', 'maintenance.created', 'maintenance_operation.changed', 'maintenance_operation.deleted', 'maintenance.deleted'],
+            array_column($entries, 'action'),
+        );
+        self::assertSame([
+            'cost' => [null, 1600],
+            'date' => ['2027-01-15', '2026-12-14'],
+            'maintenance_id' => [null, $entries[1]['target_id']],
+        ], self::decodeSorted($entries[2]['changes']));
+        self::assertSame(['label' => 'Bougies'], self::decodeSorted($entries[3]['changes']));
+        self::assertSame(['label' => 'Newmatic 2026-12-14'], self::decodeSorted($entries[4]['changes']));
+        self::assertSame(array_fill(0, 5, (string) $association->id), array_column($entries, 'association_id'));
     }
 
     public function testADeletionWritesTheLabelOfTheTarget(): void

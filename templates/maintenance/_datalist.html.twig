@@ -1,0 +1,6 @@
+{# The names of the operations already used in the association, suggested by the name fields (ADR 0026). #}
+<datalist id="{{ constant('App\\Infrastructure\\Form\\MaintenanceOperationType::NAMES_LIST') }}">
+    {% for name in names %}
+        <option value="{{ name }}"></option>
+    {% endfor %}
+</datalist>

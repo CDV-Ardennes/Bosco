@@ -4,9 +4,14 @@
  #}
 {% set tool = action.toolName|replace({'bosco_': ''}) %}
 {% set shown = ['name', 'title', 'description', 'unitLabel', 'comment', 'statusComment', 'state', 'quantity'] %}
+{% set maintenance = tool in ['plan_maintenance_operation', 'record_maintenance'] ? chat_maintenance_summary(action) : null %}
 <div class="chat-action chat-action--{{ action.actionStatus.value }}">
     <p class="chat-action__title">{{ ('chat.action.tool.' ~ tool)|trans }}</p>
     <dl class="chat-action__arguments">
+        {% if maintenance and maintenance.equipment %}
+            <dt>{{ 'chat.action.argument.equipment'|trans }}</dt>
+            <dd>{{ maintenance.equipment }}</dd>
+        {% endif %}
         {% for key, value in action.toolArguments ?? [] %}
             {% if key == 'transition' %}
                 <dt>{{ 'chat.action.argument.transition'|trans }}</dt>
@@ -31,11 +36,31 @@
                     <dt>{{ 'chat.action.import.state'|trans({'%state%': ('equipment_state.' ~ state)|trans}) }}</dt>
                     <dd>{{ count }}</dd>
                 {% endfor %}
+            {% elseif key == 'date' and maintenance %}
+                <dt>{{ 'chat.action.argument.date'|trans }}</dt>
+                <dd>{{ value|date('d/m/Y') }}</dd>
+            {% elseif key in ['note', 'performerName'] and maintenance %}
+                <dt>{{ ('chat.action.argument.' ~ key)|trans }}</dt>
+                <dd>{{ value }}</dd>
             {% elseif key == 'photoId' %}
                 <dt>{{ 'chat.action.argument.photo'|trans }}</dt>
                 <dd>{{ 'chat.action.yes'|trans }}</dd>
             {% endif %}
         {% endfor %}
+        {% if tool == 'record_maintenance' %}
+            {% if action.toolArguments.performerName is not defined or action.toolArguments.performerName is empty %}
+                <dt>{{ 'chat.action.argument.performerName'|trans }}</dt>
+                <dd>{{ 'chat.action.maintenance.performer_me'|trans }}</dd>
+            {% endif %}
+            {% for operation in maintenance.operations %}
+                <dt>{{ (operation.planned ? 'chat.action.maintenance.planned_operation' : 'chat.action.maintenance.extra_operation')|trans }}</dt>
+                <dd>
+                    {{- operation.name -}}
+                    {%- if operation.remark is not empty %} · {{ operation.remark }}{% endif -%}
+                    {%- if operation.cost is not null %} · {{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}{% endif -%}
+                </dd>
+            {% endfor %}
+        {% endif %}
     </dl>
 
     {% if action.actionStatus.value == 'pending' %}

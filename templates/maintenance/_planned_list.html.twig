@@ -1,0 +1,22 @@
+{#
+ # The planned operations of the association, with their item and date, the nearest first. An overdue operation shows
+ # the overdue tag, in the warning colour (ADR 0026). Arguments: operations, today, slug.
+ #}
+<ul class="results results--plain maintenance-list">
+    {% for operation in operations %}
+        {% set overdue = operation.isOverdue(today) %}
+        <li>
+            <span>
+                <span class="results__name">{{ operation.name }}</span>
+                <span class="results__detail">
+                    <a href="{{ path('equipment_show', slug|merge({id: operation.equipment.id, _fragment: 'maintenance-title'})) }}">{{ include('maintenance/_item.html.twig', {subject: operation}) }}</a>
+                    {%- if operation.remark %} · {{ operation.remark }}{% endif -%}
+                </span>
+            </span>
+            <span class="maintenance-list__date">
+                {% if overdue %}<span class="overdue">{{ 'maintenance.overdue'|trans }}</span>{% endif %}
+                <span class="results__value{{ overdue ? ' results__value--overdue' }}">{{ operation.date|date('d/m/Y') }}</span>
+            </span>
+        </li>
+    {% endfor %}
+</ul>

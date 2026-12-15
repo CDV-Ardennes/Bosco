@@ -1,0 +1,37 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'maintenance.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    <header class="page-header">
+        <div>
+            <h1>{{ 'maintenance.index.title'|trans }}</h1>
+            <p class="page-header__context">{{ 'maintenance.index.context'|trans }}</p>
+        </div>
+        <div class="actions">
+            <a class="button button--secondary" href="{{ path('maintenance_history', slug) }}">{{ 'maintenance.action.history'|trans }}</a>
+        </div>
+    </header>
+
+    <section class="section" aria-labelledby="planned-title">
+        <h2 id="planned-title">{{ 'maintenance.index.planned'|trans }}</h2>
+        {% if planned is empty %}
+            <p class="empty">{{ 'maintenance.index.no_planned'|trans }}</p>
+        {% else %}
+            {{ include('maintenance/_planned_list.html.twig', {operations: planned}) }}
+        {% endif %}
+    </section>
+
+    <section class="section" aria-labelledby="done-title">
+        <h2 id="done-title">{{ 'maintenance.index.done'|trans }}</h2>
+        {% if done is empty %}
+            <p class="empty">{{ 'maintenance.index.no_done'|trans }}</p>
+        {% else %}
+            {{ include('maintenance/_done_list.html.twig', {operations: done}) }}
+        {% endif %}
+        <div class="actions">
+            <a class="button button--secondary" href="{{ path('maintenance_history', slug) }}">{{ 'maintenance.action.history'|trans }}</a>
+        </div>
+    </section>
+{% endblock %}

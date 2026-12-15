@@ -1,0 +1,32 @@
+{% extends 'layout.html.twig' %}
+
+{% set title = operation ? 'maintenance.plan.edit_title'|trans : 'maintenance.plan.title'|trans %}
+
+{% block title %}{{ title }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    {% set show_path = path('equipment_show', slug|merge({id: equipment.id, _fragment: 'maintenance-title'})) %}
+    <a class="back-link" href="{{ show_path }}">{{ 'form.back_to'|trans({'%name%': equipment.name}) }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ title }}</h1>
+            <p class="page-header__context">{{ include('maintenance/_item.html.twig', {subject: {equipment: equipment, unit: unit}}) }}</p>
+        </div>
+    </header>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('maintenance/_datalist.html.twig') }}
+        {{ include('form/_actions.html.twig', {submit_label: (operation ? 'maintenance.action.save' : 'maintenance.action.plan')|trans, cancel_path: show_path}) }}
+    {{ form_end(form) }}
+
+    {% if operation %}
+        <form class="danger-zone" method="post" action="{{ path('maintenance_operation_delete', slug|merge({id: operation.id})) }}">
+            <p>{{ 'maintenance.plan.delete_help'|trans }}</p>
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <button class="button button--danger" type="submit">{{ 'maintenance.action.delete_operation'|trans }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

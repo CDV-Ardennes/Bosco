@@ -1,0 +1,22 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'maintenance.history.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    <a class="back-link" href="{{ path('maintenance_index', slug) }}">{{ 'maintenance.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <div>
+            <h1>{{ 'maintenance.history.title'|trans }}</h1>
+            <p class="page-header__context">{{ 'maintenance.history.count'|trans({'%count%': pager.nbResults}) }}</p>
+        </div>
+    </header>
+
+    {% if pager.nbResults == 0 %}
+        <p class="empty">{{ 'maintenance.history.empty'|trans }}</p>
+    {% else %}
+        {{ include('maintenance/_maintenance_table.html.twig', {maintenances: pager.currentPageResults, show_item: true}) }}
+        {{ pagerfanta(pager) }}
+    {% endif %}
+{% endblock %}

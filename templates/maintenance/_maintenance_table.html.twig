@@ -1,0 +1,49 @@
+{#
+ # Maintenances, the latest first: date, item, performer, operations with their remark and cost, total cost, and the
+ # actions. Arguments: maintenances, slug, show_item (the history of the association shows the equipment).
+ #}
+<table class="maintenances">
+    <thead>
+        <tr>
+            <th scope="col">{{ 'maintenance.field.date'|trans }}</th>
+            {% if show_item %}<th scope="col">{{ 'maintenance.field.item'|trans }}</th>{% endif %}
+            <th scope="col">{{ 'maintenance.field.performer'|trans }}</th>
+            <th scope="col">{{ 'maintenance.field.operations'|trans }}</th>
+            <th scope="col">{{ 'maintenance.field.total_cost'|trans }}</th>
+            <th scope="col">{{ 'maintenance.field.actions'|trans }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for maintenance in maintenances %}
+            {% set label = maintenance.date|date('d/m/Y') %}
+            <tr>
+                <td class="nowrap" data-label="{{ 'maintenance.field.date'|trans }}">{{ label }}</td>
+                {% if show_item %}
+                    <td data-label="{{ 'maintenance.field.item'|trans }}"><a href="{{ path('equipment_show', slug|merge({id: maintenance.equipment.id, _fragment: 'maintenance-title'})) }}">{{ include('maintenance/_item.html.twig', {subject: maintenance}) }}</a></td>
+                {% endif %}
+                <td data-label="{{ 'maintenance.field.performer'|trans }}">
+                    {{ include('maintenance/_performer.html.twig') }}
+                    {% if not show_item and maintenance.unit %}<p class="maintenances__unit">{{ 'maintenance.unit'|trans({'%label%': maintenance.unit.label}) }}</p>{% endif %}
+                    {% if maintenance.comment %}<p class="maintenances__comment">{{ maintenance.comment }}</p>{% endif %}
+                </td>
+                <td data-label="{{ 'maintenance.field.operations'|trans }}">
+                    <ul class="maintenances__operations">
+                        {% for operation in maintenance.operations %}
+                            <li>
+                                <span class="maintenances__operation">{{ operation.name }}</span>
+                                {%- if operation.cost is not null %} · <span class="nowrap">{{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}</span>{% endif -%}
+                                {%- if operation.remark %}<span class="maintenances__remark">{{ operation.remark }}</span>{% endif -%}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </td>
+                <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ (maintenance.totalCost / 100)|format_currency('EUR', locale: 'fr') }}</td>
+                <td data-label="{{ 'maintenance.field.actions'|trans }}">
+                    <div class="actions">
+                        <a class="button button--secondary" href="{{ path('maintenance_edit', slug|merge({id: maintenance.id})) }}" aria-label="{{ 'maintenance.action.edit_label'|trans({'%date%': label}) }}">{{ 'maintenance.action.edit'|trans }}</a>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

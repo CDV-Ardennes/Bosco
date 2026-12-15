@@ -41,6 +41,7 @@ final readonly class AddEquipmentUnit
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private InventoryRepository $inventoryRepository,
+        private EquipmentMaintenanceSection $maintenanceSection,
         private AddEquipmentUnitUseCase $addUnit,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
@@ -83,6 +84,7 @@ final readonly class AddEquipmentUnit
                 'unit_form' => $form->createView(),
                 'inventories' => $this->inventoryRepository->listByEquipment($association->id, $equipment->id),
                 'can_start_inventory' => Inventory::canStart($equipment),
+                'maintenance' => $this->maintenanceSection->of($association, $equipment),
             ]),
             Response::HTTP_UNPROCESSABLE_ENTITY,
         );

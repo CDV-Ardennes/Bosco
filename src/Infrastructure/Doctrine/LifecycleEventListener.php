@@ -25,6 +25,12 @@ use App\Domain\Event\InventorySheetChanged;
 use App\Domain\Event\InventorySheetCreated;
 use App\Domain\Event\InventorySheetDeleted;
 use App\Domain\Event\LifecycleEvent;
+use App\Domain\Event\MaintenanceChanged;
+use App\Domain\Event\MaintenanceCreated;
+use App\Domain\Event\MaintenanceDeleted;
+use App\Domain\Event\MaintenanceOperationChanged;
+use App\Domain\Event\MaintenanceOperationCreated;
+use App\Domain\Event\MaintenanceOperationDeleted;
 use App\Domain\Event\PersonalAccessTokenChanged;
 use App\Domain\Event\PersonalAccessTokenCreated;
 use App\Domain\Event\PersonalAccessTokenDeleted;
@@ -38,6 +44,8 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\InventorySheet;
+use App\Domain\Model\Maintenance;
+use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
@@ -151,6 +159,18 @@ final readonly class LifecycleEventListener
                 (string) $entity->id,
                 null,
             ],
+            $entity instanceof Maintenance => [
+                ['created' => MaintenanceCreated::class, 'changed' => MaintenanceChanged::class, 'deleted' => MaintenanceDeleted::class],
+                $entity->association,
+                (string) $entity->id,
+                null,
+            ],
+            $entity instanceof MaintenanceOperation => [
+                ['created' => MaintenanceOperationCreated::class, 'changed' => MaintenanceOperationChanged::class, 'deleted' => MaintenanceOperationDeleted::class],
+                $entity->association,
+                (string) $entity->id,
+                null === $entity->maintenance ? null : (string) $entity->maintenance->id,
+            ],
             $entity instanceof PersonalAccessToken => [
                 ['created' => PersonalAccessTokenCreated::class, 'changed' => PersonalAccessTokenChanged::class, 'deleted' => PersonalAccessTokenDeleted::class],
                 $entity->association,
@@ -174,6 +194,8 @@ final readonly class LifecycleEventListener
             $entity instanceof InventorySheet => $entity->unit->label ?? $entity->inventory->equipment->name,
             $entity instanceof DefectReport => $entity->title,
             $entity instanceof PersonalAccessToken => $entity->label,
+            $entity instanceof Maintenance => $entity->equipment->name.(null === $entity->unit ? '' : ' '.$entity->unit->label).' '.$entity->date->format('Y-m-d'),
+            $entity instanceof MaintenanceOperation => $entity->name,
             default => null,
         };
     }
