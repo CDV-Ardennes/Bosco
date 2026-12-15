@@ -105,4 +105,9 @@ final class EquipmentException extends \DomainException implements Exception
     {
         return new self('This equipment already has a unit with this identifier.');
     }
+
+    public static function unknownAttribute(string $attributeId): self
+    {
+        return new self(\sprintf('The category of the equipment has no attribute "%s".', $attributeId));
+    }
 }

@@ -1,0 +1,19 @@
+{#
+ # An attribute row of the category form is a row of the form_collection Stimulus controller: the prototype of the
+ # collection renders the same block. The move buttons change the hidden position field of the rows.
+ #}
+{% block attribute_definition_row %}
+    <div class="collection__row" role="group" aria-label="{{ 'category.field.attribute_row'|trans }}" data-form-collection-target="row">
+        {{ form_widget(form.id) }}
+        {{ form_widget(form.position) }}
+        <div class="collection__fields">
+            {{ form_row(form.name) }}
+            {{ form_row(form.type) }}
+        </div>
+        <div class="collection__buttons">
+            <button class="button button--secondary" type="button" data-action="form-collection#moveUp" hidden>{{ 'category.action.move_up'|trans }}</button>
+            <button class="button button--secondary" type="button" data-action="form-collection#moveDown" hidden>{{ 'category.action.move_down'|trans }}</button>
+            <button class="button button--secondary collection__remove" type="button" data-action="form-collection#remove">{{ 'category.action.remove_attribute'|trans }}</button>
+        </div>
+    </div>
+{% endblock %}

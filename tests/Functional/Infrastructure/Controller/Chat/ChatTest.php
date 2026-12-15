@@ -9,6 +9,7 @@ use App\Application\Chat\RunChatTurnHandler;
 use App\Application\Chat\RunConfirmedChatActionHandler;
 use App\Application\Inventory\StartInventory;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\ChatActionStatus;
 use App\Domain\Model\ChatUsage;
 use App\Domain\Model\Conversation;
@@ -233,7 +234,7 @@ final class ChatTest extends WebTestCase
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
             'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
-            'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
+            'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_set_equipment_attributes', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
 
@@ -259,6 +260,48 @@ final class ChatTest extends WebTestCase
         self::assertSame([ConversationRole::User, ConversationRole::Assistant, ConversationRole::Tool, ConversationRole::Assistant], $roles);
         self::assertSame('La fiche de M4 est enregistrée.', $conversation->messages()[3]->content);
         self::assertSame(2 * (FakeModel::INPUT_TOKENS + FakeModel::OUTPUT_TOKENS), self::getContainer()->get(ChatUsageRepository::class)->totalForAssociation($this->association->id));
+    }
+
+    public function testAttributeValuesAreSetOnlyAfterTheConfirmation(): void
+    {
+        $category = CategoryFactory::createOne([
+            'association' => $this->association,
+            'name' => 'Bateaux moteur',
+            'processingMode' => ProcessingMode::Individual,
+            'attributes' => ['Filtre à huile' => AttributeType::Text, 'Puissance (CV)' => AttributeType::Number],
+        ]);
+        $equipment = EquipmentFactory::createOne(['category' => $category, 'name' => 'Newmatic 360 25 CV']);
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_set_equipment_attributes', ['equipmentId' => (string) $equipment->id, 'values' => [['name' => 'Filtre à huile', 'value' => '8M0162831'], ['name' => 'Puissance (CV)', 'value' => 25]]])]),
+            new TextResult('Confirmez la modification des attributs.'),
+            new TextResult('Les attributs sont enregistrés.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Le filtre à huile du Newmatic 25 CV est le 8M0162831.');
+        $this->runTurn($conversationId);
+
+        $equipmentRepository = self::getContainer()->get(EquipmentRepository::class);
+        $this->em->clear();
+        self::assertTrue($equipmentRepository->get($this->association->id, $equipment->id)->attributeValues->isEmpty());
+        $action = $this->conversation($conversationId)->pendingActions()[0] ?? null;
+        self::assertNotNull($action);
+        $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action__title', 'Modifier les attributs du matériel');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Newmatic 360 25 CV');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Filtre à huile');
+        self::assertSelectorTextContains('.chat-action__arguments', '8M0162831');
+
+        $this->client->request('POST', self::SLUG.'/assistant/conversations/'.$conversationId.'/actions/'.$action->id.'/confirmer', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $sent = array_map(static fn ($envelope): object => $envelope->getMessage(), $this->transport()->getSent());
+        $confirmed = end($sent);
+        self::assertInstanceOf(RunConfirmedChatAction::class, $confirmed);
+        self::getContainer()->get(RunConfirmedChatActionHandler::class)($confirmed);
+
+        $this->em->clear();
+        $loaded = $equipmentRepository->get($this->association->id, $equipment->id);
+        self::assertSame(['8M0162831', 25], array_map(static fn ($attribute): mixed => $loaded->attributeValues->get((string) $attribute->id), $loaded->category->attributes));
     }
 
     public function testAStateChangeRunsOnlyAfterTheConfirmation(): void

@@ -25,7 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 /**
- * Changes the price at arrival and the notes of a unit of a pooled equipment.
+ * Changes the price at arrival, the notes and the attribute values of a unit of a pooled equipment.
  */
 #[Route(
     '/{slug}/materiel/{id}/units/{unitId}/modifier',
@@ -55,10 +55,13 @@ final readonly class EditEquipmentUnit
         }
 
         $data = EquipmentUnitEditData::fromUnit($unit);
-        $form = $this->formFactory->create(EquipmentUnitEditType::class, $data)->handleRequest($request);
+        $form = $this->formFactory->create(EquipmentUnitEditType::class, $data, [
+            'attributes' => $equipment->category->attributes,
+            'inherited_attribute_values' => $equipment->attributeValues,
+        ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes);
+            ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes, $data->attributeValues);
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);

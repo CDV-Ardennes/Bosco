@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Domain\Model;
 
 use App\Domain\Exception\EquipmentException;
+use App\Domain\ValueObject\AttributeValues;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -54,6 +55,10 @@ class EquipmentUnit
     #[Column(type: 'text', nullable: true)]
     public private(set) ?string $notes = null;
 
+    /** The values that replace the ones of the equipment for this unit (ADR 0027). */
+    #[Column(type: 'attribute_values', options: ['jsonb' => true])]
+    public private(set) AttributeValues $attributeValues;
+
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
 
@@ -82,6 +87,7 @@ class EquipmentUnit
         $this->statusComment = $state->initialStatusComment($statusComment);
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->notes = self::validNotes($notes);
+        $this->attributeValues = new AttributeValues();
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
@@ -131,6 +137,26 @@ class EquipmentUnit
     {
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->notes = self::validNotes($notes);
+        $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * The value of the unit for an attribute, or the value of its equipment when the unit has none.
+     */
+    public function effectiveAttributeValue(string $attributeId): string|int|float|bool|null
+    {
+        return $this->attributeValues->get($attributeId) ?? $this->equipment->attributeValues->get($attributeId);
+    }
+
+    /**
+     * @internal use Equipment::changeUnitAttributeValues() or Equipment::applyAttributeChange()
+     */
+    public function replaceAttributeValues(AttributeValues $attributeValues): void
+    {
+        if ($attributeValues->equals($this->attributeValues)) {
+            return;
+        }
+        $this->attributeValues = $attributeValues;
         $this->updatedAt = Clock::get()->now();
     }
 

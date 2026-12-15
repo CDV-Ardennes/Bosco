@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Category;
 
 use App\Application\Inventory\UpdateCategory;
+use App\Domain\Exception\AttributeValuesDropped;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Category;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\CategoryId;
@@ -13,6 +15,7 @@ use App\Infrastructure\Form\CategoryData;
 use App\Infrastructure\Form\CategoryType;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,7 +61,20 @@ final readonly class EditCategory
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->name && null !== $data->processingMode);
-            ($this->updateCategory)($association->id, $category->id, $data->name, $data->processingMode, $data->description);
+            try {
+                ($this->updateCategory)(
+                    $association->id,
+                    $category->id,
+                    $data->name,
+                    $data->processingMode,
+                    $data->description,
+                    $data->attributeDefinitions($category),
+                    $data->confirmedDrops,
+                );
+            } catch (AttributeValuesDropped $e) {
+                // The form shows the number, and a second submission confirms it (ADR 0027).
+                return $this->render($association, $category, $form, $e->count);
+            }
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);
@@ -70,11 +86,26 @@ final readonly class EditCategory
             );
         }
 
+        return $this->render($association, $category, $form);
+    }
+
+    /**
+     * @param FormInterface<CategoryData> $form
+     */
+    private function render(Association $association, Category $category, FormInterface $form, int $dropped = 0): Response
+    {
+        $view = $form->createView();
+        if ($dropped > 0) {
+            // A submitted form can't take new data: the view carries the number to confirm.
+            $view['confirmedDrops']->vars['value'] = (string) $dropped;
+        }
+
         return new Response(
             $this->twig->render('category/edit.html.twig', [
                 'association' => $association,
                 'category' => $category,
-                'form' => $form->createView(),
+                'form' => $view,
+                'dropped' => $dropped,
             ]),
             $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
         );

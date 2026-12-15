@@ -4,13 +4,16 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\Model;
 
 use App\Domain\Exception\EquipmentException;
+use App\Domain\Exception\ValueObjectException;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
@@ -689,6 +692,115 @@ final class EquipmentTest extends TestCase
 
         $equipment->changeUnitStateTo($this->stateMachine, $unit->id, EquipmentState::Missing, 'Introuvable.');
         self::assertNull($unit->statusComment);
+    }
+
+    public function testItSetsTheValuesOfTheAttributesOfItsCategory(): void
+    {
+        $clock = self::mockTime('2026-12-11 10:00:00');
+        [$category, $brand, $power] = $this->motorBoats(ProcessingMode::Individual);
+        $equipment = Equipment::individual($category, self::details(), null, EquipmentState::InService);
+        $clock->sleep(60);
+
+        $equipment->changeAttributeValues([(string) $brand->id => ' Mercury ', (string) $power->id => '25']);
+
+        self::assertSame([(string) $brand->id => 'Mercury', (string) $power->id => 25], $equipment->attributeValues->toArray());
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $equipment->updatedAt);
+
+        $equipment->changeAttributeValues([(string) $power->id => '']);
+
+        self::assertSame([(string) $brand->id => 'Mercury'], $equipment->attributeValues->toArray());
+    }
+
+    public function testItRefusesAValueOfTheWrongType(): void
+    {
+        [$category, , $power] = $this->motorBoats(ProcessingMode::Individual);
+        $equipment = Equipment::individual($category, self::details(), null, EquipmentState::InService);
+
+        $this->expectException(ValueObjectException::class);
+
+        $equipment->changeAttributeValues([(string) $power->id => '25 CV']);
+    }
+
+    public function testItRefusesAnAttributeOfAnotherCategory(): void
+    {
+        [$category] = $this->motorBoats(ProcessingMode::Individual);
+        $equipment = Equipment::individual($category, self::details(), null, EquipmentState::InService);
+        $other = AttributeDefinition::create('Taille de voile', AttributeType::Text);
+
+        $this->expectExceptionObject(EquipmentException::unknownAttribute((string) $other->id));
+
+        $equipment->changeAttributeValues([(string) $other->id => 'Radial']);
+    }
+
+    public function testAUnitValueReplacesTheValueOfTheEquipment(): void
+    {
+        [$category, $sail] = $this->motorBoats(ProcessingMode::Pooled);
+        $equipment = Equipment::pooled($category, self::details());
+        $equipment->changeAttributeValues([(string) $sail->id => 'Radial']);
+        $standard = $equipment->addUnit('207653', EquipmentState::InService, attributeValues: [(string) $sail->id => 'Standard']);
+        $radial = $equipment->addUnit('207665', EquipmentState::InService);
+
+        self::assertSame('Standard', $standard->effectiveAttributeValue((string) $sail->id));
+        self::assertSame('Radial', $radial->effectiveAttributeValue((string) $sail->id));
+        self::assertNull($radial->attributeValues->get((string) $sail->id));
+
+        $equipment->changeUnitAttributeValues($standard->id, [(string) $sail->id => null]);
+
+        self::assertSame('Radial', $standard->effectiveAttributeValue((string) $sail->id));
+    }
+
+    public function testOnlyAPooledEquipmentHasUnitValues(): void
+    {
+        [$category, $brand] = $this->motorBoats(ProcessingMode::Individual);
+        $equipment = Equipment::individual($category, self::details(), null, EquipmentState::InService);
+
+        $this->expectException(EquipmentException::class);
+
+        $equipment->changeUnitAttributeValues(EquipmentUnitId::create(), [(string) $brand->id => 'Mercury']);
+    }
+
+    public function testAChangeOfTheAttributesRemovesAndConvertsTheValuesOfTheEquipmentAndOfItsUnits(): void
+    {
+        [$category, $brand, $power] = $this->motorBoats(ProcessingMode::Pooled);
+        $equipment = Equipment::pooled($category, self::details());
+        $equipment->changeAttributeValues([(string) $brand->id => 'Mercury', (string) $power->id => 25]);
+        $unit = $equipment->addUnit('M1', EquipmentState::InService, attributeValues: [(string) $brand->id => 'Tohatsu', (string) $power->id => 12.5]);
+        $other = $equipment->addUnit('M2', EquipmentState::InService, attributeValues: [(string) $brand->id => 'Yamaha']);
+
+        $change = $category->defineAttributes([new AttributeDefinition($power->id, 'Puissance', AttributeType::Text)]);
+
+        self::assertSame(3, $equipment->countDroppedBy($change));
+        self::assertSame(3, $equipment->applyAttributeChange($change));
+        self::assertSame([(string) $power->id => '25'], $equipment->attributeValues->toArray());
+        self::assertSame([(string) $power->id => '12,5'], $unit->attributeValues->toArray());
+        self::assertTrue($other->attributeValues->isEmpty());
+    }
+
+    public function testAConversionDropsTheValuesThatDoNotMatchTheNewType(): void
+    {
+        [$category, $brand] = $this->motorBoats(ProcessingMode::Individual);
+        $equipment = Equipment::individual($category, self::details(), null, EquipmentState::InService);
+        $equipment->changeAttributeValues([(string) $brand->id => 'Mercury']);
+
+        $change = $category->defineAttributes([new AttributeDefinition($brand->id, 'Marque', AttributeType::Number)]);
+
+        self::assertSame(1, $equipment->applyAttributeChange($change));
+        self::assertTrue($equipment->attributeValues->isEmpty());
+    }
+
+    /**
+     * Two text attributes ("Marque", "Taille de voile" for a pooled category) and a number.
+     *
+     * @return array{Category, AttributeDefinition, AttributeDefinition}
+     */
+    private function motorBoats(ProcessingMode $processingMode): array
+    {
+        $category = $this->category($processingMode);
+        $text = AttributeDefinition::create(ProcessingMode::Pooled === $processingMode ? 'Taille de voile' : 'Marque', AttributeType::Text);
+        $power = AttributeDefinition::create('Puissance', AttributeType::Number);
+        $category->defineAttributes([$text, $power]);
+
+        return [$category, $text, $power];
     }
 
     private function category(ProcessingMode $processingMode): Category

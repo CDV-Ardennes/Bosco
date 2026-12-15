@@ -9,7 +9,7 @@ use App\Infrastructure\Security\AssociationVoter;
 
 #[McpTool(
     name: 'get_equipment',
-    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its prices, its units with their labels, states, status comments and prices (pooled mode), and the id of its inventory session in progress.',
+    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its prices, its attribute values (the custom attributes of its category, such as the references of the filters of an engine), its units with their labels, states, status comments, prices and the attribute values that replace the ones of the equipment (pooled mode), and the id of its inventory session in progress.',
     annotations: ['readOnlyHint' => true],
     security: 'is_granted("'.AssociationVoter::MEMBER.'", user.association)',
     input: GetEquipmentInput::class,
@@ -32,6 +32,8 @@ final readonly class GetEquipment
         /** what one item would cost today, in euro cents */
         public ?int $estimatedReplacementPrice,
         public ?string $notes,
+        /** @var list<AttributeValueView> the values of the custom attributes of the category, in order */
+        public array $attributes,
         public array $units,
         /** the inventory session in progress, see start_or_resume_inventory */
         public ?string $inventoryInProgressId,
@@ -48,6 +50,7 @@ final readonly class GetEquipment
             null === $equipment->yearlyDecrease ? null : $equipment->yearlyDecrease->hundredths / 100,
             $equipment->estimatedReplacementPrice,
             $equipment->notes,
+            AttributeValueView::list($equipment->category->attributes, $equipment->attributeValues),
             array_map(UnitView::fromUnit(...), $equipment->units()),
             $inventoryInProgressId,
         );

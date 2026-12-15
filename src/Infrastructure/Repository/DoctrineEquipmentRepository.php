@@ -86,7 +86,7 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
         if ('' !== $text) {
             $query
                 ->andWhere(\sprintf(
-                    'LOWER(e.name) LIKE :text OR LOWER(e.internalReference) LIKE :text OR LOWER(e.serialNumber) LIKE :text OR LOWER(e.location) LIKE :text OR EXISTS (SELECT 1 FROM %s lu WHERE lu.equipment = e AND LOWER(lu.label) LIKE :text)',
+                    'LOWER(e.name) LIKE :text OR LOWER(e.internalReference) LIKE :text OR LOWER(e.serialNumber) LIKE :text OR LOWER(e.location) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(e.attributeValues)) LIKE :text OR EXISTS (SELECT 1 FROM %s lu WHERE lu.equipment = e AND (LOWER(lu.label) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(lu.attributeValues)) LIKE :text))',
                     EquipmentUnit::class,
                 ))
                 ->setParameter('text', '%'.addcslashes(mb_strtolower($text), '%_\\').'%');

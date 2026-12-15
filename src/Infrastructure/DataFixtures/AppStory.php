@@ -8,6 +8,7 @@ use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
 use App\Application\Notification\NewDefectReportNotification;
 use App\Domain\Model\Association;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
@@ -120,12 +121,29 @@ final class AppStory extends Story
             'name' => 'Bateaux moteur',
             'processingMode' => ProcessingMode::Individual,
             'description' => 'Bateaux de sécurité et d’encadrement.',
+            'attributes' => [
+                'Marque' => AttributeType::Text,
+                'Modèle' => AttributeType::Text,
+                'N° de série moteur' => AttributeType::Text,
+                'Puissance (CV)' => AttributeType::Number,
+                'Filtre à huile' => AttributeType::Text,
+                'Filtre à essence' => AttributeType::Text,
+                'Bougies' => AttributeType::Text,
+                'Kit entretien' => AttributeType::Text,
+            ],
         ]);
         $motorBoatDecrease = ['yearlyDecrease' => '12'];
-        $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024, attributes: $motorBoatDecrease + ['priceAtArrival' => 650_000]);
-        $newmatic15 = $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease);
+        // The engine cards of the maintenance spreadsheet of the club.
+        $mercury25 = ['Marque' => 'Mercury', 'Modèle' => '25CV EFI', 'Puissance (CV)' => 25, 'Filtre à huile' => '8M0162831', 'Filtre à essence' => '8M0088825', 'Bougies' => 'DCPR6E', 'Kit entretien' => '8M0120839'];
+        $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024, attributes: $motorBoatDecrease + [
+            'priceAtArrival' => 650_000,
+            'attributeValues' => ['N° de série moteur' => '1R029555'] + $mercury25,
+        ]);
+        $newmatic15 = $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease + [
+            'attributeValues' => ['Marque' => 'Mercury', 'Modèle' => '15CV EFI', 'N° de série moteur' => '1R044748', 'Puissance (CV)' => 15, 'Filtre à huile' => '8M0162831', 'Filtre à essence' => '8537331', 'Bougies' => 'DCPR6E', 'Kit entretien' => '8M0151469'],
+        ]);
         $this->boat($motorBoats, 'Abeille Forges', 2024, 'Moteur électrique de 1 kW.', attributes: $motorBoatDecrease + ['priceAtArrival' => 200_000]);
-        $semi = $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.', attributes: $motorBoatDecrease);
+        $semi = $this->boat($motorBoats, 'Le semi', 2018, 'Moteur de 25 CV.', attributes: $motorBoatDecrease + ['attributeValues' => $mercury25]);
         $this->motorBoatMaintenance($newmatic15, $newmatic, $semi);
 
         $cruisers = CategoryFactory::createOne([
@@ -149,11 +167,15 @@ final class AppStory extends Story
             'name' => 'Dériveurs',
             'processingMode' => ProcessingMode::Pooled,
             'description' => 'Dériveurs identifiés par leur numéro de voile.',
+            'attributes' => ['Taille de voile' => AttributeType::Text],
         ]);
+        // The labels are the sail numbers, the same as the hull numbers.
         $lasers = EquipmentFactory::createOne([
             'category' => $dinghies,
             'name' => 'Lasers XD régate',
             'unitLabels' => ['207653', '207665', '207666', '207696'],
+            'attributeValues' => ['Taille de voile' => 'Radial'],
+            'unitAttributeValues' => ['207653' => ['Taille de voile' => 'Standard']],
             'inventoryEntryDate' => new \DateTimeImmutable('2015-02-15'),
             'priceAtArrival' => 750_000,
             'yearlyDecrease' => '8',

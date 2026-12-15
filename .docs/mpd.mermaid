@@ -30,6 +30,7 @@ erDiagram
         VARCHAR(100) name
         VARCHAR(16) processing_mode
         TEXT description "nullable"
+        JSONB attributes "ordered list of id, name, type"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID association_id FK "ON DELETE CASCADE"
@@ -50,6 +51,7 @@ erDiagram
         TEXT status_comment "nullable, out_of_service and in_maintenance only"
         INT quantity "nullable, quantity mode only"
         VARCHAR(100) serial_number "nullable, individual mode only"
+        JSONB attribute_values "keyed by category attribute id"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID association_id FK "ON DELETE CASCADE"
@@ -63,6 +65,7 @@ erDiagram
         INT price_at_arrival "nullable, euro cents"
         TEXT status_comment "nullable, out_of_service and in_maintenance only"
         TEXT notes "nullable"
+        JSONB attribute_values "keyed by category attribute id, replace the equipment values"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"

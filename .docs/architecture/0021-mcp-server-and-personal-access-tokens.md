@@ -80,7 +80,8 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   `create_defect_report` need `AssociationVoter::MEMBER`. `create_category`,
   `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
   `record_inventory_sheet`, `validate_inventory_sheet`, `list_maintenance`,
-  `plan_maintenance_operation` and `record_maintenance` need
+  `plan_maintenance_operation`, `record_maintenance` and
+  `set_equipment_attributes` need
   `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
   can create equipment and run an inventory: an agent acts quickly and on many
   items, so the issue keeps these changes for the admins. The `security`
@@ -133,6 +134,16 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   the owner of the token, or the `performerName` that the call gives. The costs
   are in euro cents, like the prices of `import_equipment`. No tool edits or
   deletes maintenance: these changes stay in the web pages.
+- Issue #52 adds the custom attributes of ADR 0027. `list_categories` returns
+  the attributes of each category (`name`, `type`). `get_equipment` returns the
+  values of the equipment, and the own values of each unit, as lists of
+  `{name, value}` in the order of the category. `set_equipment_attributes`
+  (`AssociationVoter::ADMIN`, like the other writes) sets values of an
+  equipment, or of a unit found by its id or by its label, by attribute name.
+  A null or empty value removes it, and the attributes that the call doesn't
+  list keep their values. The tool returns the view of `get_equipment`
+  (`output: GetEquipment::class`). No tool changes the definitions: they stay in
+  the web pages. `list_equipment` searches the attribute values too.
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads

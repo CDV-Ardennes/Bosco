@@ -7,5 +7,5 @@
 
     <h1>{{ 'category.edit.title'|trans({'%name%': category.name}) }}</h1>
 
-    {{ include('category/_form.html.twig', {cancel_path: path('category_show', {slug: association.slug.value, id: category.id})}) }}
+    {{ include('category/_form.html.twig', {cancel_path: path('category_show', {slug: association.slug.value, id: category.id}), dropped: dropped}) }}
 {% endblock %}

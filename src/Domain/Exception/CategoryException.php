@@ -27,4 +27,27 @@ final class CategoryException extends \DomainException implements Exception
     {
         return new self('The processing mode of a category that has equipment cannot change.');
     }
+
+    public static function emptyAttributeName(): self
+    {
+        return new self('The name of an attribute cannot be empty.');
+    }
+
+    public static function attributeNameTooLong(int $maxLength): self
+    {
+        return new self(\sprintf('The name of an attribute cannot be longer than %d characters.', $maxLength));
+    }
+
+    public static function duplicateAttributeName(string $name): self
+    {
+        return new self(\sprintf('The category already has an attribute named "%s".', $name));
+    }
+
+    /**
+     * @param list<string> $names the names of the attributes of the category
+     */
+    public static function attributeNotFound(string $name, array $names): self
+    {
+        return new self(\sprintf('The category has no attribute named "%s". Its attributes: %s.', $name, [] === $names ? 'none' : implode(', ', $names)));
+    }
 }

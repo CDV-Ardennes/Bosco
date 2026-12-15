@@ -39,10 +39,12 @@ final class EquipmentUnitType extends AbstractType
             ])
             ->add('priceAtArrival', MoneyType::class, EquipmentUnitEditType::priceOptions())
             ->add('notes', TextareaType::class, EquipmentUnitEditType::notesOptions());
+        EquipmentUnitEditType::addAttributeValues($builder, $options);
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(['data_class' => EquipmentUnitData::class]);
+        EquipmentUnitEditType::configureAttributeOptions($resolver);
     }
 }

@@ -18,6 +18,14 @@
         <dd>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</dd>
         <dt>{{ 'category.field.description'|trans }}</dt>
         <dd>{{ category.description ?? 'category.show.no_description'|trans }}</dd>
+        <dt>{{ 'category.field.attributes'|trans }}</dt>
+        <dd>
+            {%- if category.attributes is empty -%}
+                {{ 'category.show.no_attribute'|trans }}
+            {%- else -%}
+                {{ category.attributes|map(attribute => attribute.name ~ ' (' ~ ('attribute_type.' ~ attribute.type.value)|trans ~ ')')|join(', ') }}
+            {%- endif -%}
+        </dd>
         <dt>{{ 'category.field.created_at'|trans }}</dt>
         <dd>{{ category.createdAt|date('d/m/Y H:i') }}</dd>
         <dt>{{ 'category.field.updated_at'|trans }}</dt>

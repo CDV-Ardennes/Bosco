@@ -302,7 +302,7 @@ final class CategoryCrudTest extends WebTestCase
 
         self::assertSame(
             [
-                ['action' => 'category.created', 'target_id' => (string) $category->id, 'changes' => '{"name": "Gilets", "description": null, "association_id": "'.$this->association->id.'", "processing_mode": "pooled"}'],
+                ['action' => 'category.created', 'target_id' => (string) $category->id, 'changes' => '{"name": "Gilets", "attributes": [], "description": null, "association_id": "'.$this->association->id.'", "processing_mode": "pooled"}'],
                 ['action' => 'category.deleted', 'target_id' => (string) $category->id, 'changes' => '{"label": "Gilets"}'],
             ],
             $this->entriesOfTheUser(),

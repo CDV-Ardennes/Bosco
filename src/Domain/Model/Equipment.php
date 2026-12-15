@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace App\Domain\Model;
 
 use App\Domain\Exception\EquipmentException;
+use App\Domain\Exception\ValueObjectException;
+use App\Domain\ValueObject\AttributeChange;
+use App\Domain\ValueObject\AttributeValues;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
@@ -31,6 +34,9 @@ use Symfony\Component\Clock\Clock;
  * - Individual: one item, with an optional serial number or registration, and one lifecycle state.
  *
  * The category doesn't change after the creation.
+ *
+ * The equipment holds the values of the custom attributes of its category, and each unit of a pooled equipment can
+ * replace them (ADR 0027).
  */
 #[Entity]
 #[Table(name: 'equipment')]
@@ -95,6 +101,10 @@ class Equipment
     #[Column(length: self::SERIAL_NUMBER_MAX_LENGTH, nullable: true)]
     public private(set) ?string $serialNumber = null;
 
+    /** The values of the custom attributes of the category, by attribute id (ADR 0027). */
+    #[Column(type: 'attribute_values', options: ['jsonb' => true])]
+    public private(set) AttributeValues $attributeValues;
+
     /** @var Collection<int, EquipmentUnit> */
     #[OneToMany(targetEntity: EquipmentUnit::class, mappedBy: 'equipment', cascade: ['persist'], orphanRemoval: true)]
     private Collection $units;
@@ -115,6 +125,7 @@ class Equipment
         $this->association = $category->association;
         $this->category = $category;
         $this->units = new ArrayCollection();
+        $this->attributeValues = new AttributeValues();
         $this->applyDetails($details);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
@@ -169,6 +180,84 @@ class Equipment
         $this->assertMode(ProcessingMode::Individual, 'change the serial number');
         $this->serialNumber = self::validSerialNumber($serialNumber);
         $this->touch();
+    }
+
+    /**
+     * Sets the values of attributes of the category. The other attributes keep their values.
+     *
+     * @param array<string, mixed> $values by attribute id; null or an empty text removes the value
+     *
+     * @throws EquipmentException   when an id is not an attribute of the category
+     * @throws ValueObjectException when a value doesn't match the type of its attribute
+     */
+    public function changeAttributeValues(array $values): void
+    {
+        $attributeValues = $this->validAttributeValues($this->attributeValues, $values);
+        if (!$attributeValues->equals($this->attributeValues)) {
+            $this->attributeValues = $attributeValues;
+            $this->touch();
+        }
+    }
+
+    /**
+     * Sets the values of attributes of a unit, which replace the values of the equipment for this unit.
+     *
+     * @param array<string, mixed> $values by attribute id; null or an empty text removes the value of the unit
+     *
+     * @throws EquipmentException   when the unit is not found, or an id is not an attribute of the category
+     * @throws ValueObjectException when a value doesn't match the type of its attribute
+     */
+    public function changeUnitAttributeValues(EquipmentUnitId $unitId, array $values): void
+    {
+        $unit = $this->unit($unitId);
+        $attributeValues = $this->validAttributeValues($unit->attributeValues, $values);
+        if (!$attributeValues->equals($unit->attributeValues)) {
+            $unit->replaceAttributeValues($attributeValues);
+            $this->touch();
+        }
+    }
+
+    /**
+     * Removes and converts the values of the equipment and of its units after a change of the attributes of the
+     * category. The caller has applied the change to the category first.
+     *
+     * @return int the number of values dropped
+     */
+    public function applyAttributeChange(AttributeChange $change): int
+    {
+        if ($change->isEmpty()) {
+            return 0;
+        }
+
+        [$attributeValues, $dropped] = $this->attributeValues->applying($change);
+        if (!$attributeValues->equals($this->attributeValues)) {
+            $this->attributeValues = $attributeValues;
+            $this->touch();
+        }
+        foreach ($this->units as $unit) {
+            [$unitValues, $unitDropped] = $unit->attributeValues->applying($change);
+            $unit->replaceAttributeValues($unitValues);
+            $dropped += $unitDropped;
+        }
+
+        return $dropped;
+    }
+
+    /**
+     * How many values of the equipment and of its units a change of the attributes of the category would drop.
+     */
+    public function countDroppedBy(AttributeChange $change): int
+    {
+        if ($change->isEmpty()) {
+            return 0;
+        }
+
+        $dropped = $this->attributeValues->applying($change)[1];
+        foreach ($this->units as $unit) {
+            $dropped += $unit->attributeValues->applying($change)[1];
+        }
+
+        return $dropped;
     }
 
     /**
@@ -283,10 +372,11 @@ class Equipment
     }
 
     /**
-     * @param int|null    $priceAtArrival in euro cents, null to take the price of the equipment
-     * @param string|null $statusComment  for a unit that starts out of service only
+     * @param int|null             $priceAtArrival  in euro cents, null to take the price of the equipment
+     * @param string|null          $statusComment   for a unit that starts out of service only
+     * @param array<string, mixed> $attributeValues the values that replace the ones of the equipment, by attribute id
      */
-    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null, ?string $notes = null, ?string $statusComment = null): EquipmentUnit
+    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null, ?string $notes = null, ?string $statusComment = null, array $attributeValues = []): EquipmentUnit
     {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');
         if ($this->hasUnitLabel($label)) {
@@ -294,6 +384,7 @@ class Equipment
         }
 
         $unit = new EquipmentUnit($this, $label, $state, $priceAtArrival, $notes, $statusComment);
+        $unit->replaceAttributeValues($this->validAttributeValues($unit->attributeValues, $attributeValues));
         $this->units->add($unit);
         $this->touch();
 
@@ -372,6 +463,20 @@ class Equipment
         $this->priceAtArrival = $details->priceAtArrival;
         $this->yearlyDecrease = $details->yearlyDecrease;
         $this->estimatedReplacementPrice = $details->estimatedReplacementPrice;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function validAttributeValues(AttributeValues $attributeValues, array $values): AttributeValues
+    {
+        foreach ($values as $id => $value) {
+            $id = (string) $id;
+            $attribute = $this->category->attribute($id) ?? throw EquipmentException::unknownAttribute($id);
+            $attributeValues = $attributeValues->with($id, $attribute->type->validValue($value));
+        }
+
+        return $attributeValues;
     }
 
     private function assertMode(ProcessingMode $expected, string $operation): void

@@ -88,7 +88,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
             'action' => 'category.created',
             'target_type' => 'category',
             'target_id' => (string) $category->id,
-            'changes' => '{"name": "Bateaux", "description": null, "association_id": "'.$association->id.'", "processing_mode": "individual"}',
+            'changes' => '{"name": "Bateaux", "attributes": [], "description": null, "association_id": "'.$association->id.'", "processing_mode": "individual"}',
             'occurred_at' => '2026-12-13 10:00:00',
             'association_id' => (string) $association->id,
             'actor_id' => null,
@@ -178,7 +178,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
         self::assertSame(
             [
-                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "equipment_id": "'.$equipment->id.'", "status_comment": null, "price_at_arrival": null}'],
+                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "equipment_id": "'.$equipment->id.'", "status_comment": null, "attribute_values": [], "price_at_arrival": null}'],
                 ['equipment_unit.changed', '{"state": ["in_service", "out_of_service"]}'],
                 ['equipment_unit.deleted', '{"label": "M1"}'],
             ],

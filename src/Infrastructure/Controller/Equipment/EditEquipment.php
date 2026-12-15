@@ -52,10 +52,11 @@ final readonly class EditEquipment
         $data = EquipmentData::fromEquipment($equipment);
         $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $equipment->category->processingMode,
+            'attributes' => $equipment->category->attributes,
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            ($this->updateEquipment)($association->id, $equipment->id, $data->details(), $data->quantity, $data->serialNumber);
+            ($this->updateEquipment)($association->id, $equipment->id, $data->details(), $data->quantity, $data->serialNumber, $data->attributeValues);
 
             $session = $request->getSession();
             \assert($session instanceof FlashBagAwareSessionInterface);

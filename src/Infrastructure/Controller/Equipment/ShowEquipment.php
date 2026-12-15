@@ -53,6 +53,8 @@ final readonly class ShowEquipment
         if (ProcessingMode::Pooled === $equipment->category->processingMode) {
             $unitForm = $this->formFactory->create(EquipmentUnitType::class, new EquipmentUnitData($equipment), [
                 'action' => $this->urls->generate('equipment_unit_add', ['slug' => $association->slug->value, 'id' => (string) $equipment->id]),
+                'attributes' => $equipment->category->attributes,
+                'inherited_attribute_values' => $equipment->attributeValues,
             ])->createView();
         }
 

@@ -5,6 +5,7 @@ namespace App\Infrastructure\Form;
 
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\ValueObject\AttributeDefinition;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -110,6 +111,10 @@ final class EquipmentType extends AbstractType
                 'label' => 'equipment.field.notes',
                 'required' => false,
             ]);
+
+        if ([] !== $options['attributes']) {
+            $builder->add('attributeValues', AttributeValuesType::class, ['definitions' => $options['attributes']]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -117,6 +122,8 @@ final class EquipmentType extends AbstractType
         $resolver->setDefaults([
             'data_class' => EquipmentData::class,
             'is_new' => false,
+            // The custom attributes of the category (ADR 0027).
+            'attributes' => [],
             'validation_groups' => static function (FormInterface $form): array {
                 $config = $form->getConfig();
                 $processingMode = $config->getOption('processing_mode');
@@ -133,5 +140,6 @@ final class EquipmentType extends AbstractType
         $resolver->setRequired('processing_mode');
         $resolver->setAllowedTypes('processing_mode', ProcessingMode::class);
         $resolver->setAllowedTypes('is_new', 'bool');
+        $resolver->setAllowedTypes('attributes', AttributeDefinition::class.'[]');
     }
 }

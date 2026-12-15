@@ -16,8 +16,9 @@ final readonly class AddEquipmentUnit
     }
 
     /**
-     * @param int|null    $priceAtArrival in euro cents, null to take the price of the equipment
-     * @param string|null $statusComment  for a unit that starts out of service only
+     * @param int|null             $priceAtArrival  in euro cents, null to take the price of the equipment
+     * @param string|null          $statusComment   for a unit that starts out of service only
+     * @param array<string, mixed> $attributeValues the values that replace the ones of the equipment, by attribute id
      */
     public function __invoke(
         AssociationId $associationId,
@@ -27,9 +28,10 @@ final readonly class AddEquipmentUnit
         ?int $priceAtArrival = null,
         ?string $notes = null,
         ?string $statusComment = null,
+        array $attributeValues = [],
     ): EquipmentUnit {
         $equipment = $this->equipmentRepository->get($associationId, $id);
-        $unit = $equipment->addUnit($label, $state, $priceAtArrival, $notes, $statusComment);
+        $unit = $equipment->addUnit($label, $state, $priceAtArrival, $notes, $statusComment, $attributeValues);
         $this->equipmentRepository->save($equipment);
 
         return $unit;

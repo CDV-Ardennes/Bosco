@@ -6,10 +6,18 @@ Invalid yearly decrease: Entrez un pourcentage de 0 à 100, avec deux décimales
 Invalid RNA number: Numéro RNA invalide.
 Invalid SIRET number: Numéro SIRET invalide.
 Invalid slug: Identifiant d’URL invalide.
+Enter a number, such as 12 or 12,5.: Saisissez un nombre, par exemple 12 ou 12,5.
+Enter a date in the format dd/mm/yyyy.: Saisissez une date au format jj/mm/aaaa.
+Enter « oui » or « non ».: Saisissez « oui » ou « non ».
+Enter a URL that starts with http:// or https://.: Saisissez un lien qui commence par http:// ou https://.
+A text value cannot be longer than 255 characters.: Un texte ne peut pas dépasser 255 caractères.
+A URL cannot be longer than 255 characters.: Un lien ne peut pas dépasser 255 caractères.
 
 # Category form
 A category of the association already has this name.: Une catégorie de l’association porte déjà ce nom.
 Choose a processing mode.: Choisissez un mode de traitement des matériels.
+Choose a type.: Choisissez un type.
+The category already has an attribute with this name.: La catégorie a déjà un attribut avec ce nom.
 
 # Equipment forms
 Enter the inventory entry date.: Saisissez la date d’entrée à l’inventaire.

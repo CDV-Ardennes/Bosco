@@ -31,6 +31,9 @@ final class EquipmentUnitData
     /** For a unit that starts out of service. */
     public ?string $statusComment = null;
 
+    /** @var array<string, mixed> the values that replace the ones of the equipment, by attribute id (ADR 0027) */
+    public array $attributeValues = [];
+
     public function __construct(public readonly Equipment $equipment)
     {
     }

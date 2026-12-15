@@ -56,6 +56,7 @@ final readonly class CreateEquipment
         $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $category->processingMode,
             'is_new' => true,
+            'attributes' => $category->attributes,
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -68,6 +69,7 @@ final readonly class CreateEquipment
                 $data->quantity,
                 $data->serialNumber,
                 $data->statusComment,
+                $data->attributeValues,
             );
 
             $session = $request->getSession();
