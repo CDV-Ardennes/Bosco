@@ -5,14 +5,17 @@ namespace App\Tests\Unit\Application\Inventory;
 
 use App\Application\Inventory\EquipmentImportRow;
 use App\Application\Inventory\EquipmentImportUnit;
+use App\Application\Inventory\ImportedValueInNotes;
 use App\Application\Inventory\ImportEquipment;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Exception\EquipmentException;
+use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -130,6 +133,120 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         );
 
         self::assertArrayHasKey(0, $result->errors);
+    }
+
+    public function testTheValuesOfTheIndividualAndQuantityModesGoToTheEquipment(): void
+    {
+        $individual = self::category(ProcessingMode::Individual);
+        $individual->defineAttributes([$brand = AttributeDefinition::create('Marque', AttributeType::Text), $power = AttributeDefinition::create('Puissance', AttributeType::Number)]);
+        $quantity = self::category(ProcessingMode::Quantity);
+        $quantity->defineAttributes([$colour = AttributeDefinition::create('Couleur', AttributeType::Text)]);
+
+        $result = new ImportEquipment(self::categories($individual, $quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+            $individual->association->id,
+            [
+                new EquipmentImportRow((string) $individual->id, 'Zodiac', attributes: ['marque' => 'Newmatic', 'Puissance' => '25,5']),
+                new EquipmentImportRow((string) $quantity->id, 'Verres', quantity: 24, attributes: [' Couleur ' => 'Transparent']),
+            ],
+        );
+
+        self::assertTrue($result->saved);
+        [$zodiac, $glasses] = $result->equipment;
+        self::assertSame(['Newmatic', 25.5], [$zodiac->attributeValues->get((string) $brand->id), $zodiac->attributeValues->get((string) $power->id)]);
+        self::assertSame('Transparent', $glasses->attributeValues->get((string) $colour->id));
+        self::assertSame([], $result->valuesInNotes);
+    }
+
+    public function testAValueThatEveryUnitHasGoesToTheEquipment(): void
+    {
+        $pooled = self::category(ProcessingMode::Pooled);
+        $pooled->defineAttributes([$colour = AttributeDefinition::create('Couleur', AttributeType::Text), $size = AttributeDefinition::create('Taille', AttributeType::Text), $length = AttributeDefinition::create('Longueur', AttributeType::Number)]);
+
+        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+            $pooled->association->id,
+            [
+                new EquipmentImportRow((string) $pooled->id, 'Shorty Tribord', units: [
+                    new EquipmentImportUnit('XS1', attributes: ['Couleur' => 'noir/rouge', 'Taille' => 'XS', 'Longueur' => '1,5']),
+                    new EquipmentImportUnit('S1', attributes: ['Couleur' => 'noir/rouge', 'Taille' => 'S', 'Longueur' => '1.5']),
+                ]),
+                new EquipmentImportRow((string) $pooled->id, 'Shorty Boreal', attributes: ['Couleur' => 'bleu'], units: [
+                    new EquipmentImportUnit('B1', attributes: ['Couleur' => 'rouge']),
+                    new EquipmentImportUnit('B2', attributes: ['Couleur' => 'rouge']),
+                ]),
+                new EquipmentImportRow((string) $pooled->id, 'Shorty Decathlon', attributes: ['Couleur' => 'vert'], units: [
+                    new EquipmentImportUnit('D1', attributes: ['Couleur' => 'vert']),
+                    new EquipmentImportUnit('D2', attributes: ['Couleur' => 'vert']),
+                    new EquipmentImportUnit('D3'),
+                ]),
+            ],
+        );
+
+        self::assertTrue($result->saved);
+        [$tribord, $boreal, $decathlon] = $result->equipment;
+        self::assertSame(['noir/rouge', 1.5], [$tribord->attributeValues->get((string) $colour->id), $tribord->attributeValues->get((string) $length->id)], 'Values that are equal once read, such as 1,5 and 1.5, are shared.');
+        self::assertNull($tribord->attributeValues->get((string) $size->id));
+        self::assertSame(
+            [['S', null, null], ['XS', null, null]],
+            array_map(static fn ($unit): array => [$unit->attributeValues->get((string) $size->id), $unit->attributeValues->get((string) $colour->id), $unit->attributeValues->get((string) $length->id)], $tribord->units()),
+            'A value that differs on one unit stays on each unit.',
+        );
+        self::assertSame('bleu', $boreal->attributeValues->get((string) $colour->id));
+        self::assertSame(['rouge', 'rouge'], array_map(static fn ($unit) => $unit->attributeValues->get((string) $colour->id), $boreal->units()), 'A value shared by the units stays on them when the row gives another one.');
+        self::assertSame('vert', $decathlon->attributeValues->get((string) $colour->id));
+        self::assertSame(['vert', 'vert', null], array_map(static fn ($unit) => $unit->attributeValues->get((string) $colour->id), $decathlon->units()), 'A value that a unit lacks is not shared.');
+    }
+
+    public function testAValueOfTheWrongTypeGoesToTheNotes(): void
+    {
+        $pooled = self::category(ProcessingMode::Pooled);
+        $pooled->defineAttributes([$length = AttributeDefinition::create('Longueur', AttributeType::Number), $checked = AttributeDefinition::create('Vérifiée le', AttributeType::Date)]);
+
+        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+            $pooled->association->id,
+            [
+                new EquipmentImportRow((string) $pooled->id, 'Gilets', units: [new EquipmentImportUnit('M1', attributes: ['Longueur' => '1,2'])]),
+                new EquipmentImportRow((string) $pooled->id, 'Combinaisons', notes: 'Stock du club', attributes: ['Longueur' => 'environ 2 m', 'Vérifiée le' => '2025'], units: [
+                    new EquipmentImportUnit('XS1', notes: 'BON', attributes: ['Vérifiée le' => '15/03/2025']),
+                    new EquipmentImportUnit('XS2', attributes: ['Vérifiée le' => 'mars 2025', 'Longueur' => 'true']),
+                ]),
+            ],
+        );
+
+        self::assertTrue($result->saved);
+        $wetsuits = $result->equipment[1];
+        self::assertSame("Stock du club\nLongueur : environ 2 m\nVérifiée le : 2025", $wetsuits->notes);
+        self::assertNull($wetsuits->attributeValues->get((string) $length->id));
+        [$xs1, $xs2] = $wetsuits->units();
+        self::assertSame(['BON', '2025-03-15'], [$xs1->notes, $xs1->attributeValues->get((string) $checked->id)]);
+        self::assertSame("Vérifiée le : mars 2025\nLongueur : true", $xs2->notes);
+        self::assertEquals(
+            [1 => [
+                new ImportedValueInNotes('Longueur', 'environ 2 m'),
+                new ImportedValueInNotes('Vérifiée le', '2025'),
+                new ImportedValueInNotes('Vérifiée le', 'mars 2025', 'XS2'),
+                new ImportedValueInNotes('Longueur', 'true', 'XS2'),
+            ]],
+            $result->valuesInNotes,
+        );
+    }
+
+    public function testAnUnknownAttributeNameIsARowError(): void
+    {
+        $pooled = self::category(ProcessingMode::Pooled);
+        $pooled->defineAttributes([AttributeDefinition::create('Couleur', AttributeType::Text)]);
+        $equipmentRepository = $this->createMock(EquipmentRepository::class);
+        $equipmentRepository->expects($this->never())->method('save');
+
+        $result = new ImportEquipment(self::categories($pooled), $equipmentRepository, self::transactionRunner())(
+            $pooled->association->id,
+            [
+                new EquipmentImportRow((string) $pooled->id, 'Gilets', attributes: ['Couleur' => 'rouge']),
+                new EquipmentImportRow((string) $pooled->id, 'Combinaisons', units: [new EquipmentImportUnit('XS1', attributes: ['Taille' => 'XS'])]),
+            ],
+        );
+
+        self::assertFalse($result->saved);
+        self::assertSame([1 => CategoryException::attributeNotFound('Taille', ['Couleur'])->getMessage()], $result->errors);
     }
 
     public function testItRefusesAnEmptyImport(): void

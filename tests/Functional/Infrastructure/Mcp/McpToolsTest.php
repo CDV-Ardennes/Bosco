@@ -7,6 +7,7 @@ use App\Application\AccessToken\IssuePersonalAccessToken;
 use App\Application\Inventory\ImportEquipment;
 use App\Domain\Model\Association;
 use App\Domain\Model\AttributeType;
+use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
@@ -35,7 +36,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'set_equipment_attributes', 'start_or_resume_inventory', 'validate_inventory_sheet'];
+    private const array ADMIN_TOOLS = ['add_category_attributes', 'apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'set_equipment_attributes', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -202,6 +203,86 @@ final class McpToolsTest extends WebTestCase
             'The association already has a category named "combinaisons".',
             $this->callToolError($this->adminToken, 'create_category', ['name' => 'combinaisons', 'processingMode' => 'quantity']),
         );
+    }
+
+    public function testAnAdminCreatesACategoryWithAttributes(): void
+    {
+        $result = $this->callTool($this->adminToken, 'create_category', ['name' => 'Combinaisons', 'processingMode' => 'pooled', 'attributes' => [
+            ['name' => 'Couleur', 'type' => 'text'],
+            ['name' => 'Longueur', 'type' => 'number'],
+        ]]);
+
+        self::assertSame([['Couleur', 'text'], ['Longueur', 'number']], self::pairs(self::at($result, 'category.attributes'), 'type'));
+        self::assertSame('The category already has an attribute named "couleur".', $this->callToolError($this->adminToken, 'create_category', ['name' => 'Gilets', 'processingMode' => 'pooled', 'attributes' => [
+            ['name' => 'Couleur', 'type' => 'text'],
+            ['name' => 'couleur', 'type' => 'text'],
+        ]]));
+    }
+
+    public function testAnAdminAddsAttributesToACategory(): void
+    {
+        $category = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Combinaisons', 'processingMode' => ProcessingMode::Pooled, 'attributes' => ['Couleur' => AttributeType::Text]]);
+        $wetsuits = EquipmentFactory::createOne(['category' => $category, 'name' => 'Shorty', 'unitLabels' => ['XS1'], 'attributeValues' => ['Couleur' => 'noir']]);
+
+        $result = $this->callTool($this->adminToken, 'add_category_attributes', ['categoryId' => (string) $category->id, 'attributes' => [
+            ['name' => 'Taille', 'type' => 'text'],
+            ['name' => 'Vérifiée le', 'type' => 'date'],
+        ]]);
+
+        self::assertSame([['Couleur', 'text'], ['Taille', 'text'], ['Vérifiée le', 'date']], self::pairs(self::at($result, 'category.attributes'), 'type'));
+        self::assertContains(['category.changed', (string) $this->admin->id], $this->auditEntries('category'));
+        self::assertSame([['Couleur', 'noir']], self::pairs(self::at($this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $wetsuits->id]), 'attributes')));
+
+        self::assertStringContainsString('already has an attribute named "Taille"', $this->callToolError($this->adminToken, 'add_category_attributes', ['categoryId' => (string) $category->id, 'attributes' => [['name' => 'Taille', 'type' => 'number']]]));
+        self::assertSame('Give at least one attribute.', $this->callToolError($this->adminToken, 'add_category_attributes', ['categoryId' => (string) $category->id, 'attributes' => []]));
+    }
+
+    public function testAddingAttributesToACategoryOfAnotherAssociationFails(): void
+    {
+        $other = CategoryFactory::createOne(['processingMode' => ProcessingMode::Pooled]);
+
+        self::assertStringContainsString('not found', $this->callToolError($this->adminToken, 'add_category_attributes', ['categoryId' => (string) $other->id, 'attributes' => [['name' => 'Taille', 'type' => 'text']]]));
+        self::assertSame([], $this->em->getRepository(Category::class)->find($other->id)?->attributes);
+    }
+
+    public function testAnImportFillsTheAttributeValues(): void
+    {
+        $wetsuits = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled, 'attributes' => ['Couleur' => AttributeType::Text, 'Taille' => AttributeType::Text, 'Vérifiée le' => AttributeType::Date]]);
+        $boats = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Individual, 'attributes' => ['Longueur' => AttributeType::Number]]);
+        $rows = [
+            ['categoryId' => (string) $wetsuits->id, 'name' => 'Shorty Tribord', 'units' => [
+                ['label' => 'XS1', 'attributes' => ['Couleur' => 'noir/rouge', 'Taille' => 'XS', 'Vérifiée le' => '2025']],
+                ['label' => 'S1', 'notes' => 'BON', 'attributes' => ['Couleur' => 'noir/rouge', 'Taille' => 'S']],
+            ]],
+            ['categoryId' => (string) $boats->id, 'name' => 'Laser', 'attributes' => ['Longueur' => 4.2]],
+        ];
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows]);
+
+        self::assertSame([true, []], [self::at($result, 'saved'), self::at($result, 'errors')]);
+        self::assertSame(
+            [[0], ['XS1'], ['Vérifiée le'], ['2025']],
+            [self::column($result, 'valuesInNotes', 'row'), self::column($result, 'valuesInNotes', 'unitLabel'), self::column($result, 'valuesInNotes', 'name'), self::column($result, 'valuesInNotes', 'value')],
+        );
+        $shorty = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => self::at($result, 'equipment.0.id')]);
+        self::assertSame([['Couleur', 'noir/rouge']], self::pairs(self::at($shorty, 'attributes')));
+        self::assertSame([[['Taille', 'S']], [['Taille', 'XS']]], array_map(self::pairs(...), self::column($shorty, 'units', 'attributes')));
+        self::assertSame(['BON', 'Vérifiée le : 2025'], self::column($shorty, 'units', 'notes'));
+        $laser = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => self::at($result, 'equipment.1.id')]);
+        self::assertSame([['Longueur', 4.2]], self::pairs(self::at($laser, 'attributes')));
+
+        $error = $this->callTool($this->adminToken, 'import_equipment', ['rows' => [['categoryId' => (string) $boats->id, 'name' => 'Optimist', 'attributes' => ['Couleur' => 'blanc']]]]);
+        self::assertSame(['The category has no attribute named "Couleur". Its attributes: Longueur.'], self::column($error, 'errors', 'message'));
+    }
+
+    public function testTheImportToolTakesTheAttributesAsAMapByName(): void
+    {
+        $tools = $this->mcp($this->adminToken, 'tools/list');
+        $import = array_search('import_equipment', self::column($tools, 'result.tools', 'name'), true);
+        $row = 'result.tools.'.$import.'.inputSchema.properties.rows.items.properties';
+
+        self::assertSame(['string', 'number', 'boolean', 'null'], self::at($tools, $row.'.attributes.additionalProperties.type'));
+        self::assertSame(['string', 'number', 'boolean', 'null'], self::at($tools, $row.'.units.items.properties.attributes.additionalProperties.type'));
     }
 
     public function testAnAdminImportsEquipmentWithUnitsInAnyInitialState(): void

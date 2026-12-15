@@ -52,4 +52,8 @@ final class ImportEquipmentRowInput
 
     /** four digits, such as "2021" */
     public ?string $manufacturingYear = null;
+
+    /** @var array<string, string|int|float|bool|null>|null */
+    #[ApiProperty(schema: ['description' => 'the values of the equipment by attribute name of the category, such as {"Couleur": "Noir"}, see list_categories. A value that does not match the type of its attribute goes to the notes. Pooled mode: a value that every unit has goes to the equipment', 'type' => ['object', 'null'], 'additionalProperties' => ['type' => ['string', 'number', 'boolean', 'null']]])]
+    public ?array $attributes = null;
 }

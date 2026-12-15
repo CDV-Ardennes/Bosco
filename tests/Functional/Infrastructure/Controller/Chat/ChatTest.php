@@ -45,6 +45,7 @@ use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -233,7 +234,7 @@ final class ChatTest extends WebTestCase
         sort($seen[1]);
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
-            'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
+            'bosco_add_category_attributes', 'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
             'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_set_equipment_attributes', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
@@ -575,6 +576,110 @@ final class ChatTest extends WebTestCase
         self::assertSame(['Combinaisons'], array_map(static fn ($category): string => $category->name, self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id)));
     }
 
+    public function testTheCategoryCardsListTheNewAttributesAndTheirTypes(): void
+    {
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_create_category', ['name' => 'Combinaisons', 'processingMode' => 'pooled', 'attributes' => [['name' => 'Couleur', 'type' => 'text']]])]),
+            new TextResult('Confirmez la création de la catégorie.'),
+            new TextResult('La catégorie est créée.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Crée la catégorie Combinaisons, avec la couleur.');
+        $this->runTurn($conversationId);
+        $crawler = $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertEquals(['Nom' => 'Combinaisons', 'Mode de traitement' => 'Unités identifiées', 'Attribut « Couleur »' => 'Texte'], self::cardArguments($crawler));
+        $this->confirm($conversationId);
+
+        $categories = self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id);
+        self::assertSame([['Couleur', AttributeType::Text]], array_map(static fn ($attribute): array => [$attribute->name, $attribute->type], $categories[0]->attributes));
+
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_2', 'bosco_add_category_attributes', ['categoryId' => (string) $categories[0]->id, 'attributes' => [['name' => 'Taille', 'type' => 'text'], ['name' => 'Longueur', 'type' => 'number']]])]),
+            new TextResult('Confirmez l’ajout des attributs.'),
+            new TextResult('Les attributs sont ajoutés.'),
+        );
+        $this->runTurn($this->send(self::SLUG, 'Ajoute la taille et la longueur.', $conversationId));
+        $crawler = $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action--pending .chat-action__title', 'Ajouter des attributs à une catégorie');
+        self::assertSame(['Catégorie' => 'Combinaisons', 'Attribut « Taille »' => 'Texte', 'Attribut « Longueur »' => 'Nombre'], self::cardArguments($crawler->filter('.chat-action--pending')));
+        $this->em->clear();
+        self::assertCount(1, self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id)[0]->attributes, 'Nothing is added before the confirmation.');
+
+        $this->confirm($conversationId);
+
+        $this->em->clear();
+        self::assertSame(['Couleur', 'Taille', 'Longueur'], array_map(static fn ($attribute): string => $attribute->name, self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id)[0]->attributes));
+    }
+
+    public function testTheWetsuitFileImportsTheColourAndTheSizeAsAttributesOfTheUnits(): void
+    {
+        $wetsuits = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Combinaisons', 'processingMode' => ProcessingMode::Pooled]);
+        // The rows of the shorties Tribord noir/rouge, mapped as the user chose: the colour and the size go to
+        // attributes, the year of the last check to a date attribute, the condition and the comment to the notes.
+        $units = [];
+        foreach (array_slice(file(self::FIXTURES.'inventaire-combinaison-cvvfcm.csv', \FILE_IGNORE_NEW_LINES) ?: [], 2) as $line) {
+            [$label, $colour, $brand, $size, $type, , , , $checked, $inService, $condition, $comment] = str_getcsv($line, escape: '');
+            if ('Tribord' === $brand && 'noir/rouge' === $colour && 'shorty' === $type) {
+                $units[] = [
+                    'label' => $label,
+                    'state' => 'MANQUANT' === $inService ? 'missing' : 'in_service',
+                    'notes' => implode(' : ', array_filter([$condition, $comment])) ?: null,
+                    'attributes' => ['Couleur' => $colour, 'Taille' => $size, 'Vérifiée le' => $checked],
+                ];
+            }
+        }
+        self::assertCount(9, $units);
+        $import = new ToolCallResult([new ToolCall('call_2', 'bosco_import_equipment', ['rows' => [['categoryId' => (string) $wetsuits->id, 'name' => 'Shorty Tribord noir/rouge', 'units' => $units]]])]);
+        $this->fakeModel()->queue(
+            new TextResult('Voici la correspondance des colonnes. COULEUR et TAILLE : des attributs ou les notes ?'),
+            new ToolCallResult([new ToolCall('call_1', 'bosco_add_category_attributes', ['categoryId' => (string) $wetsuits->id, 'attributes' => [['name' => 'Couleur', 'type' => 'text'], ['name' => 'Taille', 'type' => 'text'], ['name' => 'Vérifiée le', 'type' => 'date']]])]),
+            new TextResult('Confirmez l’ajout des attributs.'),
+            new TextResult('Les attributs sont ajoutés.'),
+            $import,
+            new TextResult('Confirmez l’import.'),
+            new TextResult('Le matériel est importé. 9 valeurs de « Vérifiée le » sont dans les notes.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Importe ce fichier.', csv: (string) file_get_contents(self::FIXTURES.'inventaire-combinaison-cvvfcm.csv'));
+        $this->runTurn($conversationId);
+        $this->runTurn($this->send(self::SLUG, 'Couleur et taille en attributs, l’année de vérification en date.', $conversationId));
+        $this->confirm($conversationId);
+        $this->runTurn($this->send(self::SLUG, 'Importe les shorties Tribord noir/rouge.', $conversationId));
+
+        $crawler = $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSame(
+            [
+                'Matériel à créer' => '1',
+                'Catégorie « Combinaisons »' => '1',
+                'Unités identifiées' => '9',
+                'État « En service »' => '8',
+                'État « Manquante »' => '1',
+                'Attribut « Couleur »' => '9 valeurs',
+                'Attribut « Taille »' => '9 valeurs',
+                'Attribut « Vérifiée le »' => '9 valeurs, dont 9 dans les notes',
+            ],
+            self::cardArguments($crawler->filter('.chat-action--pending')),
+        );
+
+        $this->confirm($conversationId);
+
+        $this->em->clear();
+        $shorties = self::getContainer()->get(EquipmentRepository::class)->listByAssociation($this->association->id)[0];
+        $category = $shorties->category;
+        $colour = (string) $category->attributeByName('Couleur')->id;
+        $size = (string) $category->attributeByName('Taille')->id;
+        self::assertSame('noir/rouge', $shorties->attributeValues->get($colour), 'The colour of every unit goes to the equipment.');
+        $byLabel = [];
+        foreach ($shorties->units() as $unit) {
+            $byLabel[$unit->label] = [$unit->attributeValues->get($colour), $unit->attributeValues->get($size), $unit->notes];
+        }
+        self::assertSame([null, 'XS', "À SURVEILLER : grignotage torse\nVérifiée le : 2025"], $byLabel['XS2']);
+        self::assertSame([null, 'M', "MANQUANT 2021,2022,2023,2024,2025\nVérifiée le : 2020"], $byLabel['M1']);
+        self::assertSame([null, 'S', "BON\nVérifiée le : 2025"], $byLabel['S2']);
+    }
+
     public function testAnImportShowsItsTotalsAndRunsOnlyAfterTheConfirmation(): void
     {
         $wetsuits = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Combinaisons', 'processingMode' => ProcessingMode::Pooled]);
@@ -629,6 +734,19 @@ final class ChatTest extends WebTestCase
             array_map(static fn ($unit): array => [$unit->label, $unit->state], $equipment[1]->units()),
         );
         self::assertSame([EquipmentState::OutOfService, 'Ne refroidit plus'], [$equipment[0]->state, $equipment[0]->statusComment]);
+    }
+
+    /**
+     * The arguments of the confirmation cards, by label.
+     *
+     * @return array<string, string>
+     */
+    private static function cardArguments(Crawler $card): array
+    {
+        return array_combine(
+            $card->filter('.chat-action__arguments dt')->each(static fn (Crawler $term): string => $term->text()),
+            $card->filter('.chat-action__arguments dd')->each(static fn (Crawler $value): string => $value->text()),
+        );
     }
 
     /**

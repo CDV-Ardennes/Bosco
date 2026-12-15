@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-14
 - Amended: 2026-12-15 (CSV files and the import of equipment, issue #47)
+- Amended: 2026-12-15 (attributes in the CSV import, issue #54)
 
 ## Context
 
@@ -139,6 +140,20 @@ attaches the file in the chat, checks how the chatbot reads it, and imports it.
   `chat_import_totals()`: the equipment per category, the units, and the counts
   per state. The staged import that issue #47 first asked for was dropped
   (ADR 0021).
+- Issue #54 maps the columns to attributes (ADR 0027). The system prompt asks
+  the model to propose, for each column, a field of Bosco, an existing
+  attribute, a new attribute, the notes, or nothing. For each column with no
+  field, the user chooses between an attribute and the notes: the model doesn't
+  decide alone. For a new attribute, the model proposes a name and a type
+  guessed from the values.
+- `create_category` and `add_category_attributes` wait for a confirmation. Their
+  card lists the new attributes and their types, and the card of
+  `add_category_attributes` names the category (`chat_category_name()`).
+- The card of `import_equipment` also shows, per attribute, the number of values
+  and the number that go to the notes because they don't match the type.
+  `chat_import_totals()` reads them with the attributes of the categories. The
+  arguments of a call are stored in `jsonb`, which sorts the keys of an object,
+  so the card lists the attributes in the order of their category.
 
 ### Streaming on Mercure
 

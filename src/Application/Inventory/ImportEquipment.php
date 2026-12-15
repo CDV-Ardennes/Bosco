@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Application\Inventory;
 
+use App\Domain\Exception\CategoryException;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\Exception;
 use App\Domain\Exception\ValueObjectException;
@@ -23,6 +24,11 @@ use Symfony\Component\Clock\Clock;
 /**
  * Creates several pieces of equipment at once, for the MCP tool import_equipment (ADR 0021). The import is all or
  * nothing: every row is built and checked first, and nothing is saved when a row has an error.
+ *
+ * The attribute values are given by attribute name (ADR 0027). An unknown name is a row error. A value that doesn't
+ * match the type of its attribute is not an error: it goes to the notes as a line « Nom : valeur », and the result
+ * lists it. In the Pooled mode, a value that every unit of a row has goes to the equipment, unless the row gives
+ * another value for this attribute.
  */
 final readonly class ImportEquipment
 {
@@ -48,17 +54,21 @@ final readonly class ImportEquipment
         }
 
         $categories = [];
-        $equipment = $errors = [];
+        $equipment = $errors = $valuesInNotes = [];
         foreach ($rows as $index => $row) {
             try {
-                $equipment[] = $this->build($associationId, $row, $categories);
+                $inNotes = [];
+                $equipment[] = $this->build($associationId, $row, $categories, $inNotes);
+                if ([] !== $inNotes) {
+                    $valuesInNotes[$index] = $inNotes;
+                }
             } catch (Exception $e) {
                 $errors[$index] = $e->getMessage();
             }
         }
 
         if ([] !== $errors) {
-            return new ImportEquipmentResult($equipment, $errors, false);
+            return new ImportEquipmentResult($equipment, $errors, false, $valuesInNotes);
         }
 
         $this->transactionRunner->run(function () use ($equipment): void {
@@ -67,22 +77,32 @@ final readonly class ImportEquipment
             }
         });
 
-        return new ImportEquipmentResult($equipment, [], true);
+        return new ImportEquipmentResult($equipment, [], true, $valuesInNotes);
     }
 
     /**
-     * @param array<string, Category> $categories the categories already loaded, by id
+     * @param array<string, Category>    $categories the categories already loaded, by id
+     * @param list<ImportedValueInNotes> $inNotes    receives the attribute values written in the notes
      */
-    private function build(AssociationId $associationId, EquipmentImportRow $row, array &$categories): Equipment
+    private function build(AssociationId $associationId, EquipmentImportRow $row, array &$categories, array &$inNotes): Equipment
     {
         $categoryId = new CategoryId($row->categoryId);
         $category = $categories[(string) $categoryId] ??= $this->categoryRepository->get($associationId, $categoryId);
+
+        [$values, $notes] = self::attributeValues($category, $row->attributes, $row->notes, null, $inNotes);
+        $units = [];
+        foreach ($row->units as $unit) {
+            $units[] = [$unit, ...self::attributeValues($category, $unit->attributes, $unit->notes, $unit->label, $inNotes)];
+        }
+        if (ProcessingMode::Pooled === $category->processingMode) {
+            self::shareUnitValues($values, $units);
+        }
 
         $details = new EquipmentDetails(
             $row->name,
             null === $row->inventoryEntryDate ? Clock::get()->now() : self::date($row->inventoryEntryDate),
             null === $row->manufacturingYear ? null : new ManufacturingYear($row->manufacturingYear),
-            $row->notes,
+            $notes,
             $row->location,
             $row->internalReference,
             $row->priceAtArrival,
@@ -96,14 +116,81 @@ final readonly class ImportEquipment
             ProcessingMode::Pooled => Equipment::pooled($category, $details),
             ProcessingMode::Individual => Equipment::individual($category, $details, $row->serialNumber, $state, $row->statusComment),
         };
-        foreach ($row->units as $unit) {
+        $equipment->changeAttributeValues($values);
+        foreach ($units as [$unit, $unitValues, $unitNotes]) {
             // A unit with no state takes the state and the status comment of its row.
             null === $unit->state
-                ? $equipment->addUnit($unit->label, $state, $unit->priceAtArrival, $unit->notes, $unit->statusComment ?? $row->statusComment)
-                : $equipment->addUnit($unit->label, self::state($unit->state), $unit->priceAtArrival, $unit->notes, $unit->statusComment);
+                ? $equipment->addUnit($unit->label, $state, $unit->priceAtArrival, $unitNotes, $unit->statusComment ?? $row->statusComment, $unitValues)
+                : $equipment->addUnit($unit->label, self::state($unit->state), $unit->priceAtArrival, $unitNotes, $unit->statusComment, $unitValues);
         }
 
         return $equipment;
+    }
+
+    /**
+     * Reads the values given by attribute name. A value that doesn't match the type of its attribute goes to the
+     * notes, on a line of its own.
+     *
+     * @param array<string, mixed>       $attributes by attribute name
+     * @param list<ImportedValueInNotes> $inNotes    receives the values written in the notes
+     *
+     * @return array{array<string, string|int|float|bool>, ?string} the valid values by attribute id, and the notes
+     *
+     * @throws CategoryException when the category has no attribute of a given name
+     */
+    private static function attributeValues(Category $category, array $attributes, ?string $notes, ?string $unitLabel, array &$inNotes): array
+    {
+        $values = $lines = [];
+        foreach ($attributes as $name => $value) {
+            $attribute = $category->attributeByName((string) $name);
+            try {
+                $valid = $attribute->type->validValue($value);
+            } catch (ValueObjectException) {
+                $text = \is_bool($value) ? ($value ? 'Oui' : 'Non') : trim(\is_scalar($value) ? (string) $value : get_debug_type($value));
+                $inNotes[] = new ImportedValueInNotes($attribute->name, $text, $unitLabel);
+                $lines[] = \sprintf('%s : %s', $attribute->name, $text);
+                continue;
+            }
+            if (null !== $valid) {
+                $values[(string) $attribute->id] = $valid;
+            }
+        }
+        if ([] !== $lines) {
+            $notes = implode("\n", [...(null === $notes || '' === trim($notes) ? [] : [trim($notes)]), ...$lines]);
+        }
+
+        return [$values, $notes];
+    }
+
+    /**
+     * Moves to the equipment each value that every unit has, so that a unit added later shows it too. A value stays
+     * on the units when the row gives another value for this attribute.
+     *
+     * @param array<string, string|int|float|bool>                                            $values the values of the equipment, by attribute id
+     * @param list<array{EquipmentImportUnit, array<string, string|int|float|bool>, ?string}> $units  each unit, its values by attribute id, and its notes
+     */
+    private static function shareUnitValues(array &$values, array &$units): void
+    {
+        if ([] === $units) {
+            return;
+        }
+
+        foreach (array_keys($units[0][1]) as $id) {
+            $shared = $units[0][1][$id];
+            foreach ($units as [, $unitValues]) {
+                if (!\array_key_exists($id, $unitValues) || $unitValues[$id] !== $shared) {
+                    continue 2;
+                }
+            }
+            if (\array_key_exists($id, $values) && $values[$id] !== $shared) {
+                continue;
+            }
+
+            $values[$id] = $shared;
+            foreach ($units as $index => $unit) {
+                unset($units[$index][1][$id]);
+            }
+        }
     }
 
     private static function date(string $value): \DateTimeImmutable

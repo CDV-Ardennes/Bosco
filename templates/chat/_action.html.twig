@@ -13,6 +13,10 @@
             <dt>{{ 'chat.action.argument.equipment'|trans }}</dt>
             <dd>{{ maintenance.equipment }}</dd>
         {% endif %}
+        {% if tool == 'add_category_attributes' %}
+            <dt>{{ 'chat.action.argument.category'|trans }}</dt>
+            <dd>{{ chat_category_name(action) }}</dd>
+        {% endif %}
         {% for key, value in action.toolArguments ?? [] %}
             {% if key == 'transition' %}
                 <dt>{{ 'chat.action.argument.transition'|trans }}</dt>
@@ -36,6 +40,18 @@
                 {% for state, count in totals.states %}
                     <dt>{{ 'chat.action.import.state'|trans({'%state%': ('equipment_state.' ~ state)|trans}) }}</dt>
                     <dd>{{ count }}</dd>
+                {% endfor %}
+                {% for attribute, count in totals.attributes %}
+                    <dt>{{ 'chat.action.import.attribute'|trans({'%attribute%': attribute}) }}</dt>
+                    <dd>
+                        {{- 'chat.action.import.attribute_values'|trans({'%count%': count.values}) -}}
+                        {%- if count.notes > 0 %}, {{ 'chat.action.import.attribute_notes'|trans({'%count%': count.notes}) }}{% endif -%}
+                    </dd>
+                {% endfor %}
+            {% elseif key == 'attributes' and tool in ['create_category', 'add_category_attributes'] and value is iterable %}
+                {% for attribute in value %}
+                    <dt>{{ 'chat.action.argument.attribute'|trans({'%attribute%': attribute.name|default('?')}) }}</dt>
+                    <dd>{{ attribute.type is defined and attribute.type in ['text', 'number', 'date', 'yes_no', 'url'] ? ('attribute_type.' ~ attribute.type)|trans : '?' }}</dd>
                 {% endfor %}
             {% elseif key == 'values' and tool == 'set_equipment_attributes' and value is iterable %}
                 {% for item in value %}

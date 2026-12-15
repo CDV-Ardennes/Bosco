@@ -4,10 +4,12 @@ declare(strict_types=1);
 namespace App\Infrastructure\Twig;
 
 use App\Application\Chat\ChatAvailability;
+use App\Domain\Exception\CategoryException;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\MaintenanceException;
 use App\Domain\Exception\ValueObjectException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Category;
 use App\Domain\Model\Conversation;
 use App\Domain\Model\ConversationMessage;
 use App\Domain\Model\ConversationRole;
@@ -16,6 +18,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
+use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\MaintenanceOperationId;
 use App\Infrastructure\Form\ChatMessageType;
@@ -73,10 +76,11 @@ final readonly class Chat
 
     /**
      * The totals of the rows of an import_equipment call, for its confirmation card: the equipment per category, the
-     * units, and the equipment and units per state. The model wrote the arguments, so a value of the wrong type counts
-     * as missing: the tool refuses the call anyway.
+     * units, the equipment and units per state, and per attribute the values given and the values that go to the notes
+     * because they don't match the type of the attribute (ADR 0027). The model wrote the arguments, so a value of the
+     * wrong type counts as missing, and an unknown attribute is not counted: the tool refuses the call anyway.
      *
-     * @return array{equipment: int, categories: array<string, int>, units: int, states: array<string, int>}
+     * @return array{equipment: int, categories: array<string, int>, units: int, states: array<string, int>, attributes: array<string, array{values: int, notes: int}>}
      */
     #[AsTwigFunction('chat_import_totals')]
     public function importTotals(ConversationMessage $action): array
@@ -86,7 +90,7 @@ final readonly class Chat
             $categories[(string) $category->id] = $category;
         }
 
-        $totals = ['equipment' => 0, 'categories' => [], 'units' => 0, 'states' => []];
+        $totals = ['equipment' => 0, 'categories' => [], 'units' => 0, 'states' => [], 'attributes' => []];
         $rows = $action->toolArguments['rows'] ?? [];
         foreach (\is_array($rows) ? $rows : [] as $row) {
             if (!\is_array($row)) {
@@ -102,15 +106,41 @@ final readonly class Chat
             if (ProcessingMode::Pooled !== $category?->processingMode) {
                 $totals['states'][$state] = ($totals['states'][$state] ?? 0) + 1;
             }
+            self::countAttributeValues($totals['attributes'], $category, $row['attributes'] ?? null);
             foreach ($units as $unit) {
                 $unitState = \is_array($unit) && \is_string($unit['state'] ?? null) ? $unit['state'] : $state;
                 ++$totals['units'];
                 $totals['states'][$unitState] = ($totals['states'][$unitState] ?? 0) + 1;
+                self::countAttributeValues($totals['attributes'], $category, \is_array($unit) ? $unit['attributes'] ?? null : null);
             }
         }
         ksort($totals['categories']);
+        // In the order of the attributes in their categories: the arguments of a call are stored in jsonb, which sorts
+        // the keys of an object.
+        $order = [];
+        foreach ($categories as $category) {
+            foreach ($category->attributes as $position => $attribute) {
+                $order[$attribute->name] = min($order[$attribute->name] ?? $position, $position);
+            }
+        }
+        uksort($totals['attributes'], static fn (string $a, string $b): int => ($order[$a] ?? 0) <=> ($order[$b] ?? 0));
 
         return $totals;
+    }
+
+    /**
+     * The name of the category of an add_category_attributes call, for its confirmation card. An id that the
+     * association doesn't have shows "?", and the tool refuses the call anyway.
+     */
+    #[AsTwigFunction('chat_category_name')]
+    public function categoryName(ConversationMessage $action): string
+    {
+        $id = $action->toolArguments['categoryId'] ?? null;
+        try {
+            return \is_string($id) ? $this->categoryRepository->get($action->conversation->association->id, new CategoryId($id))->name : '?';
+        } catch (CategoryException|ValueObjectException) {
+            return '?';
+        }
     }
 
     /**
@@ -164,5 +194,33 @@ final readonly class Chat
         }
 
         return ['equipment' => $equipment, 'operations' => $operations];
+    }
+
+    /**
+     * @param array<string, array{values: int, notes: int}> $totals by attribute name
+     */
+    private static function countAttributeValues(array &$totals, ?Category $category, mixed $attributes): void
+    {
+        if (null === $category || !\is_array($attributes)) {
+            return;
+        }
+
+        foreach ($attributes as $name => $value) {
+            try {
+                $attribute = $category->attributeByName((string) $name);
+            } catch (CategoryException) {
+                continue;
+            }
+            try {
+                $inNotes = 0;
+                if (null === $attribute->type->validValue($value)) {
+                    continue;
+                }
+            } catch (ValueObjectException) {
+                $inNotes = 1;
+            }
+            $count = $totals[$attribute->name] ?? ['values' => 0, 'notes' => 0];
+            $totals[$attribute->name] = ['values' => $count['values'] + 1, 'notes' => $count['notes'] + $inNotes];
+        }
     }
 }

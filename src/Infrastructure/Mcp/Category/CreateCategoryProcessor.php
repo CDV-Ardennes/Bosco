@@ -31,7 +31,9 @@ final readonly class CreateCategoryProcessor implements ProcessorInterface
             throw new InvalidToolInput(\sprintf('The association already has a category named "%s".', trim($data->name)));
         }
 
-        $category = ($this->createCategory)($associationId, $data->name, ProcessingMode::from($data->processingMode), $data->description);
+        /** @var list<array{name: string, type: string}> $attributes see CreateCategoryInput::$attributes */
+        $attributes = $data->attributes ?? [];
+        $category = ($this->createCategory)($associationId, $data->name, ProcessingMode::from($data->processingMode), $data->description, AttributeDefinitionInput::definitions($attributes));
 
         return new CreateCategory(CategoryView::fromCategory($category));
     }
