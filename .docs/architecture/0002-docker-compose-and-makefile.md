@@ -22,7 +22,8 @@ Bosco uses the same setup as Layline:
   hub, and Bosco doesn't run one.
 - `.infra/docker/`: Caddyfile, PHP ini files, entrypoint and local TLS
   certificate (made with `mkcert`, not versioned). The entrypoint waits for the
-  database and runs the migrations.
+  database. It runs the migrations only when `APP_ENV=dev`: in production, a
+  Helm Job runs them (ADR 0028).
 - `Makefile`: the only entry point. Every target runs inside the containers
   through `docker compose exec`. Ports are Make variables
   (`make up HTTP_PORT=8080`). `make help` lists the targets.

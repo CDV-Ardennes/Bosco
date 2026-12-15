@@ -27,6 +27,7 @@
         "symfony/ai-mistral-platform": "^0.15",
         "symfony/ai-platform": "^0.15",
         "symfony/asset-mapper": "8.2.*",
+        "symfony/brevo-mailer": "8.2.*",
         "symfony/clock": "8.2.*",
         "symfony/console": "8.2.*",
         "symfony/doctrine-messenger": "8.2.*",

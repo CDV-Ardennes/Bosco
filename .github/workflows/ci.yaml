@@ -5,9 +5,11 @@ on:
     branches: [ main ]
   pull_request: ~
 
+# A new commit cancels the run of a pull request. A run on main is never cancelled: cancelling "helm upgrade" leaves the
+# release in "pending-upgrade", and every later deploy fails until someone rolls back by hand.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -143,8 +145,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+
+      # The workers of the cluster are ARM64 (ADR 0028). A pull request builds amd64 only, to stay fast.
+      - if: github.event_name == 'push'
+        uses: docker/setup-qemu-action@v4
 
       - uses: docker/setup-buildx-action@v4
 
@@ -169,6 +177,7 @@ jobs:
         with:
           context: .
           target: app
+          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ github.event_name == 'push' }}
           build-args: |
             EXTERNAL_USER_ID=1000
@@ -178,3 +187,108 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The "sha-…" tag that metadata-action gave, which the deploy job installs.
+      - id: tag
+        env:
+          METADATA: ${{ steps.meta.outputs.json }}
+        run: echo "tag=$(jq -r '.tags[] | select(contains(":sha-")) | sub(".*:"; "")' <<< "$METADATA")" >> "$GITHUB_OUTPUT"
+
+  helm:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.2.2
+
+      - name: Lint
+        run: helm lint .infra/helm/bosco --set image.tag=ci
+
+      - name: Template
+        run: helm template bosco .infra/helm/bosco --namespace bosco --set image.tag=ci
+
+  # Each push on main deploys the image of the commit to https://bosco.cdv-ardennes.fr (ADR 0028).
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push'
+    needs: [ code-quality, tests, e2e, docker, helm ]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      # The OCI CLI prints a warning about the label of the key on each token request.
+      SUPPRESS_LABEL_WARNING: 'True'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.2.2
+
+      # The kubeconfig runs "oci ce cluster generate-token".
+      - name: Install and configure the OCI CLI
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_API_KEY: ${{ secrets.OCI_API_KEY }}
+        run: |
+          curl -fsSL -o install.sh https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh
+          bash install.sh --accept-all-defaults
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+          mkdir -p ~/.oci
+          umask 077
+          cat > ~/.oci/config <<EOF
+          [DEFAULT]
+          user=$OCI_USER_OCID
+          fingerprint=$OCI_FINGERPRINT
+          tenancy=$OCI_TENANCY_OCID
+          region=$OCI_REGION
+          key_file=$HOME/.oci/key.pem
+          EOF
+          # The secret holds the PEM key in base64.
+          base64 -d <<< "$OCI_API_KEY" > ~/.oci/key.pem
+          openssl pkey -in ~/.oci/key.pem -noout
+
+      - name: Write the kubeconfig
+        env:
+          OKE_KUBECONFIG: ${{ secrets.OKE_KUBECONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          umask 077
+          printf '%s\n' "$OKE_KUBECONFIG" > ~/.kube/config
+
+      # The chart only refers to the Secret "bosco". The database credentials come from CloudNativePG.
+      - name: Write the Secret
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          MERCURE_JWT_SECRET: ${{ secrets.MERCURE_JWT_SECRET }}
+          CHAT_TOKEN_SECRET: ${{ secrets.CHAT_TOKEN_SECRET }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          MAILER_DSN: ${{ secrets.MAILER_DSN }}
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+        run: |
+          kubectl create namespace bosco --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret generic bosco --namespace bosco \
+            --from-literal=APP_SECRET="$APP_SECRET" \
+            --from-literal=MERCURE_JWT_SECRET="$MERCURE_JWT_SECRET" \
+            --from-literal=CHAT_TOKEN_SECRET="$CHAT_TOKEN_SECRET" \
+            --from-literal=MISTRAL_API_KEY="$MISTRAL_API_KEY" \
+            --from-literal=MAILER_DSN="$MAILER_DSN" \
+            --from-literal=S3_ACCESS_KEY="$S3_ACCESS_KEY" \
+            --from-literal=S3_SECRET_KEY="$S3_SECRET_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Helm upgrade
+        env:
+          TAG: ${{ needs.docker.outputs.tag }}
+        run: |
+          helm upgrade --install bosco .infra/helm/bosco --namespace bosco --create-namespace \
+            --set image.tag="$TAG" --wait --rollback-on-failure --timeout 10m

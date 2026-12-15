@@ -1,0 +1,34 @@
+# The Messenger worker. No probe, like in compose. The entrypoint waits for the database before it starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "bosco.selectorLabels" "worker" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "bosco.selectorLabels" "worker" | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- include "bosco.podSecurityContext" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "bosco.image" . | quote }}
+          args: [ bin/console, messenger:consume, async, --time-limit=3600, --memory-limit=256M ]
+          env:
+            {{- include "bosco.env" . | nindent 12 }}
+          {{- include "bosco.envFrom" . | nindent 10 }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 384Mi

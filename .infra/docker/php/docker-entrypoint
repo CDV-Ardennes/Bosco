@@ -27,9 +27,10 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
         echo "The database is now ready and reachable"
     fi
 
-    # The web server migrates, and the worker starts once the web server is healthy. A worker that migrated too would
-    # race with the web server, or with a "make reset" run right after the start.
-    if [ "$1" = 'frankenphp' ] && [ "$( find ./migrations -iname '*.php' -print -quit )" ]; then
+    # In dev, the web server migrates, and the worker starts once the web server is healthy. A worker that migrated too
+    # would race with the web server, or with a "make reset" run right after the start.
+    # In production, a Helm Job migrates once the new pods are ready (ADR 0028): the pods never migrate.
+    if [ "$1" = 'frankenphp' ] && [ "$APP_ENV" = 'dev' ] && [ "$( find ./migrations -iname '*.php' -print -quit )" ]; then
         php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
     fi
 fi

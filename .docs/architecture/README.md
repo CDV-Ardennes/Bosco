@@ -36,6 +36,7 @@ supersedes the old one, and set the status of the old one to
 | 0025 | [Mobile-first layout, installable app and accessibility](0025-mobile-first-pwa-and-accessibility.md) | Accepted |
 | 0026 | [Maintenance](0026-maintenance.md)                           | Accepted |
 | 0027 | [Custom attributes](0027-custom-attributes.md)               | Accepted |
+| 0028 | [Deployment on Kubernetes with Helm](0028-deployment-on-kubernetes-with-helm.md) | Accepted |
 
 ## Format
 

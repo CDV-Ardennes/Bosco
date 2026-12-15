@@ -225,6 +225,13 @@ erDiagram
         TIMESTAMP created_at
     }
 
+    sessions {
+        VARCHAR(128) sess_id PK
+        BYTEA sess_data
+        INT sess_lifetime
+        INT sess_time
+    }
+
     association |o--o{ app_user : "association_id"
     association ||--o{ category : "association_id"
     association ||--o{ equipment : "association_id"

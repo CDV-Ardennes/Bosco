@@ -1,0 +1,8 @@
+apiVersion: v2
+name: bosco
+description: Bosco, the equipment manager of CDV Ardennes, on the cluster of the club (ADR 0028).
+type: application
+version: 0.1.0
+home: https://github.com/CDV-Ardennes/Bosco
+sources:
+  - https://github.com/CDV-Ardennes/Bosco

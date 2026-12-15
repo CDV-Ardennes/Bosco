@@ -1,0 +1,60 @@
+# FrankenPHP: the app and the Mercure hub. One replica only: the hub keeps its subscribers in memory (ADR 0028).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "bosco.selectorLabels" "web" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "bosco.selectorLabels" "web" | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- include "bosco.podSecurityContext" . | nindent 6 }}
+      containers:
+        - name: web
+          image: {{ include "bosco.image" . | quote }}
+          env:
+            {{- include "bosco.env" . | nindent 12 }}
+            # Plain HTTP on port 80: TLS ends at Traefik, and Caddy doesn't try to get a certificate.
+            - name: SERVER_NAME
+              value: ":80"
+          {{- include "bosco.envFrom" . | nindent 10 }}
+          ports:
+            - name: http
+              containerPort: 80
+          # The database must answer, never the schema: Helm migrates only once this pod is ready.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # The admin endpoint of Caddy listens on localhost only, as in the HEALTHCHECK of the FrankenPHP image.
+          livenessProbe:
+            exec:
+              command: [ curl, -fsS, -o, /dev/null, http://localhost:2019/metrics ]
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 10
+          volumeMounts:
+            # The history of the Mercure hub. A restart loses it.
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          emptyDir: {}

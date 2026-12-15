@@ -1,0 +1,18 @@
+# HTTPS on the Gateway of the cluster, with its wildcard certificate *.cdv-ardennes.fr.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: bosco
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: main
+      namespace: traefik
+      sectionName: websecure
+  hostnames:
+    - bosco.cdv-ardennes.fr
+  rules:
+    - backendRefs:
+        - name: web
+          port: 80

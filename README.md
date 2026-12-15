@@ -60,6 +60,33 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 | `make cli`   | Ouvre un shell dans le conteneur PHP                             |
 | `make clean` | Arrête les conteneurs et supprime toutes les données             |
 
+## Déploiement
+
+Chaque push sur `main` déploie l'application sur https://bosco.cdv-ardennes.fr,
+une fois que les jobs de qualité, de tests, de tests de bout en bout et d'image
+ont réussi. Le cluster Kubernetes du club est décrit dans
+[CDV-Ardennes/kubernetes-cluster](https://github.com/CDV-Ardennes/kubernetes-cluster).
+Les choix de déploiement sont dans
+[l'ADR 0028](.docs/architecture/0028-deployment-on-kubernetes-with-helm.md).
+
+- Le chart Helm est dans [`.infra/helm/bosco`](.infra/helm/bosco). Sa seule
+  valeur est le tag de l'image (`sha-…`).
+- Un Job Helm exécute les migrations, une fois les nouveaux pods prêts. Une
+  migration doit donc rester compatible avec le code de la version précédente.
+- Si le déploiement échoue, Helm revient à la version précédente. Pour revenir
+  en arrière à la main : `helm rollback bosco -n bosco`.
+
+### Avant le premier déploiement
+
+- Rendre public le package `ghcr.io/cdv-ardennes/bosco`.
+- Créer le bucket `bosco` sur Scaleway Object Storage (région `fr-par`) et sa
+  clé d'accès.
+- Vérifier l'expéditeur `bosco@cdv-ardennes.fr` dans Brevo.
+- Créer les secrets du dépôt : `APP_SECRET`, `MERCURE_JWT_SECRET`,
+  `CHAT_TOKEN_SECRET`, `MISTRAL_API_KEY`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`.
+  `MAILER_DSN` (Brevo) et les accès au cluster (`OKE_KUBECONFIG`, `OCI_*`) sont
+  des secrets de l'organisation.
+
 ## Contribuer
 
 ### Langue

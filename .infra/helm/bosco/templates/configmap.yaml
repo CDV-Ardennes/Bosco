@@ -1,0 +1,25 @@
+# The environment that isn't secret. The secrets are in the Secret "bosco", which the deploy job of the CI writes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bosco-config
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+data:
+  DEFAULT_URI: https://bosco.cdv-ardennes.fr
+  # TLS ends at Traefik. The app reads X-Forwarded-Proto from the cluster network, so that the URLs it generates and
+  # the cookies use HTTPS.
+  SYMFONY_TRUSTED_PROXIES: private_ranges
+  # The app publishes to the hub of the web pod through the Service, from the web pod and from the worker (ADR 0022).
+  MERCURE_URL: http://web/.well-known/mercure
+  MERCURE_PUBLIC_URL: https://bosco.cdv-ardennes.fr/.well-known/mercure
+  MERCURE_ISSUER: https://bosco.cdv-ardennes.fr
+  # The worker calls the MCP server through the Service "web" (ADR 0024).
+  MCP_ALLOWED_HOSTS: bosco.cdv-ardennes.fr,web
+  MCP_INTERNAL_URL: http://web/mcp
+  # Scaleway Object Storage. The bucket must exist: nothing here creates it.
+  S3_ENDPOINT: https://s3.fr-par.scw.cloud
+  S3_REGION: fr-par
+  S3_BUCKET: bosco
+  # A sender that Brevo, the provider of MAILER_DSN, has verified.
+  MAILER_FROM: Bosco <bosco@cdv-ardennes.fr>
