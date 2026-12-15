@@ -61,6 +61,11 @@ final class EquipmentType extends AbstractType
                 'expanded' => true,
                 'block_prefix' => 'equipment_state',
             ]);
+            $builder->add('statusComment', TextareaType::class, [
+                'label' => 'equipment.field.status_comment',
+                'help' => 'equipment.field.initial_status_comment_help',
+                'required' => false,
+            ]);
         }
 
         $builder

@@ -46,10 +46,11 @@ final class EquipmentStateTest extends TestCase
         self::assertSame($reachable, $from->canReach($target));
     }
 
-    public function testOnlyPlannedAndInServiceAreInitialStates(): void
+    public function testTheInitialStates(): void
     {
-        self::assertSame([EquipmentState::Planned, EquipmentState::InService], EquipmentState::initialStates());
-        self::assertTrue(EquipmentState::Planned->isInitial());
+        self::assertSame([EquipmentState::Planned, EquipmentState::InService, EquipmentState::Missing, EquipmentState::OutOfService], EquipmentState::initialStates());
+        self::assertTrue(EquipmentState::Missing->isInitial());
+        self::assertFalse(EquipmentState::InMaintenance->isInitial());
         self::assertFalse(EquipmentState::Decommissioned->isInitial());
     }
 }

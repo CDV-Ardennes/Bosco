@@ -16,11 +16,13 @@ final readonly class UnitView
         public ?int $priceAtArrival,
         /** why the unit is out of service or in maintenance */
         public ?string $statusComment,
+        /** what the unit has of its own, such as its size or its condition */
+        public ?string $notes,
     ) {
     }
 
     public static function fromUnit(EquipmentUnit $unit): self
     {
-        return new self((string) $unit->id, $unit->label, $unit->state->value, $unit->priceAtArrival, $unit->statusComment);
+        return new self((string) $unit->id, $unit->label, $unit->state->value, $unit->priceAtArrival, $unit->statusComment, $unit->notes);
     }
 }

@@ -10,24 +10,26 @@ namespace App\Application\Inventory;
 final readonly class EquipmentImportRow
 {
     /**
-     * @param string|null  $inventoryEntryDate        Y-m-d, today by default
-     * @param string|null  $state                     the initial state, in_service by default: of the equipment, or of the units
-     *                                                of a pooled equipment
-     * @param int|null     $quantity                  required for the quantity mode
-     * @param string|null  $serialNumber              for the individual mode
-     * @param list<string> $unitLabels                the units of a pooled equipment
-     * @param int|null     $priceAtArrival            in euro cents
-     * @param string|null  $yearlyDecrease            a percentage from 0 to 100, with at most two decimals
-     * @param int|null     $estimatedReplacementPrice in euro cents
+     * @param string|null               $inventoryEntryDate        Y-m-d, today by default
+     * @param string|null               $state                     the initial state, in_service by default: of the equipment, or of
+     *                                                             the units of a pooled equipment that have no state
+     * @param string|null               $statusComment             for a state that accepts one: out_of_service
+     * @param int|null                  $quantity                  required for the quantity mode
+     * @param string|null               $serialNumber              for the individual mode
+     * @param list<EquipmentImportUnit> $units                     the units of a pooled equipment
+     * @param int|null                  $priceAtArrival            in euro cents
+     * @param string|null               $yearlyDecrease            a percentage from 0 to 100, with at most two decimals
+     * @param int|null                  $estimatedReplacementPrice in euro cents
      */
     public function __construct(
         public string $categoryId,
         public string $name,
         public ?string $inventoryEntryDate = null,
         public ?string $state = null,
+        public ?string $statusComment = null,
         public ?int $quantity = null,
         public ?string $serialNumber = null,
-        public array $unitLabels = [],
+        public array $units = [],
         public ?string $location = null,
         public ?string $internalReference = null,
         public ?string $notes = null,

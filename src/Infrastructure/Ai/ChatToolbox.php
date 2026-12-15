@@ -28,7 +28,7 @@ use Symfony\Contracts\Service\ResetInterface;
 final class ChatToolbox implements ToolboxInterface, ResetInterface
 {
     /** The MCP tools that wait for the confirmation of the user. */
-    public const array CONFIRMED_TOOLS = ['apply_equipment_transition', 'create_defect_report', 'import_equipment', 'start_or_resume_inventory'];
+    public const array CONFIRMED_TOOLS = ['apply_equipment_transition', 'create_category', 'create_defect_report', 'import_equipment', 'start_or_resume_inventory'];
 
     private const string PHOTO_ARGUMENT = 'photoBase64';
     private const string PHOTO_ID_ARGUMENT = 'photoId';

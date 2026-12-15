@@ -9,13 +9,17 @@ use App\Domain\ValueObject\Id\ConversationMessageId;
 use App\Domain\ValueObject\Id\UserId;
 
 /**
- * The code tells the kind of refusal: NOT_FOUND, TURN_IN_PROGRESS or INVALID.
+ * The code tells the kind of refusal: NOT_FOUND, TURN_IN_PROGRESS, INVALID, or a refused file.
  */
 final class ChatException extends \DomainException implements Exception
 {
     public const int NOT_FOUND = 1;
     public const int TURN_IN_PROGRESS = 2;
     public const int INVALID = 3;
+    public const int FILE_FOR_ADMINS_ONLY = 4;
+    public const int FILE_TOO_LARGE = 5;
+    public const int FILE_TOO_MANY_ROWS = 6;
+    public const int FILE_UNREADABLE = 7;
 
     public static function notFound(AssociationId $associationId, UserId $userId, ConversationId $id): self
     {
@@ -34,7 +38,32 @@ final class ChatException extends \DomainException implements Exception
 
     public static function emptyMessage(): self
     {
-        return new self('A message needs a text or a photo.', self::INVALID);
+        return new self('A message needs a text, a photo or a file.', self::INVALID);
+    }
+
+    public static function photoAndFile(): self
+    {
+        return new self('A message has a photo or a file, not both.', self::INVALID);
+    }
+
+    public static function fileForAdminsOnly(UserId $userId): self
+    {
+        return new self(\sprintf('The user "%s" is not an admin of the association, so they cannot attach a file.', $userId), self::FILE_FOR_ADMINS_ONLY);
+    }
+
+    public static function fileTooLarge(int $maxBytes): self
+    {
+        return new self(\sprintf('A CSV file cannot be larger than %d bytes.', $maxBytes), self::FILE_TOO_LARGE);
+    }
+
+    public static function fileTooManyRows(int $maxRows): self
+    {
+        return new self(\sprintf('A CSV file cannot have more than %d rows.', $maxRows), self::FILE_TOO_MANY_ROWS);
+    }
+
+    public static function fileUnreadable(): self
+    {
+        return new self('The CSV file has no row with at least two values.', self::FILE_UNREADABLE);
     }
 
     public static function messageTooLong(int $maxLength): self

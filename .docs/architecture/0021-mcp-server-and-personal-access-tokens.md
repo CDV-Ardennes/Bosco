@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-14
+- Amended: 2026-12-15 (`create_category` and the rows of `import_equipment`, issue #47)
 
 ## Context
 
@@ -76,8 +77,8 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   calls the use cases and the repositories. A tool returns one object, never a
   bare list, so that API Platform doesn't build a Hydra collection.
 - `list_categories`, `list_equipment`, `get_equipment` and
-  `create_defect_report` need `AssociationVoter::MEMBER`. `import_equipment`,
-  `apply_equipment_transition`, `start_or_resume_inventory`,
+  `create_defect_report` need `AssociationVoter::MEMBER`. `create_category`,
+  `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
   `record_inventory_sheet` and `validate_inventory_sheet` need
   `AssociationVoter::ADMIN`. This is stricter than the web pages, where a member
   can create equipment and run an inventory: an agent acts quickly and on many
@@ -86,9 +87,27 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - The mutations go through the existing use cases, so the audit log and the
   notifications (ADR 0020) work as in the web pages. The reporter of a defect is
   the owner of the token.
-- `import_equipment` calls `Application/Inventory/ImportEquipment`: up to 50
-  rows, all or nothing, with a `dryRun` flag. The rows reference their category
-  by id.
+- `import_equipment` calls `Application/Inventory/ImportEquipment`: up to 250
+  rows, all or nothing. When a row has an error, nothing is saved and the
+  errors come back by row index. The rows reference their category by id. The
+  tool only creates equipment: it never changes an existing one.
+- Issue #47 changed the rows. A row takes an initial state of ADR 0012
+  (`planned`, `in_service`, `missing` or `out_of_service`) and a
+  `statusComment` for `out_of_service`. `units` replaces `unitLabels`: a list
+  of `{label, state, notes, priceAtArrival, statusComment}`, where only the
+  label is required. A unit with no state takes the state and the status
+  comment of its row. The `dryRun` flag is removed: in the chatbot, the
+  confirmation card of ADR 0024 is the preview. The limit goes from 50 to 250
+  rows, so that a CSV file of 500 rows takes two calls.
+- Issue #47 first asked for a staged import: `import_equipment` would check and
+  keep the rows in a cache pool for one hour, and a `commit_import` tool would
+  save them all with one confirmation. It was dropped: the cache pool, the
+  scope of a staged import and its expiry are a lot of code for one
+  confirmation less every 250 rows.
+- `create_category` calls `Application/Inventory/CreateCategory` with a name, a
+  processing mode and an optional description. A name that the association
+  already has is refused with `InvalidToolInput`, like the category form
+  (ADR 0009).
 - `record_inventory_sheet` finds a unit by its id or by its label
   (`Equipment::unitByLabel()`), and refuses a state that no transition reaches,
   like the form of ADR 0014.
@@ -135,8 +154,11 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - The MCP integration of API Platform is experimental, so a minor version can
   change its API. The tests call the real endpoint, so they catch such a change.
 - The tool provider of API Platform maps the top level of the arguments only.
-  The rows of `import_equipment` arrive as arrays, already checked against the
-  JSON schema, and the processor reads them as arrays.
+  The rows of `import_equipment` and their units arrive as arrays, already
+  checked against the JSON schema, and the processor reads them as arrays.
+- A call of 250 rows is one HTTP request and one transaction. If a larger
+  import turns out too slow or too large for the model, an asynchronous import
+  can replace it.
 - The `file` session store works on one server. Several servers would need the
   `cache` or `framework` store on a shared backend, and a new ADR.
 - Clients that can't send the bytes of a photo (such as Claude Desktop with an

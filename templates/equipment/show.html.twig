@@ -117,14 +117,14 @@
                         {% for unit in equipment.units %}
                             {% set unit_params = params|merge({unitId: unit.id}) %}
                             {% set has_qr_code = unit.state.value != 'decommissioned' %}
-                            {# The transitions, the QR code, "Modifier le prix" and "Retirer". #}
+                            {# The transitions, the QR code, "Modifier l’unité" and "Retirer". #}
                             {% set in_menu = finite_reachable_transitions(unit)|length + (has_qr_code ? 1 : 0) + 2 > 2 %}
                             {% set item_class = in_menu ? 'menu__item' : 'button button--secondary' %}
                             {% set unit_actions %}
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.field.state'|trans }}</p>{% endif %}
                                 {{ include('equipment/_transitions.html.twig', {subject: unit, route: 'equipment_unit_transition', params: unit_params, unit_label: unit.label, in_menu: in_menu}) }}
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.show.unit'|trans }}</p>{% endif %}
-                                <a class="{{ item_class }}" href="{{ path('equipment_unit_edit', unit_params) }}" aria-label="{{ 'equipment.action.edit_unit_price_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.edit_unit_price'|trans }}</a>
+                                <a class="{{ item_class }}" href="{{ path('equipment_unit_edit', unit_params) }}" aria-label="{{ 'equipment.action.edit_unit_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.edit_unit'|trans }}</a>
                                 {% if has_qr_code %}
                                     <a class="{{ item_class }}" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
                                 {% endif %}
@@ -134,7 +134,12 @@
                                 </form>
                             {% endset %}
                             <tr>
-                                <td class="units__label" data-label="{{ 'equipment.unit.field.label'|trans }}">{{ unit.label }}</td>
+                                <td class="units__label" data-label="{{ 'equipment.unit.field.label'|trans }}">
+                                    {{ unit.label }}
+                                    {% if unit.notes %}
+                                        <p class="units__notes"><span class="visually-hidden">{{ 'equipment.unit.field.notes'|trans }} : </span>{{ unit.notes }}</p>
+                                    {% endif %}
+                                </td>
                                 <td data-label="{{ 'equipment.field.state'|trans }}">
                                     {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
                                     {% if unit.statusComment %}

@@ -1038,7 +1038,7 @@ form.plate {
     white-space: pre-wrap;
 }
 
-.chat-message__photo {
+.chat-message__attachment {
     font-size: var(--text-xs);
     font-style: italic;
 }
@@ -1142,7 +1142,7 @@ form.plate {
     cursor: pointer;
 }
 
-.chat__photo-name {
+.chat__attachment-name {
     flex: 1;
     overflow: hidden;
     color: var(--color-muted);

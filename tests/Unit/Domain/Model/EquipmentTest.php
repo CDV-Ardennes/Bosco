@@ -106,7 +106,6 @@ final class EquipmentTest extends TestCase
         Equipment::individual($this->category(ProcessingMode::Pooled), self::details(), null, EquipmentState::InService);
     }
 
-    #[TestWith([EquipmentState::OutOfService])]
     #[TestWith([EquipmentState::InMaintenance])]
     #[TestWith([EquipmentState::Decommissioned])]
     public function testItStartsOnlyInAnInitialState(EquipmentState $state): void
@@ -114,6 +113,58 @@ final class EquipmentTest extends TestCase
         $this->expectExceptionObject(EquipmentException::invalidInitialState($state));
 
         Equipment::quantity($this->category(ProcessingMode::Quantity), self::details(), 1, $state);
+    }
+
+    #[TestWith([EquipmentState::Planned])]
+    #[TestWith([EquipmentState::InService])]
+    #[TestWith([EquipmentState::Missing])]
+    #[TestWith([EquipmentState::OutOfService])]
+    public function testItStartsInAnyInitialState(EquipmentState $state): void
+    {
+        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, $state);
+
+        self::assertSame($state, $equipment->state);
+        self::assertNull($equipment->statusComment);
+    }
+
+    public function testAnEquipmentThatStartsOutOfServiceTakesAStatusComment(): void
+    {
+        $equipment = Equipment::quantity($this->category(ProcessingMode::Quantity), self::details(), 2, EquipmentState::OutOfService, '  Pieds cassés.  ');
+
+        self::assertSame('Pieds cassés.', $equipment->statusComment);
+    }
+
+    #[TestWith([EquipmentState::Planned])]
+    #[TestWith([EquipmentState::InService])]
+    #[TestWith([EquipmentState::Missing])]
+    public function testOnlyAnEquipmentThatStartsOutOfServiceTakesAStatusComment(EquipmentState $state): void
+    {
+        $this->expectExceptionObject(EquipmentException::statusCommentNotAllowedInState($state));
+
+        Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, $state, 'Pieds cassés.');
+    }
+
+    public function testAUnitStartsMissingOrOutOfServiceWithNotes(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+
+        $missing = $equipment->addUnit('EFV8', EquipmentState::Missing, notes: "  bleu, S\nMANQUANT 2021  ");
+        $broken = $equipment->addUnit('XS2', EquipmentState::OutOfService, statusComment: 'Grignotée au torse.');
+
+        self::assertSame(EquipmentState::Missing, $missing->state);
+        self::assertSame("bleu, S\nMANQUANT 2021", $missing->notes);
+        self::assertNull($missing->statusComment);
+        self::assertSame('Grignotée au torse.', $broken->statusComment);
+        self::assertNull($broken->notes);
+    }
+
+    public function testOnlyAUnitThatStartsOutOfServiceTakesAStatusComment(): void
+    {
+        $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
+
+        $this->expectExceptionObject(EquipmentException::statusCommentNotAllowedInState(EquipmentState::Missing));
+
+        $equipment->addUnit('M1', EquipmentState::Missing, statusComment: 'Perdue.');
     }
 
     public function testItIsDescribed(): void
@@ -326,9 +377,9 @@ final class EquipmentTest extends TestCase
     {
         $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
 
-        $this->expectException(EquipmentException::class);
+        $this->expectExceptionObject(EquipmentException::invalidInitialState(EquipmentState::InMaintenance));
 
-        $equipment->addUnit('M1', EquipmentState::OutOfService);
+        $equipment->addUnit('M1', EquipmentState::InMaintenance);
     }
 
     public function testOnlyAPooledEquipmentHasUnits(): void
@@ -518,22 +569,24 @@ final class EquipmentTest extends TestCase
         self::assertNull($equipment->addUnit('M1', EquipmentState::InService)->currentValue());
     }
 
-    public function testThePriceAtArrivalOfAUnitChanges(): void
+    public function testThePriceAtArrivalAndTheNotesOfAUnitChange(): void
     {
         $clock = self::mockTime('2026-12-11 10:00:00');
         $equipment = Equipment::pooled($this->category(ProcessingMode::Pooled), self::details());
-        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $unit = $equipment->addUnit('M1', EquipmentState::InService, notes: 'Taille M');
         $clock->sleep(60);
 
-        $equipment->changeUnitPriceAtArrival($unit->id, 4500);
+        $equipment->describeUnit($unit->id, 4500, '  Taille M, fermeture neuve  ');
 
         self::assertSame(4500, $unit->priceAtArrival);
+        self::assertSame('Taille M, fermeture neuve', $unit->notes);
         self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $unit->updatedAt);
         self::assertEquals(new \DateTimeImmutable('2026-12-11 10:01:00'), $equipment->updatedAt);
 
-        $equipment->changeUnitPriceAtArrival($unit->id, null);
+        $equipment->describeUnit($unit->id, null, '   ');
 
         self::assertNull($unit->priceAtArrival);
+        self::assertNull($unit->notes);
     }
 
     public function testAUnitRejectsANegativePriceAtArrival(): void
@@ -552,7 +605,7 @@ final class EquipmentTest extends TestCase
 
         $this->expectExceptionObject(EquipmentException::negativePriceAtArrival());
 
-        $equipment->changeUnitPriceAtArrival($unit->id, -1);
+        $equipment->describeUnit($unit->id, -1, null);
     }
 
     public function testTheTransitionsToMaintenanceAndOutOfServiceTakeAStatusComment(): void

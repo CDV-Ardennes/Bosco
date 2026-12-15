@@ -26,10 +26,10 @@ final class ChatMessageType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 2, 'placeholder' => 'chat.field.message_placeholder'],
             ])
-            ->add('photo', FileType::class, [
-                'label' => 'chat.field.photo',
+            ->add('attachment', FileType::class, [
+                'label' => 'chat.field.attachment',
                 'required' => false,
-                'attr' => ['accept' => 'image/jpeg,image/png,image/webp,image/heic'],
+                'attr' => ['accept' => implode(',', [...ChatMessageData::PHOTO_TYPES, '.csv', 'text/csv'])],
             ]);
     }
 

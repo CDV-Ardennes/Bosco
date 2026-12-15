@@ -50,6 +50,10 @@ class EquipmentUnit
     #[Column(type: 'text', nullable: true)]
     public private(set) ?string $statusComment = null;
 
+    /** What the unit has of its own, such as its size or its condition. */
+    #[Column(type: 'text', nullable: true)]
+    public private(set) ?string $notes = null;
+
     #[Column(type: 'datetime_immutable')]
     public private(set) \DateTimeImmutable $createdAt;
 
@@ -59,8 +63,14 @@ class EquipmentUnit
     /**
      * @internal use Equipment::addUnit()
      */
-    public function __construct(Equipment $equipment, string $label, EquipmentState $state, ?int $priceAtArrival = null)
-    {
+    public function __construct(
+        Equipment $equipment,
+        string $label,
+        EquipmentState $state,
+        ?int $priceAtArrival = null,
+        ?string $notes = null,
+        ?string $statusComment = null,
+    ) {
         if (!$state->isInitial()) {
             throw EquipmentException::invalidInitialState($state);
         }
@@ -69,7 +79,9 @@ class EquipmentUnit
         $this->equipment = $equipment;
         $this->label = self::validLabel($label);
         $this->state = $state;
+        $this->statusComment = $state->initialStatusComment($statusComment);
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
+        $this->notes = self::validNotes($notes);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
@@ -113,11 +125,12 @@ class EquipmentUnit
     }
 
     /**
-     * @internal use Equipment::changeUnitPriceAtArrival()
+     * @internal use Equipment::describeUnit()
      */
-    public function changePriceAtArrival(?int $priceAtArrival): void
+    public function describe(?int $priceAtArrival, ?string $notes): void
     {
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
+        $this->notes = self::validNotes($notes);
         $this->updatedAt = Clock::get()->now();
     }
 
@@ -149,6 +162,16 @@ class EquipmentUnit
         \assert($this->state->acceptsStatusComment());
         $this->statusComment = $statusComment;
         $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * Trims the notes. Empty notes are no notes.
+     */
+    private static function validNotes(?string $notes): ?string
+    {
+        $notes = null === $notes ? null : trim($notes);
+
+        return '' === $notes ? null : $notes;
     }
 
     private static function validPriceAtArrival(?int $priceAtArrival): ?int

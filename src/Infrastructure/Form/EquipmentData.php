@@ -11,6 +11,7 @@ use App\Domain\ValueObject\ManufacturingYear;
 use App\Domain\ValueObject\YearlyDecrease;
 use App\Infrastructure\Validator\ValidValueObject;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * The data of the equipment form. The processing mode is not a form field: it comes from the category,
@@ -58,6 +59,9 @@ final class EquipmentData
     #[Assert\NotNull(message: 'Choose a state.', groups: [EquipmentType::GROUP_INITIAL_STATE])]
     public ?EquipmentState $state = EquipmentState::InService;
 
+    /** At the creation, for an equipment that starts out of service. */
+    public ?string $statusComment = null;
+
     public function __construct(public readonly ProcessingMode $processingMode)
     {
     }
@@ -79,6 +83,16 @@ final class EquipmentData
         $data->state = $equipment->state;
 
         return $data;
+    }
+
+    #[Assert\Callback(groups: [EquipmentType::GROUP_INITIAL_STATE])]
+    public function validateStatusComment(ExecutionContextInterface $context): void
+    {
+        if (null !== EquipmentState::validStatusComment($this->statusComment) && true !== $this->state?->acceptsStatusComment()) {
+            $context->buildViolation('Only an equipment that starts out of service takes a status comment.')
+                ->atPath('statusComment')
+                ->addViolation();
+        }
     }
 
     /**

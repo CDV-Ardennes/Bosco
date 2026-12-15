@@ -9,6 +9,7 @@ use App\Domain\Model\ChatActionStatus;
 use App\Domain\Model\Conversation;
 use App\Domain\Model\ConversationMessage;
 use App\Domain\Model\ConversationRole;
+use App\Domain\Model\Role;
 use App\Domain\Model\User;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
@@ -63,6 +64,36 @@ final class ConversationTest extends TestCase
         self::assertSame($conversation->association->id.'/chat/'.$conversation->id, $conversation->photoDirectory());
         self::assertSame('Photo', $conversation->title);
         self::assertSame($message->photoPath, $conversation->photoPath(strtoupper((string) $message->id)));
+    }
+
+    public function testAnAdminAttachesACsvFile(): void
+    {
+        $conversation = Conversation::start(self::member(Role::AssociationAdmin));
+
+        $message = $conversation->ask('', fileName: 'Inventaire Combinaison CVVFCM.csv');
+
+        self::assertSame($conversation->photoDirectory().'/'.$message->id.'.csv', $message->filePath);
+        self::assertSame('Inventaire Combinaison CVVFCM.csv', $message->fileName);
+        self::assertNull($message->photoPath);
+        self::assertSame('Inventaire Combinaison CVVFCM.csv', $conversation->title);
+    }
+
+    public function testAMemberWhoIsNotAnAdminCannotAttachAFile(): void
+    {
+        $conversation = Conversation::start(self::member());
+
+        $this->expectExceptionCode(ChatException::FILE_FOR_ADMINS_ONLY);
+
+        $conversation->ask('Importe ce fichier', fileName: 'inventaire.csv');
+    }
+
+    public function testAMessageHasAPhotoOrAFileNotBoth(): void
+    {
+        $conversation = Conversation::start(self::member(Role::AssociationAdmin));
+
+        $this->expectExceptionCode(ChatException::INVALID);
+
+        $conversation->ask('', 'jpg', 'inventaire.csv');
     }
 
     public function testAnUnknownPhotoIsRefused(): void
@@ -169,11 +200,11 @@ final class ConversationTest extends TestCase
         $conversation->cancelAction(ConversationMessageId::create());
     }
 
-    private static function member(): User
+    private static function member(Role $role = Role::User): User
     {
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
 
-        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash', $role);
     }
 }

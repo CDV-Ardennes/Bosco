@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Model;
 
+use App\Domain\Exception\EquipmentException;
 use Finite\State;
 use Finite\Transition\Transition;
 
@@ -50,13 +51,14 @@ enum EquipmentState: string implements State
     }
 
     /**
-     * The states that a new piece of equipment or a new unit can start in.
+     * The states that a new piece of equipment or a new unit can start in. An inventory that comes from a spreadsheet
+     * already has missing and unusable items (ADR 0012).
      *
      * @return list<self>
      */
     public static function initialStates(): array
     {
-        return [self::Planned, self::InService];
+        return [self::Planned, self::InService, self::Missing, self::OutOfService];
     }
 
     public function isInitial(): bool
@@ -70,6 +72,22 @@ enum EquipmentState: string implements State
     public function acceptsStatusComment(): bool
     {
         return self::OutOfService === $this || self::InMaintenance === $this;
+    }
+
+    /**
+     * Checks the status comment of a new equipment or unit that starts in this state: only a state that accepts a
+     * comment takes one.
+     *
+     * @throws EquipmentException when the state takes no status comment
+     */
+    public function initialStatusComment(?string $statusComment): ?string
+    {
+        $statusComment = self::validStatusComment($statusComment);
+        if (null !== $statusComment && !$this->acceptsStatusComment()) {
+            throw EquipmentException::statusCommentNotAllowedInState($this);
+        }
+
+        return $statusComment;
     }
 
     /**

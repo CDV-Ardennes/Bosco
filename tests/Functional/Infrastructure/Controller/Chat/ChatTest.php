@@ -18,6 +18,7 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
+use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\ChatUsageRepository;
 use App\Domain\Repository\ConversationRepository;
 use App\Domain\Repository\DefectReportRepository;
@@ -34,6 +35,7 @@ use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
@@ -51,6 +53,7 @@ final class ChatTest extends WebTestCase
 {
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const string SLUG = '/club-de-voile';
+    private const string FIXTURES = __DIR__.'/../../../../Fixtures/csv/';
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -227,7 +230,7 @@ final class ChatTest extends WebTestCase
         sort($seen[1]);
         self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
         self::assertSame([
-            'bosco_apply_equipment_transition', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
+            'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
             'bosco_record_inventory_sheet', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
@@ -378,13 +381,175 @@ final class ChatTest extends WebTestCase
         self::assertNull(self::getContainer()->get(InventoryRepository::class)->findInProgress($this->association->id, $equipment->id));
     }
 
-    private function send(string $slug, string $text, ?string $conversationId = null, bool $photo = false): string
+    public function testAnAdminAttachesACsvFileThatTheModelReadsWithItsMessageOnly(): void
+    {
+        $seen = [];
+        $capture = static function (MessageBag $messages) use (&$seen): TextResult {
+            $seen[] = self::userTexts($messages);
+
+            return new TextResult('Voici la correspondance des colonnes.');
+        };
+        $this->fakeModel()->queue($capture, $capture);
+        $csv = (string) file_get_contents(self::FIXTURES.'inventaire-general-cvvfcm.csv');
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Importe ce fichier.', csv: $csv, csvName: 'Inventaire Général CVVFCM - Feuille 1.csv');
+        self::assertResponseStatusCodeSame(202);
+        $this->runTurn($conversationId);
+        $this->runTurn($this->send(self::SLUG, 'Les tables vont dans Mobilier.', $conversationId));
+
+        $message = $this->conversation($conversationId)->messages()[0];
+        self::assertSame('Inventaire Général CVVFCM - Feuille 1.csv', $message->fileName);
+        \assert(null !== $message->filePath);
+        $stored = (string) stream_get_contents(self::getContainer()->get(PhotoStorage::class)->read($message->filePath));
+        self::assertSame(18, substr_count($stored, "\n"), 'The file keeps the rows that count only.');
+        self::assertStringNotContainsString('FALSE', $stored);
+
+        self::assertStringStartsWith("Importe ce fichier.\n\n[Fichier CSV joint : Inventaire Général CVVFCM - Feuille 1.csv]\n```csv\n", $seen[0][0]);
+        self::assertStringContainsString('"Table Haute",MOBILIER,"CLUB DE VOILE",,"30,00 €"', $seen[0][0]);
+        self::assertSame("Importe ce fichier.\n\n[Fichier CSV joint : Inventaire Général CVVFCM - Feuille 1.csv]", $seen[1][0], 'An older file is a mention only.');
+
+        $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-message--user .chat-message__attachment', 'Fichier joint : Inventaire Général CVVFCM - Feuille 1.csv');
+    }
+
+    public function testAWindows1252FileWithSemicolonsIsRead(): void
+    {
+        $seen = [];
+        $this->fakeModel()->queue(static function (MessageBag $messages) use (&$seen): TextResult {
+            $seen = self::userTexts($messages);
+
+            return new TextResult('OK');
+        });
+        $csv = (string) mb_convert_encoding("IDENTIFICATION;COULEUR;TAILLE;ÉTAT\r\nXS2;noir/rouge;XS;À SURVEILLER\r\n;;;\r\n", 'Windows-1252', 'UTF-8');
+
+        $this->client->loginUser($this->admin);
+        $this->runTurn($this->send(self::SLUG, '', csv: $csv));
+
+        self::assertStringContainsString("```csv\nIDENTIFICATION,COULEUR,TAILLE,ÉTAT\nXS2,noir/rouge,XS,\"À SURVEILLER\"\n```", $seen[0]);
+    }
+
+    public function testAMemberWhoIsNotAnAdminCannotAttachACsvFile(): void
+    {
+        $this->client->loginUser($this->member);
+
+        $this->send(self::SLUG, 'Importe ce fichier.', csv: "Nom,Quantité\nPlots,24\n");
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Seul un administrateur de l’association peut joindre un fichier CSV.', $this->error());
+        self::assertSame([], self::getContainer()->get(ConversationRepository::class)->listByUser($this->association->id, $this->member->id, 10));
+    }
+
+    public function testACsvFileHasAtMost1MegabyteAnd500Rows(): void
+    {
+        $this->client->loginUser($this->admin);
+
+        $this->send(self::SLUG, '', csv: str_repeat("Plots,24\n", 120_000));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Un fichier CSV ne peut pas dépasser 1 Mo.', $this->error());
+
+        $this->send(self::SLUG, '', csv: str_repeat("Plots,24\n", 501));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Un fichier CSV ne peut pas dépasser 500 lignes remplies.', $this->error());
+
+        $this->send(self::SLUG, '', csv: str_repeat("Plots,24\n", 500).str_repeat(",FALSE\n", 500));
+        self::assertResponseStatusCodeSame(202);
+    }
+
+    public function testACategoryIsCreatedOnlyAfterTheConfirmation(): void
+    {
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_create_category', ['name' => 'Combinaisons', 'processingMode' => 'pooled'])]),
+            new TextResult('Confirmez la création de la catégorie.'),
+            new TextResult('La catégorie est créée.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'Crée la catégorie Combinaisons.');
+        $this->runTurn($conversationId);
+
+        self::assertSame([], self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id));
+        $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action__title', 'Créer une catégorie');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Combinaisons');
+        self::assertSelectorTextContains('.chat-action__arguments', 'Unités identifiées');
+
+        $this->confirm($conversationId);
+
+        self::assertSame(['Combinaisons'], array_map(static fn ($category): string => $category->name, self::getContainer()->get(CategoryRepository::class)->listByAssociation($this->association->id)));
+    }
+
+    public function testAnImportShowsItsTotalsAndRunsOnlyAfterTheConfirmation(): void
+    {
+        $wetsuits = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Combinaisons', 'processingMode' => ProcessingMode::Pooled]);
+        $furniture = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Mobilier', 'processingMode' => ProcessingMode::Quantity]);
+        $rows = [
+            ['categoryId' => (string) $wetsuits->id, 'name' => 'Shorty Tribord noir/rouge', 'units' => [
+                ['label' => 'XS1', 'notes' => 'BON'],
+                ['label' => 'XS2', 'notes' => 'À SURVEILLER : grignotage torse'],
+                ['label' => 'M1', 'state' => 'missing', 'notes' => 'MANQUANT 2021,2022,2023,2024,2025'],
+            ]],
+            ['categoryId' => (string) $furniture->id, 'name' => 'Table Haute', 'quantity' => 2, 'priceAtArrival' => 3_000, 'inventoryEntryDate' => '2021-06-04'],
+            ['categoryId' => (string) $furniture->id, 'name' => 'Frigo de bar', 'quantity' => 2, 'state' => 'out_of_service', 'statusComment' => 'Ne refroidit plus'],
+        ];
+        $toolCall = new ToolCallResult([new ToolCall('call_1', 'bosco_import_equipment', ['rows' => $rows])]);
+        $this->fakeModel()->queue($toolCall, new TextResult('Confirmez l’import.'), $toolCall, new TextResult('Confirmez l’import.'), new TextResult('Le matériel est importé.'));
+
+        $this->client->loginUser($this->admin);
+        $cancelled = $this->send(self::SLUG, 'Importe le lot 1.');
+        $this->runTurn($cancelled);
+        $action = $this->conversation($cancelled)->pendingActions()[0];
+        $this->client->request('POST', self::SLUG.'/assistant/conversations/'.$cancelled.'/actions/'.$action->id.'/annuler', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], self::getContainer()->get(EquipmentRepository::class)->listByAssociation($this->association->id), 'A cancel saves nothing.');
+
+        $conversationId = $this->send(self::SLUG, 'Importe le lot 1.');
+        $this->runTurn($conversationId);
+        $crawler = $this->client->request('GET', self::SLUG.'/assistant/conversations/'.$conversationId);
+        self::assertSelectorTextContains('.chat-action__title', 'Importer du matériel');
+        self::assertSame(
+            [
+                'Matériel à créer' => '3',
+                'Catégorie « Combinaisons »' => '1',
+                'Catégorie « Mobilier »' => '2',
+                'Unités identifiées' => '3',
+                'État « En service »' => '3',
+                'État « Manquante »' => '1',
+                'État « Hors-service »' => '1',
+            ],
+            array_combine(
+                $crawler->filter('.chat-action__arguments dt')->each(static fn ($term): string => $term->text()),
+                $crawler->filter('.chat-action__arguments dd')->each(static fn ($value): string => $value->text()),
+            ),
+        );
+
+        $this->confirm($conversationId);
+
+        $this->em->clear();
+        $equipment = self::getContainer()->get(EquipmentRepository::class)->listByAssociation($this->association->id);
+        self::assertSame(['Frigo de bar', 'Shorty Tribord noir/rouge', 'Table Haute'], array_map(static fn (Equipment $item): string => $item->name, $equipment));
+        self::assertSame(
+            [['M1', EquipmentState::Missing], ['XS1', EquipmentState::InService], ['XS2', EquipmentState::InService]],
+            array_map(static fn ($unit): array => [$unit->label, $unit->state], $equipment[1]->units()),
+        );
+        self::assertSame([EquipmentState::OutOfService, 'Ne refroidit plus'], [$equipment[0]->state, $equipment[0]->statusComment]);
+    }
+
+    /**
+     * @param string|null $csv the contents of a CSV file to attach, named $csvName
+     */
+    private function send(string $slug, string $text, ?string $conversationId = null, bool $photo = false, ?string $csv = null, string $csvName = 'inventaire.csv'): string
     {
         $files = [];
         if ($photo) {
             $path = tempnam(sys_get_temp_dir(), 'chat').'.png';
             file_put_contents($path, self::PNG);
-            $files = ['chat_message' => ['photo' => new UploadedFile($path, 'photo.png', 'image/png', test: true)]];
+            $files = ['chat_message' => ['attachment' => new UploadedFile($path, 'photo.png', 'image/png', test: true)]];
+        }
+        if (null !== $csv) {
+            $path = tempnam(sys_get_temp_dir(), 'chat').'.csv';
+            file_put_contents($path, $csv);
+            $files = ['chat_message' => ['attachment' => new UploadedFile($path, $csvName, 'text/csv', test: true)]];
         }
 
         $this->client->request('POST', $slug.'/assistant/messages', ['chat_message' => [
@@ -398,11 +563,38 @@ final class ChatTest extends WebTestCase
         return \is_array($data) && \is_string($data['conversation'] ?? null) ? $data['conversation'] : '';
     }
 
+    /**
+     * The texts of the messages of the user that the model receives, in order.
+     *
+     * @return list<string>
+     */
+    private static function userTexts(MessageBag $messages): array
+    {
+        return array_values(array_map(
+            static fn (UserMessage $message): string => (string) $message->asText(),
+            array_filter($messages->getMessages(), static fn (object $message): bool => $message instanceof UserMessage),
+        ));
+    }
+
     private function error(): ?string
     {
         $data = json_decode((string) $this->client->getResponse()->getContent(), true);
 
         return \is_array($data) && \is_string($data['error'] ?? null) ? $data['error'] : null;
+    }
+
+    /**
+     * Confirms the pending action of the conversation, and runs the worker.
+     */
+    private function confirm(string $conversationId): void
+    {
+        $action = $this->conversation($conversationId)->pendingActions()[0];
+        $this->client->request('POST', self::SLUG.'/assistant/conversations/'.$conversationId.'/actions/'.$action->id.'/confirmer', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $sent = array_map(static fn ($envelope): object => $envelope->getMessage(), $this->transport()->getSent());
+        $confirmed = end($sent);
+        self::assertInstanceOf(RunConfirmedChatAction::class, $confirmed);
+        self::getContainer()->get(RunConfirmedChatActionHandler::class)($confirmed);
     }
 
     private function runTurn(string $conversationId): void

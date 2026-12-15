@@ -17,7 +17,7 @@ const ID_PLACEHOLDER = '00000000-0000-7000-8000-000000000000';
  * On a phone, the open panel takes the full screen and the rest of the page is inert, until Escape or the close button.
  */
 export default class extends Controller {
-    static targets = ['launcher', 'panel', 'body', 'status', 'error', 'form', 'conversationField', 'photo', 'photoName', 'submit'];
+    static targets = ['launcher', 'panel', 'body', 'status', 'error', 'form', 'conversationField', 'attachment', 'attachmentName', 'submit'];
 
     static values = {
         listUrl: String,
@@ -94,8 +94,8 @@ export default class extends Controller {
         }
     }
 
-    photoChosen() {
-        this.photoNameTarget.textContent = this.photoTarget.files[0]?.name ?? '';
+    attachmentChosen() {
+        this.attachmentNameTarget.textContent = this.attachmentTarget.files[0]?.name ?? '';
     }
 
     async send(event) {
@@ -118,8 +118,8 @@ export default class extends Controller {
 
         const { conversation } = await response.json();
         form.querySelector('textarea').value = '';
-        this.photoTarget.value = '';
-        this.photoNameTarget.textContent = '';
+        this.attachmentTarget.value = '';
+        this.attachmentNameTarget.textContent = '';
         this.stream = '';
         await this.#loadConversation(conversation);
     }

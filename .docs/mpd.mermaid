@@ -62,6 +62,7 @@ erDiagram
         VARCHAR(16) state
         INT price_at_arrival "nullable, euro cents"
         TEXT status_comment "nullable, out_of_service and in_maintenance only"
+        TEXT notes "nullable"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"
@@ -87,6 +88,8 @@ erDiagram
         VARCHAR(16) state "nullable, pooled and individual modes"
         TEXT comment "nullable"
         VARCHAR(255) photo_path "nullable"
+        VARCHAR(255) file_path "nullable, normalized CSV text"
+        VARCHAR(255) file_name "nullable"
         TIMESTAMP validated_at "nullable"
         TIMESTAMP created_at
         TIMESTAMP updated_at
@@ -101,6 +104,8 @@ erDiagram
         VARCHAR(150) title
         TEXT description
         VARCHAR(255) photo_path "nullable"
+        VARCHAR(255) file_path "nullable, normalized CSV text"
+        VARCHAR(255) file_name "nullable"
         VARCHAR(100) reporter_first_name
         VARCHAR(100) reporter_last_name
         VARCHAR(180) reporter_email
@@ -172,6 +177,8 @@ erDiagram
         JSONB tool_arguments "nullable"
         VARCHAR(16) action_status "nullable"
         VARCHAR(255) photo_path "nullable"
+        VARCHAR(255) file_path "nullable, normalized CSV text"
+        VARCHAR(255) file_name "nullable"
         INT input_tokens "nullable"
         INT output_tokens "nullable"
         TIMESTAMP created_at

@@ -34,7 +34,7 @@ final class McpToolsTest extends WebTestCase
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
     private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
-    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
+    private const array ADMIN_TOOLS = ['apply_equipment_transition', 'create_category', 'import_equipment', 'record_inventory_sheet', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
     private Association $association;
@@ -85,6 +85,7 @@ final class McpToolsTest extends WebTestCase
     /**
      * @param array<string, mixed> $arguments
      */
+    #[TestWith(['create_category', ['name' => 'Combinaisons', 'processingMode' => 'pooled']])]
     #[TestWith(['import_equipment', ['rows' => [['categoryId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'name' => 'Gilets']]]])]
     #[TestWith(['apply_equipment_transition', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92', 'transition' => 'send_to_maintenance']])]
     #[TestWith(['start_or_resume_inventory', ['equipmentId' => '01a2747d-32e3-7532-97f9-f4c0ddca6d92']])]
@@ -185,25 +186,45 @@ final class McpToolsTest extends WebTestCase
         self::assertSame(0, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id));
     }
 
-    public function testAnAdminImportsEquipmentAfterADryRun(): void
+    public function testAnAdminCreatesACategory(): void
+    {
+        $result = $this->callTool($this->adminToken, 'create_category', ['name' => ' Combinaisons ', 'processingMode' => 'pooled', 'description' => 'Shorty et intégrales']);
+
+        self::assertSame(['Combinaisons', 'pooled', 'Shorty et intégrales'], [self::at($result, 'category.name'), self::at($result, 'category.processingMode'), self::at($result, 'category.description')]);
+        self::assertSame(['Combinaisons'], self::column($this->callTool($this->memberToken, 'list_categories'), 'categories', 'name'));
+
+        self::assertSame(
+            'The association already has a category named "combinaisons".',
+            $this->callToolError($this->adminToken, 'create_category', ['name' => 'combinaisons', 'processingMode' => 'quantity']),
+        );
+    }
+
+    public function testAnAdminImportsEquipmentWithUnitsInAnyInitialState(): void
     {
         $pooled = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
         $quantity = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Quantity]);
         $rows = [
-            ['categoryId' => (string) $pooled->id, 'name' => 'Gilets XL', 'unitLabels' => ['XL1', 'XL2']],
+            ['categoryId' => (string) $pooled->id, 'name' => 'Shorty Tribord bleu', 'notes' => 'bleu, shorty', 'units' => [
+                ['label' => 'S1', 'notes' => 'Taille S. À SURVEILLER : grignoté sur abdomen'],
+                ['label' => 'EFV8', 'state' => 'missing', 'notes' => 'MANQUANT 2021, 2022', 'priceAtArrival' => 4_000],
+                ['label' => 'M2', 'state' => 'out_of_service', 'statusComment' => 'Fermeture cassée'],
+            ]],
             ['categoryId' => (string) $quantity->id, 'name' => 'Verres', 'quantity' => 24, 'state' => 'planned'],
         ];
 
-        $preview = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows, 'dryRun' => true]);
-        self::assertSame([false, true, []], [self::at($preview, 'saved'), self::at($preview, 'dryRun'), self::at($preview, 'errors')]);
-        self::assertSame(['Gilets XL', 'Verres'], self::column($preview, 'equipment', 'name'));
-        self::assertSame([], $this->equipmentNames());
-
         $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows]);
-        self::assertTrue(self::at($result, 'saved'));
-        self::assertSame(['Gilets XL', 'Verres'], $this->equipmentNames());
-        self::assertSame(2, self::at($result, 'equipment.0.unitCount'));
+
+        self::assertSame([true, []], [self::at($result, 'saved'), self::at($result, 'errors')]);
+        self::assertSame(['Shorty Tribord bleu', 'Verres'], $this->equipmentNames());
+        self::assertSame(3, self::at($result, 'equipment.0.unitCount'));
         self::assertContains(['equipment.created', (string) $this->admin->id], $this->auditEntries('equipment'));
+
+        $shorty = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => self::at($result, 'equipment.0.id')]);
+        self::assertSame(['EFV8', 'M2', 'S1'], self::column($shorty, 'units', 'label'));
+        self::assertSame(['missing', 'out_of_service', 'in_service'], self::column($shorty, 'units', 'state'));
+        self::assertSame(['MANQUANT 2021, 2022', null, 'Taille S. À SURVEILLER : grignoté sur abdomen'], self::column($shorty, 'units', 'notes'));
+        self::assertSame([null, 'Fermeture cassée', null], self::column($shorty, 'units', 'statusComment'));
+        self::assertSame([4_000, null, null], self::column($shorty, 'units', 'priceAtArrival'));
     }
 
     public function testAnImportWithAnErrorSavesNothing(): void
@@ -251,10 +272,9 @@ final class McpToolsTest extends WebTestCase
 
         $error = $this->callToolError($this->adminToken, 'import_equipment', [
             'rows' => array_fill(0, ImportEquipment::MAX_ROWS + 1, ['categoryId' => (string) $quantity->id, 'name' => 'Verres', 'quantity' => 1]),
-            'dryRun' => true,
         ]);
 
-        self::assertSame('An import needs between 1 and 50 rows.', $error);
+        self::assertSame('An import needs between 1 and 250 rows.', $error);
     }
 
     public function testAnAdminRunsAnInventoryInConversation(): void

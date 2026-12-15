@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Amended: 2026-12-14 (value of the equipment, issue #38)
+- Amended: 2026-12-15 (initial states, notes of a unit, issue #47)
 
 ## Context
 
@@ -52,8 +53,12 @@ uniqueness rules in the form validation, with no unique index.
 - The state lives on the equipment for the `Quantity` and `Individual` modes,
   and on each unit for the `Pooled` mode. The `state` column of a pooled
   equipment is null.
-- A new equipment or unit starts in `planned` or `in_service`.
-  `decommissioned` is final.
+- A new equipment or unit starts in `planned`, `in_service`, `missing` or
+  `out_of_service` (`EquipmentState::initialStates()`). The last two were added
+  for issue #47: an inventory that comes from a spreadsheet already has missing
+  and unusable items. The equipment form and the unit form offer the four
+  states. `in_maintenance` and `decommissioned` are reached by a transition
+  only. `decommissioned` is final.
 - The templates list the allowed transitions with the Twig function
   `finite_reachable_transitions()`.
 - `FiniteBundle` is registered for all environments. It needs
@@ -73,12 +78,28 @@ uniqueness rules in the form validation, with no unique index.
   `return_to_service` clears it. A comment on another transition is refused
   with an `EquipmentException`. A comment is trimmed, and an empty comment is no
   comment.
+- An equipment or a unit that starts in `out_of_service` can have a status
+  comment from its creation (`EquipmentState::initialStatusComment()`). A
+  comment with another initial state is refused. The equipment form and the
+  unit form have an optional comment field, checked by the same rule.
 - Only the current comment is stored. The audit log keeps the past values,
   because it records the change set of each column (ADR 0013).
 - In the web pages, the buttons of the two transitions open a native
   `<dialog>` with the comment field (`status_comment_controller.js`). Without
   JavaScript, the button posts with no comment. The equipment page shows the
   comment under the state tag.
+
+### Notes of a unit
+
+This section was added on 2026-12-15 for issue #47.
+
+- A unit has optional notes, the nullable `TEXT` column `notes` of
+  `equipment_unit`: what the unit has of its own, such as its size, its colour
+  or its condition. The notes are trimmed, and empty notes are no notes.
+- The unit form sets them. The form that edits a unit changes its price at
+  arrival and its notes (`Equipment::describeUnit()`, use case
+  `UpdateEquipmentUnit`). The equipment page shows them under the label of the
+  unit.
 
 ### Rules between categories and equipment
 
