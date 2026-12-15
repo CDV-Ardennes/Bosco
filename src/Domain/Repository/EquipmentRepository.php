@@ -5,9 +5,11 @@ namespace App\Domain\Repository;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Equipment;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\ShortCode;
 use Pagerfanta\PagerfantaInterface;
 
 interface EquipmentRepository
@@ -16,6 +18,13 @@ interface EquipmentRepository
      * @throws EquipmentException when the equipment does not exist or belongs to another association
      */
     public function get(AssociationId $associationId, EquipmentId $id): Equipment;
+
+    /**
+     * The unit that has the short code, in any association: the short URL has no slug (ADR 0029).
+     *
+     * @throws EquipmentException when no unit has the code
+     */
+    public function getUnitByShortCode(ShortCode $shortCode): EquipmentUnit;
 
     /**
      * @param CategoryId|null $categoryId only the equipment of this category
@@ -52,6 +61,9 @@ interface EquipmentRepository
 
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool;
 
+    /**
+     * Saves the equipment. A new unit whose short code another unit already has gets a new code first (ADR 0029).
+     */
     public function save(Equipment $equipment): void;
 
     public function remove(Equipment $equipment): void;

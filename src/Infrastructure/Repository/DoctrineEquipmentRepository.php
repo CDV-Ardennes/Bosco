@@ -11,8 +11,11 @@ use App\Domain\Repository\EquipmentSearch;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\ShortCode;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
+use App\Infrastructure\Doctrine\Type\ShortCodeType;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Pagerfanta\Doctrine\ORM\QueryAdapter;
@@ -31,6 +34,22 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     {
         return $this->em->getRepository(Equipment::class)->findOneBy(['id' => $id, 'association' => $associationId])
             ?? throw EquipmentException::notFound($associationId, $id);
+    }
+
+    public function getUnitByShortCode(ShortCode $shortCode): EquipmentUnit
+    {
+        /** @var EquipmentUnit|null $unit */
+        $unit = $this->em->createQueryBuilder()
+            ->select('u', 'e', 'a')
+            ->from(EquipmentUnit::class, 'u')
+            ->join('u.equipment', 'e')
+            ->join('e.association', 'a')
+            ->where('u.shortCode = :shortCode')
+            ->setParameter('shortCode', $shortCode, ShortCodeType::NAME)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $unit ?? throw EquipmentException::unitShortCodeNotFound($shortCode);
     }
 
     public function listByAssociation(AssociationId $associationId, ?CategoryId $categoryId = null): array
@@ -134,6 +153,7 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     public function save(Equipment $equipment): void
     {
         $this->em->persist($equipment);
+        $this->drawFreeShortCodes($equipment);
         $this->em->flush();
     }
 
@@ -141,5 +161,38 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     {
         $this->em->remove($equipment);
         $this->em->flush();
+    }
+
+    /**
+     * Draws a new short code for each new unit whose code is already taken, by a saved unit or by another new unit,
+     * until every code is free. The unique index would otherwise reject the insert (ADR 0029).
+     */
+    private function drawFreeShortCodes(Equipment $equipment): void
+    {
+        $unitOfWork = $this->em->getUnitOfWork();
+        $pending = array_filter($equipment->units(), $unitOfWork->isScheduledForInsert(...));
+        $accepted = [];
+
+        while ([] !== $pending) {
+            /** @var list<string> $takenCodes */
+            $takenCodes = $this->em->getConnection()->fetchFirstColumn(
+                'SELECT short_code FROM equipment_unit WHERE short_code IN (?)',
+                [array_values(array_map(static fn (EquipmentUnit $unit): string => $unit->shortCode->value, $pending))],
+                [ArrayParameterType::STRING],
+            );
+            $taken = array_flip($takenCodes);
+
+            $colliding = [];
+            foreach ($pending as $unit) {
+                $code = $unit->shortCode->value;
+                if (isset($taken[$code]) || isset($accepted[$code])) {
+                    $unit->drawNewShortCode();
+                    $colliding[] = $unit;
+                } else {
+                    $accepted[$code] = true;
+                }
+            }
+            $pending = $colliding;
+        }
     }
 }

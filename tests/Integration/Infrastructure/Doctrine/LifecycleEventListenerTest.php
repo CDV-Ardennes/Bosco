@@ -166,9 +166,11 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
         $this->equipmentRepository->save($equipment);
         $stateMachine = new StateMachine();
+        $shortCode = '';
 
-        $entries = $this->newEntries(function () use ($equipment, $stateMachine): void {
+        $entries = $this->newEntries(function () use ($equipment, $stateMachine, &$shortCode): void {
             $unit = $equipment->addUnit('M1', EquipmentState::InService);
+            $shortCode = $unit->shortCode->value;
             $this->equipmentRepository->save($equipment);
             $equipment->applyUnitTransition($stateMachine, $unit->id, EquipmentState::PUT_OUT_OF_SERVICE);
             $this->equipmentRepository->save($equipment);
@@ -178,7 +180,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
         self::assertSame(
             [
-                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "equipment_id": "'.$equipment->id.'", "status_comment": null, "attribute_values": [], "price_at_arrival": null}'],
+                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "short_code": "'.$shortCode.'", "equipment_id": "'.$equipment->id.'", "status_comment": null, "attribute_values": [], "price_at_arrival": null}'],
                 ['equipment_unit.changed', '{"state": ["in_service", "out_of_service"]}'],
                 ['equipment_unit.deleted', '{"label": "M1"}'],
             ],

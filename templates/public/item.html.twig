@@ -1,0 +1,42 @@
+{#
+ # The public page of an equipment or of a unit, which its QR code opens (ADR 0029). A pooled equipment without a unit
+ # has no state, so the page shows no state tag.
+ #}
+{% extends 'public/_layout.html.twig' %}
+
+{% set item_name %}{{ equipment.name }}{% if unit %} · {{ unit.label }}{% endif %}{% endset %}
+
+{% block title %}{{ item_name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <div>
+            <h1>{{ equipment.name }}</h1>
+            {% if unit %}
+                <p class="page-header__context">{{ 'public_item.unit'|trans({'%label%': unit.label}) }}</p>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if state %}
+        <section class="section" aria-labelledby="public-item-state">
+            <h2 id="public-item-state">{{ 'public_item.state'|trans }}</h2>
+            <p>{{ include('equipment/_state.html.twig', {value: state.value}) }}</p>
+            {% if status_comment %}
+                <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ status_comment }}</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if can_report or is_member %}
+        <div class="actions">
+            {% if can_report %}
+                {% set params = {slug: association.slug.value, id: equipment.id} %}
+                <a class="button" href="{{ unit ? path('defect_report_new_unit', params|merge({unitId: unit.id})) : path('defect_report_new', params) }}">{{ 'public_item.report'|trans }}</a>
+            {% endif %}
+            {% if is_member %}
+                <a class="button button--secondary" href="{{ path('equipment_show', {slug: association.slug.value, id: equipment.id}) }}">{{ 'public_item.show_in_bosco'|trans }}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

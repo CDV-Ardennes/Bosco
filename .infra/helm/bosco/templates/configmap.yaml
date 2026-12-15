@@ -7,6 +7,9 @@ metadata:
     {{- include "bosco.labels" . | nindent 4 }}
 data:
   DEFAULT_URI: https://bosco.cdv-ardennes.fr
+  # The host of the short URLs in the QR codes of the units (ADR 0029). Empty until the short domain has its DNS, its
+  # certificate and its HTTPRoute: the QR codes then use the main host.
+  SHORT_URL_HOST: ""
   # No migration creates the table of the Messenger messages. With auto_setup, the transport creates it on its first
   # use. The worker then waits for messages instead of failing, and is ready before the migration Job of the first
   # release, which Helm starts only when every pod is ready.

@@ -46,12 +46,16 @@ security:
 
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).
-    # The defect report form of an equipment is public (ADR 0017).
+    # The defect report form of an equipment is public (ADR 0017), and so are the public page of an item and the short
+    # URL of a unit (ADR 0029).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         # The files of the installable app (ADR 0025): the browser fetches them without the session.
         - { path: ^/(manifest\.webmanifest|sw\.js|offline)$, roles: PUBLIC_ACCESS }
         - { path: ^/[^/]+/signaler/, roles: PUBLIC_ACCESS }
+        - { path: ^/[^/]+/fiche/, roles: PUBLIC_ACCESS }
+        # Association slugs are lowercase, so "U" is never a slug.
+        - { path: ^/U/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

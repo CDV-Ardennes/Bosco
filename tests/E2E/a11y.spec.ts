@@ -106,8 +106,11 @@ for (const theme of ['light', 'dark']) {
         await expect(page.getByRole('region', { name: 'Assistant' })).toBeVisible();
         await check(page, phone);
 
-        // The public defect report form of the same equipment, without a session.
+        // The public page and the public defect report form of the same equipment, without a session.
         await page.context().clearCookies();
+        await page.goto(equipmentUrl.replace('/materiel/', '/fiche/'));
+        await expect(page.getByRole('link', { name: 'Signaler un problème' })).toBeVisible();
+        await check(page, phone);
         await page.goto(equipmentUrl.replace('/materiel/', '/signaler/'));
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await check(page, phone);

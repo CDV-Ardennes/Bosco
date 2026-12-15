@@ -456,9 +456,9 @@ defect_report:
         ignore: Ignorer
     qr_code:
         title: Signalement public
-        help: Imprimez ce QR code et collez-le sur le matériel. Toute personne qui le scanne peut signaler un problème, sans compte.
+        help: Imprimez ce QR code et collez-le sur le matériel. Toute personne qui le scanne voit l’état du matériel et peut signaler un problème, sans compte.
         alt: QR code du signalement de « %name% »
-        open: Ouvrir le formulaire public
+        open: Ouvrir la page publique
         download: Télécharger le QR code
         unit: QR code
         unit_label: QR code de l’unité %label%
@@ -476,6 +476,12 @@ defect_report:
         acknowledge_refused: Le signalement n’a pas pu être pris en compte. Il est déjà traité, ou le matériel ne peut pas passer à l’état « Hors-service ».
         ignored: Le signalement a été ignoré.
         already_processed: Le signalement est déjà traité.
+
+public_item:
+    unit: Unité %label%
+    state: État
+    report: Signaler un problème
+    show_in_bosco: Voir dans Bosco
 
 publisher:
     provided_by: Proposé par

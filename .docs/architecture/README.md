@@ -37,6 +37,7 @@ supersedes the old one, and set the status of the old one to
 | 0026 | [Maintenance](0026-maintenance.md)                           | Accepted |
 | 0027 | [Custom attributes](0027-custom-attributes.md)               | Accepted |
 | 0028 | [Deployment on Kubernetes with Helm](0028-deployment-on-kubernetes-with-helm.md) | Accepted |
+| 0029 | [Public item page and short QR codes](0029-public-item-page-and-short-qr-codes.md) | Accepted |
 
 ## Format
 

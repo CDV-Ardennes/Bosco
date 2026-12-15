@@ -6,6 +6,7 @@ namespace App\Domain\Model;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\ValueObject\AttributeValues;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Domain\ValueObject\ShortCode;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
@@ -25,6 +26,7 @@ use Symfony\Component\Clock\Clock;
 #[Entity]
 #[Table(name: 'equipment_unit')]
 #[UniqueConstraint(name: 'equipment_unit_label', columns: ['equipment_id', 'label'])]
+#[UniqueConstraint(name: 'equipment_unit_short_code', columns: ['short_code'])]
 class EquipmentUnit
 {
     public const int LABEL_MAX_LENGTH = 50;
@@ -39,6 +41,10 @@ class EquipmentUnit
 
     #[Column(length: self::LABEL_MAX_LENGTH)]
     public private(set) string $label;
+
+    /** Unique across all associations, because the short URL of the QR code has no slug (ADR 0029). It never changes. */
+    #[Column(type: 'short_code', length: ShortCode::LENGTH, options: ['fixed' => true])]
+    public private(set) ShortCode $shortCode;
 
     #[Column(length: 16, enumType: EquipmentState::class)]
     public private(set) EquipmentState $state;
@@ -83,12 +89,23 @@ class EquipmentUnit
         $this->id = EquipmentUnitId::create();
         $this->equipment = $equipment;
         $this->label = self::validLabel($label);
+        $this->shortCode = ShortCode::generate();
         $this->state = $state;
         $this->statusComment = $state->initialStatusComment($statusComment);
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->notes = self::validNotes($notes);
         $this->attributeValues = new AttributeValues();
         $this->createdAt = $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * Replaces the generated short code, when another unit already has it. The unit must not be saved yet.
+     *
+     * @internal use EquipmentRepository::save()
+     */
+    public function drawNewShortCode(): void
+    {
+        $this->shortCode = ShortCode::generate();
     }
 
     /**
