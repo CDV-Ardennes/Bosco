@@ -4,12 +4,12 @@
 
 {% block body %}
     <div class="login">
-        <header>
+        <header class="login__hero">
             <p class="login__brand">Bosco<span class="brand-dot">.</span></p>
             <p class="login__tagline">{{ 'login.tagline'|trans }}</p>
         </header>
 
-        <main id="content" tabindex="-1">
+        <main class="login__main" id="content" tabindex="-1">
             <form class="bib login__form" method="post" action="{{ path('login') }}">
                 <h1 class="login__title">{{ 'login.title'|trans }}</h1>
 
@@ -28,5 +28,9 @@
                 <button class="button" type="submit">{{ 'login.submit'|trans }}</button>
             </form>
         </main>
+
+        <footer class="login__footer">
+            {{ include('layout/_publisher.html.twig') }}
+        </footer>
     </div>
 {% endblock %}

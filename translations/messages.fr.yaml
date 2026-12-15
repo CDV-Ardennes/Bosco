@@ -413,6 +413,9 @@ defect_report:
         ignored: Le signalement a été ignoré.
         already_processed: Le signalement est déjà traité.
 
+publisher:
+    provided_by: Proposé par
+
 login:
     title: Connexion
     email: Adresse e-mail

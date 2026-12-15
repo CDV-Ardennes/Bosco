@@ -47,6 +47,7 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 
 - Name: Bosco.
 - Voice: plain, factual French. No marketing tone.
+- Developed and distributed by CDV Voile Ardennes. The CDV Voile Ardennes logo appears on the login page and at the bottom of the navigation.
 
 ## Evidence on Hand
 

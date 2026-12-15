@@ -118,5 +118,6 @@
         </fieldset>
         {% set logout_label %}{{ ux_icon('lucide:log-out', {class: 'sidebar__icon'}) }}<span class="sidebar__label">{{ 'navigation.logout'|trans }}</span>{% endset %}
         {{ logout_button(logout_label, attr: {class: 'sidebar__logout'}) }}
+        {{ include('layout/_publisher.html.twig', {class: 'sidebar__publisher'}) }}
     </footer>
 </aside>

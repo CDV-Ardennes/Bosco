@@ -48,36 +48,45 @@
     /* Auto: the device setting picks the light or the dark value of each light-dark() colour. */
     color-scheme: light dark;
 
-    /* Ground and plates */
-    --color-ground: light-dark(#f1f2ef, #1c1f1c);
-    --color-plate: light-dark(#fff, #272a27);
-    --color-sunk: light-dark(#e6e8e3, #212421);
-    --color-ink: light-dark(#111311, #f0f1ee);
-    --color-ink-soft: light-dark(#3a3e3b, #cfd2ce);
-    --color-muted: light-dark(#5c615d, #a7aca8);
-    --color-line: light-dark(#d9dbd5, #353935);
-    --color-on-ink: light-dark(#fff, #111311);
+    /* Ground and plates: the cool blue-grey of the CDV Voile Ardennes documents. */
+    --color-ground: light-dark(#eef2f6, #0d1a26);
+    --color-plate: light-dark(#fff, #16263a);
+    --color-sunk: light-dark(#e2e8ef, #122131);
+    --color-ink: light-dark(#0b1f33, #eef3f8);
+    --color-ink-soft: light-dark(#2f4560, #c9d5e2);
+    --color-muted: light-dark(#4f6278, #9fb2c6);
+    --color-line: light-dark(#d3dce6, #263a4f);
+    --color-on-ink: light-dark(#fff, #0b1f33);
 
-    /* Rail */
-    --color-rail: light-dark(#111311, #0b0c0b);
-    --color-rail-text: #e8e9e6;
-    --color-rail-muted: #a3a8a4;
-    --color-rail-hover: light-dark(#232623, #1d201d);
-    --color-rail-line: light-dark(#2e322e, #262926);
+    /* Brand: the navy of the CDV Voile Ardennes logo. It carries the actions: the primary button, the current page,
+       the focus ring. */
+    --color-brand: light-dark(#104273, #8cc4ec);
+    --color-brand-hover: light-dark(#1a5690, #b3d9f4);
+    --color-on-brand: light-dark(#fff, #0b1f33);
+
+    /* Rail: flat navy */
+    --color-rail: light-dark(#104273, #0a2a4a);
+    --color-rail-text: #e6eef6;
+    --color-rail-muted: #a9c3dc;
+    --color-rail-hover: light-dark(#18548c, #123a62);
+    --color-rail-line: light-dark(#2f6aa3, #1d4a75);
     --color-rail-current: #fff;
-    --color-rail-current-text: #111311;
+    --color-rail-current-text: #104273;
 
-    /* Brand mark and danger */
-    /* Text in red must keep a contrast of 4.5:1 on the ground, the plates and the red tint (WCAG 1.4.3). */
-    --color-red: light-dark(#d10027, #ff5a6d);
-    --color-red-tint: light-dark(#fde6ea, #3a1d22);
-    --color-on-red: light-dark(#fff, #111311);
+    /* Brand mark and danger: the red sail of the logo, darkened so that text in red keeps a contrast of 4.5:1 on the
+       ground, the plates and the red tint (WCAG 1.4.3). */
+    --color-red: light-dark(#d7141c, #ff6b72);
+    --color-red-tint: light-dark(#feeced, #3a1d22);
+    --color-on-red: light-dark(#fff, #0b1f33);
+    /* The full stop of the mark on the navy of the rail: the light red of the logo sail keeps a contrast of 3:1. */
+    --color-red-on-rail: light-dark(#f25655, #ff6b72);
 
-    /* Equipment states: the top band of a bib */
+    /* Equipment states: the top band of a bib. "Out" is the purple where the two sails of the logo overlap, because
+       blue is the brand. */
     --color-available: light-dark(#18804a, #46c47f);
     --color-available-tint: light-dark(#e2f2e8, #193225);
-    --color-out: light-dark(#1f4fa3, #7aa3f0);
-    --color-out-tint: light-dark(#e4ebf7, #1b2740);
+    --color-out: light-dark(#5b2a86, #b997e8);
+    --color-out-tint: light-dark(#efe7f7, #2a1f3a);
     --color-repair: var(--color-red);
     --color-repair-tint: var(--color-red-tint);
     --color-retired: var(--color-ink);
@@ -118,8 +127,8 @@
     --topbar-height: 3.5rem;
     /* The smallest touch target: 44 × 44 px. */
     --target-min: 2.75rem;
-    --shadow-plate: 0 1px 2px light-dark(rgb(17 19 17 / 0.12), rgb(0 0 0 / 0.5));
-    --shadow-lift: 0 6px 14px light-dark(rgb(17 19 17 / 0.14), rgb(0 0 0 / 0.55));
+    --shadow-plate: 0 1px 2px light-dark(rgb(11 31 51 / 0.12), rgb(0 0 0 / 0.5));
+    --shadow-lift: 0 6px 14px light-dark(rgb(11 31 51 / 0.14), rgb(0 0 0 / 0.55));
     --band-text: 1.5rem;
 
     /* The safe areas of a device with a notch or a home indicator, when the app runs installed (viewport-fit=cover). */

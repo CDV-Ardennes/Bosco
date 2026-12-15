@@ -59,28 +59,28 @@
     min-width: var(--target-min);
     min-height: var(--target-min);
     padding: var(--space-2) var(--space-5);
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-brand);
     border-radius: var(--radius-control);
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
     font-weight: 700;
     text-decoration: none;
     transition: background-color var(--duration) var(--ease), color var(--duration) var(--ease);
 }
 
 .button:hover {
-    background-color: var(--color-ink-soft);
-    border-color: var(--color-ink-soft);
+    background-color: var(--color-brand-hover);
+    border-color: var(--color-brand-hover);
 }
 
 .button--secondary {
     background-color: transparent;
-    color: var(--color-ink);
+    color: var(--color-brand);
 }
 
 .button--secondary:hover {
     background-color: var(--color-sunk);
-    border-color: var(--color-ink);
+    border-color: var(--color-brand);
 }
 
 .button--danger {
@@ -107,7 +107,7 @@
     gap: var(--space-3);
 }
 
-/* Pager: the page links under a long list (templates/_pager.html.twig). The current page is an ink plate. */
+/* Pager: the page links under a long list (templates/_pager.html.twig). The current page is a navy plate. */
 
 .pager {
     display: flex;
@@ -133,14 +133,14 @@
 }
 
 a.pager__item:hover {
-    border-color: var(--color-ink);
+    border-color: var(--color-brand);
     background-color: var(--color-sunk);
 }
 
 .pager__item--current {
-    border-color: var(--color-ink);
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
 }
 
 .pager__item--step {
@@ -300,11 +300,11 @@ a.pager__item:hover {
 
 /*
  * Bib: the signature of Bosco. A white plate with two pin holes and a coloured band on top.
- * The band colour carries the state of the equipment, and stays ink when there is no state.
+ * The band colour carries the state of the equipment, and stays navy when there is no state.
  */
 
 .bib {
-    --bib-band: var(--color-ink);
+    --bib-band: var(--color-brand);
     position: relative;
     display: grid;
     align-content: start;
@@ -377,7 +377,7 @@ a.pager__item:hover {
 
 /*
  * A banded bib prints a word in its band, like the event name on a race bib.
- * Categories use it for their tracking mode: the band stays ink, because band colours mean equipment states.
+ * Categories use it for their tracking mode: the band stays navy, because band colours mean equipment states.
  */
 
 .bib--banded {
@@ -445,7 +445,7 @@ a.pager__item:hover {
 }
 
 .bib:has(a:focus-visible) {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
 }
 
@@ -742,11 +742,11 @@ h2 > .count {
 }
 
 .choice:has(:checked) {
-    border-color: var(--color-ink);
+    border-color: var(--color-brand);
 }
 
 .choice:has(:focus-visible) {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
 }
 
@@ -1151,8 +1151,8 @@ form.plate {
 
 .chat-message--user {
     align-self: flex-end;
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
 }
 
 .chat-message__text {

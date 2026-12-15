@@ -21,8 +21,8 @@ body {
 }
 
 ::selection {
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
 }
 
 h1,
@@ -66,7 +66,7 @@ a:hover {
 }
 
 :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
 }
 
@@ -90,8 +90,8 @@ a:hover {
     min-height: var(--target-min);
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-control);
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
     font-weight: 700;
 }
 
@@ -106,7 +106,7 @@ a:hover {
 }
 
 .skip-link:focus-visible {
-    outline-color: var(--color-ink);
+    outline-color: var(--color-brand);
 }
 
 /* The target of the skip link. It is not a control, so it has no focus ring. */
@@ -242,7 +242,7 @@ table {
     }
 
     th {
-        border-bottom: 2px solid var(--color-ink);
+        border-bottom: 2px solid var(--color-brand);
         background-color: var(--color-sunk);
         font-size: var(--text-xs);
         font-weight: 600;
@@ -376,7 +376,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
     outline: 0;
-    box-shadow: 0 0 0 2px var(--color-plate), 0 0 0 4px var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-plate), 0 0 0 4px var(--color-brand);
 }
 
 input[aria-invalid="true"],
@@ -393,10 +393,10 @@ input[type="file"] {
 input[type="file"]::file-selector-button {
     margin-right: var(--space-3);
     padding: var(--space-2) var(--space-4);
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-brand);
     border-radius: var(--radius-control);
     background-color: transparent;
-    color: var(--color-ink);
+    color: var(--color-brand);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
@@ -412,7 +412,7 @@ input[type="checkbox"] {
     width: 1.125rem;
     height: 1.125rem;
     margin: 0;
-    accent-color: var(--color-ink);
+    accent-color: var(--color-brand);
 }
 
 .field__errors {
@@ -438,7 +438,7 @@ form > button[type="submit"]:not([class]) {
     padding: var(--space-3) var(--space-5);
     border: 0;
     border-radius: var(--radius-control);
-    background-color: var(--color-ink);
-    color: var(--color-on-ink);
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
     font-weight: 700;
 }

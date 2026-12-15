@@ -1,6 +1,6 @@
 /*
  * App shell (ADR 0025). On a phone: a top bar with the brand and the menu button, and the navigation in a drawer over
- * the page (drawer_controller.js). From 64rem: the black sidebar on the left, which collapses into an icon rail
+ * the page (drawer_controller.js). From 64rem: the navy sidebar on the left, which collapses into an icon rail
  * (rail_controller.js), and the page on the right.
  */
 
@@ -56,6 +56,10 @@ html:has(> body > .app) {
 
 .brand-dot {
     color: var(--color-red);
+}
+
+:is(.topbar, .sidebar, .login__hero) .brand-dot {
+    color: var(--color-red-on-rail);
 }
 
 /* The square buttons of the shell: menu, close and collapse. */
@@ -174,7 +178,7 @@ html:has(> body > .app) {
     height: 2.5rem;
     border-radius: 50%;
     background-color: #fff;
-    color: #111311;
+    color: #0b1f33;
     font-family: var(--font-number);
     font-size: var(--text-sm);
     font-weight: 700;
@@ -367,6 +371,29 @@ html:has(> body > .app) {
     background-color: var(--color-rail-hover);
 }
 
+/* The credit of CDV Voile Ardennes (templates/layout/_publisher.html.twig), on the navy of the rail or of the login. */
+
+.publisher {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--target-min);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    color: var(--color-rail-muted);
+    font-size: var(--text-xs);
+    text-decoration: none;
+}
+
+.publisher__logo {
+    width: 6rem;
+    height: auto;
+}
+
+.sidebar__publisher {
+    justify-self: start;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .js .sidebar,
     .js .app[data-drawer-open] .sidebar {
@@ -429,6 +456,8 @@ html:has(> body > .app) {
 
     .sidebar__nav {
         overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-rail-line) transparent;
     }
 
     .app__main {
@@ -455,7 +484,7 @@ html:has(> body > .app) {
         padding-inline: var(--space-3);
     }
 
-    :root[data-rail="collapsed"] :is(.sidebar__brand, .sidebar__user, .theme-switch, .sidebar__collapse-icon) {
+    :root[data-rail="collapsed"] :is(.sidebar__brand, .sidebar__user, .theme-switch, .sidebar__publisher, .sidebar__collapse-icon) {
         display: none;
     }
 
