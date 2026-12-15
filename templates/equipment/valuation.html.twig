@@ -15,6 +15,9 @@
             <h1>{{ 'equipment.valuation.title'|trans }}</h1>
             <p class="page-header__context">{{ 'equipment.valuation.context'|trans({'%date%': today|date('d/m/Y')}) }}</p>
         </div>
+        <div class="actions">
+            <a class="button button--secondary" href="{{ path('inventory_book', slug) }}">{{ 'inventory_book.title'|trans }}</a>
+        </div>
     </header>
 
     {% if valuation.incompleteCount > 0 %}

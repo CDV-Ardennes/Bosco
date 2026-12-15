@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Repository;
 
 use App\Domain\Exception\MaintenanceException;
+use App\Domain\Model\EquipmentState;
 use App\Domain\Model\Maintenance;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\ValueObject\Id\AssociationId;
@@ -11,6 +12,7 @@ use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\MaintenanceId;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\EquipmentIdType;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Pagerfanta\Doctrine\ORM\QueryAdapter;
@@ -35,6 +37,42 @@ final readonly class DoctrineMaintenanceRepository implements MaintenanceReposit
     {
         /** @var list<Maintenance> $maintenances */
         $maintenances = $this->listQuery($associationId, $equipmentId)->getQuery()->getResult();
+
+        return $maintenances;
+    }
+
+    public function listLatestByEquipment(AssociationId $associationId, int $perEquipment): array
+    {
+        // DQL has no window function: the ids come from SQL, then DQL loads the maintenances with their operations.
+        $ids = $this->em->getConnection()->fetchFirstColumn(
+            <<<'SQL'
+                SELECT id FROM (
+                    SELECT m.id, ROW_NUMBER() OVER (PARTITION BY m.equipment_id ORDER BY m.date DESC, m.id DESC) AS position
+                    FROM maintenance m
+                    JOIN equipment e ON e.id = m.equipment_id
+                    LEFT JOIN equipment_unit u ON u.id = m.equipment_unit_id
+                    WHERE m.association_id = :association
+                        AND (e.state IS NULL OR e.state <> :decommissioned)
+                        AND (u.id IS NULL OR u.state <> :decommissioned)
+                ) ranked
+                WHERE position <= :limit
+                SQL,
+            [
+                'association' => (string) $associationId,
+                'decommissioned' => EquipmentState::Decommissioned->value,
+                'limit' => $perEquipment,
+            ],
+        );
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<Maintenance> $maintenances */
+        $maintenances = $this->listQuery($associationId, null)
+            ->andWhere('m.id IN (:ids)')
+            ->setParameter('ids', $ids, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
 
         return $maintenances;
     }

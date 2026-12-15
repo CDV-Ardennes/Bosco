@@ -170,6 +170,38 @@ final class DoctrineMaintenanceRepositoriesTest extends KernelTestCase
         self::assertSame(3, $this->maintenanceRepository->paginate($this->association->id, $boat->id, 1, 25)->getNbResults());
     }
 
+    public function testItListsTheLatestMaintenancesOfEachEquipment(): void
+    {
+        $boat = $this->boat('Newmatic');
+        $retired = $this->boat('Vieux zodiac');
+        $vests = $this->pooled('M4', 'M5');
+        foreach (['2026-01-17', '2026-02-14', '2025-07-26', '2026-03-01'] as $date) {
+            MaintenanceFactory::createOne(['equipment' => $boat, 'date' => new \DateTimeImmutable($date), 'operations' => [['A', null, 100], ['B', null, 200]]]);
+        }
+        MaintenanceFactory::createOne(['equipment' => $retired, 'date' => new \DateTimeImmutable('2026-03-01')]);
+        MaintenanceFactory::createOne(['equipment' => $vests, 'date' => new \DateTimeImmutable('2026-01-01')]);
+        MaintenanceFactory::createOne(['equipment' => $vests, 'unit' => $vests->unitByLabel('M4'), 'date' => new \DateTimeImmutable('2026-02-01')]);
+        MaintenanceFactory::createOne(['equipment' => $vests, 'unit' => $vests->unitByLabel('M5'), 'date' => new \DateTimeImmutable('2026-03-01')]);
+        MaintenanceFactory::createOne(['date' => new \DateTimeImmutable('2026-03-02')]);
+        $stateMachine = self::getContainer()->get(StateMachine::class);
+        $retired->applyTransition($stateMachine, EquipmentState::DECOMMISSION);
+        $vests->applyUnitTransition($stateMachine, $vests->unitByLabel('M5')->id, EquipmentState::DECOMMISSION);
+        $equipmentRepository = self::getContainer()->get(EquipmentRepository::class);
+        $equipmentRepository->save($retired);
+        $equipmentRepository->save($vests);
+        $this->em->clear();
+
+        $maintenances = $this->maintenanceRepository->listLatestByEquipment($this->association->id, 3);
+
+        // The fourth maintenance of the boat, the decommissioned boat and unit, and the other association are left out.
+        self::assertSame(
+            [['Newmatic', null, '2026-03-01'], ['Newmatic', null, '2026-02-14'], ['Gilets M', 'M4', '2026-02-01'], ['Newmatic', null, '2026-01-17'], ['Gilets M', null, '2026-01-01']],
+            array_map(static fn (Maintenance $maintenance): array => [$maintenance->equipment->name, $maintenance->unit?->label, $maintenance->date->format('Y-m-d')], $maintenances),
+        );
+        self::assertCount(2, $maintenances[0]->operations());
+        self::assertSame([], $this->maintenanceRepository->listLatestByEquipment(AssociationFactory::createOne()->id, 3));
+    }
+
     public function testRemovingAMaintenanceRemovesItsOperations(): void
     {
         $boat = $this->boat('Newmatic');

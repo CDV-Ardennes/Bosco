@@ -50,7 +50,7 @@ final class NavigationTest extends WebTestCase
         );
     }
 
-    public function testAnAdminSeesTheMaintenanceTheValuationAndTheNotifications(): void
+    public function testAnAdminSeesTheMaintenanceTheValuationTheInventoryBookAndTheNotifications(): void
     {
         $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
 
@@ -65,6 +65,7 @@ final class NavigationTest extends WebTestCase
                     ['Signalements', '/club-de-voile/signalements'],
                     ['Maintenance', '/club-de-voile/maintenance'],
                     ['Valorisation', '/club-de-voile/materiel/valorisation'],
+                    ['Livret d’inventaire', '/club-de-voile/livret-inventaire'],
                 ]],
                 ['Notifications', '/club-de-voile/notifications'],
                 ['Jetons d’accès', '/club-de-voile/jetons'],
@@ -81,6 +82,16 @@ final class NavigationTest extends WebTestCase
 
         self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
         self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Valorisation');
+    }
+
+    public function testTheInventoryBookIsTheOnlyCurrentPageOnTheInventoryBook(): void
+    {
+        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+
+        $this->client->request('GET', '/club-de-voile/livret-inventaire');
+
+        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
+        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Livret d’inventaire');
     }
 
     public function testItMarksTheCurrentPage(): void
