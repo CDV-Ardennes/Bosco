@@ -344,7 +344,10 @@
     background-color: #fff;
 }
 
-/* The card that prints the QR code on one A4 page. On paper, the page shows the card only. */
+/*
+ * The card that prints the QR code on one A4 page. On paper, the page shows the card only. The page has no margin, so
+ * that the browser has no room for its headers and footers: the padding of the card is the white margin of the paper.
+ */
 
 .qr-print {
     display: grid;
@@ -381,6 +384,11 @@
     background-color: #fff;
 }
 
+@page qr-card {
+    size: A4;
+    margin: 0;
+}
+
 @media print {
     @page {
         size: A4;
@@ -390,6 +398,7 @@
     html:has(.qr-print),
     body:has(.qr-print) .app {
         display: block;
+        min-height: 0;
         background: none;
     }
 
@@ -399,22 +408,30 @@
         color: #0b1f33;
     }
 
-    body:has(.qr-print) :is(.sidebar, .topbar),
+    body:has(.qr-print) :is(.sidebar, .topbar, .chat),
     body:has(.qr-print) .app__main > :not(.qr-print) {
         display: none;
     }
 
     body:has(.qr-print) .app__main {
+        display: block;
         max-width: none;
         padding: 0;
     }
 
+    /* On .app, not on the card: Firefox prints the card on a page with the default margins otherwise. */
+    body:has(.qr-print) .app {
+        page: qr-card;
+    }
+
+    /* 1 mm less than the page, so that a rounding of the browser doesn't add a blank second page. */
     .qr-print {
+        box-sizing: border-box;
         gap: 12mm;
         max-width: none;
-        min-height: 267mm;
+        min-height: 296mm;
         align-content: center;
-        padding: 0;
+        padding: 15mm;
         background: none;
         box-shadow: none;
         color: inherit;
@@ -441,25 +458,30 @@
 }
 
 /*
- * The sticker sheet of the units (issue #36): a 40 × 40 mm sticker per unit, with its QR code and its label.
- * Dashed cut marks separate the stickers: each sticker draws its right and bottom lines, and the stickers of the
- * first row and of the first column draw the top and left lines, so that two neighbours share one line. On screen,
- * the sheet shows the stickers at their printed size, on white paper in both themes.
+ * The sticker sheet of the units (issue #36): a 40 × 40 mm sticker per unit, with its QR code and its label. The
+ * stickers flow in one grid, and the browser makes the pages (issue #75). On screen, the sheet shows the stickers at
+ * their printed size, 4 per row as on an A4 page, on white paper in both themes. The sample of the design system uses
+ * .sticker-sample, because the print rules of .sticker-sheet hide the rest of the page.
+ *
+ * Dashed cut marks frame each sticker. A sticker is one line wider and higher than its 40 mm grid cell, and a
+ * negative margin of half a line centres it on the cell: the lines of two neighbours overlap, and the paper shows one
+ * line between them.
  */
 
-.sticker-sheet {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-5);
-    overflow-x: auto;
-}
-
-.sticker-sheet__page {
+.sticker-sheet,
+.sticker-sample {
     display: grid;
     grid-template-columns: repeat(4, 40mm);
+    grid-auto-rows: 40mm;
     width: max-content;
+    padding: 0.1mm;
     background-color: #fff;
     color: #0b1f33;
+}
+
+.sticker-sheet {
+    max-width: 100%;
+    overflow-x: auto;
 }
 
 .sticker {
@@ -469,22 +491,13 @@
     align-items: center;
     justify-content: center;
     gap: 1mm;
-    width: 40mm;
-    height: 40mm;
-    margin: 0;
+    width: 40.2mm;
+    height: 40.2mm;
+    margin: -0.1mm;
     padding: 2mm;
     overflow: hidden;
-    border-right: 0.2mm dashed #4f6278;
-    border-bottom: 0.2mm dashed #4f6278;
+    border: 0.2mm dashed #4f6278;
     break-inside: avoid;
-}
-
-.sticker:nth-child(-n + 4) {
-    border-top: 0.2mm dashed #4f6278;
-}
-
-.sticker:nth-child(4n + 1) {
-    border-left: 0.2mm dashed #4f6278;
 }
 
 /* A label on two or three lines makes the QR code smaller, so that the label never leaves the sticker. */
@@ -512,18 +525,21 @@
 }
 
 /*
- * A named page, so that its margins don't change the page of the QR code card. The printable area is
- * 190 × 281 mm: 4 columns and 7 rows of 40 mm, so 28 stickers per page, the size of a batch in the template.
+ * A named page with no margin, so that the browser has no room for its headers and footers. The padding of the sheet
+ * is the white margin of the paper, and repeats on each page. The printable area is 190 × 281 mm: at a scale of
+ * 100 %, 4 columns and 7 rows of 40 mm, so 28 stickers per page. At a higher scale, fewer columns fit, and the
+ * stickers wrap.
  */
 @page sticker-sheet {
     size: A4;
-    margin: 8mm 10mm;
+    margin: 0;
 }
 
 @media print {
     html:has(.sticker-sheet),
     body:has(.sticker-sheet) .app {
         display: block;
+        min-height: 0;
         background: none;
     }
 
@@ -532,36 +548,38 @@
         color: #0b1f33;
     }
 
-    body:has(.sticker-sheet) :is(.sidebar, .topbar),
+    body:has(.sticker-sheet) :is(.sidebar, .topbar, .chat),
     body:has(.sticker-sheet) .app__main > :not(.sticker-sheet) {
         display: none;
     }
 
     body:has(.sticker-sheet) .app__main {
+        display: block;
         max-width: none;
         padding: 0;
     }
 
-    .sticker-sheet {
-        display: block;
-        overflow: visible;
+    /* On .app, not on the sheet: Firefox prints the first page with the default margins otherwise. */
+    body:has(.sticker-sheet) .app {
         page: sticker-sheet;
     }
 
-    .sticker-sheet__page {
-        margin-inline: auto;
-        break-after: page;
-    }
-
-    .sticker-sheet__page:last-child {
-        break-after: auto;
+    .sticker-sheet {
+        grid-template-columns: repeat(auto-fill, 40mm);
+        justify-content: center;
+        width: auto;
+        max-width: none;
+        overflow: visible;
+        padding: 8mm 10mm;
+        box-decoration-break: clone;
     }
 }
 
 /*
  * The inventory book of the association (issue #56). On screen, the book reads as one long page. On paper, the cover
- * and the table of contents fill the first pages, each category starts on a new page, and an equipment block doesn't
- * break across two pages when it fits on one.
+ * and the table of contents fill the first two pages, and each category starts on a new page. An equipment follows the
+ * previous one, and breaks across two pages between its parts only: a part doesn't break, except a part with a table,
+ * whose table breaks between two rows (issue #75).
  */
 
 .inventory-book {
@@ -655,7 +673,12 @@
     font-size: var(--text-md);
 }
 
-.inventory-book__equipment > p {
+.inventory-book__part {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.inventory-book__part > p {
     margin: 0;
 }
 
@@ -695,6 +718,7 @@
     html:has(.inventory-book),
     body:has(.inventory-book) .app {
         display: block;
+        min-height: 0;
         background: none;
     }
 
@@ -707,7 +731,9 @@
         display: none;
     }
 
+    /* Firefox prints blank pages when the book is in a grid. */
     body:has(.inventory-book) .app__main {
+        display: block;
         max-width: none;
         padding: 0;
     }
@@ -746,10 +772,10 @@
     }
 
     .inventory-book__equipment {
+        display: block;
         margin-bottom: 6mm;
         padding-bottom: 6mm;
         border-bottom: 0.3mm solid var(--color-line);
-        break-inside: avoid;
     }
 
     .inventory-book__equipment:last-child {
@@ -758,8 +784,37 @@
         border-bottom: 0;
     }
 
-    .inventory-book :is(h3, h4) {
-        break-after: avoid;
+    .inventory-book__part {
+        display: block;
+        break-inside: avoid;
+    }
+
+    .inventory-book__part + .inventory-book__part {
+        margin-top: 5mm;
+    }
+
+    .inventory-book__part > * + * {
+        margin-top: 2.5mm;
+    }
+
+    .inventory-book__part:has(> table) {
+        break-inside: auto;
+    }
+
+    /*
+     * Firefox ignores break-after: avoid, and breaks between the header row and the first row of a table. The heading
+     * of a table keeps 40 mm below it, the height of the header row and of a first row of a few lines, and goes to
+     * the next page with its table when this room is missing.
+     */
+    .inventory-book__part:has(> table) > h4 {
+        break-inside: avoid;
+    }
+
+    .inventory-book__part:has(> table) > h4::after {
+        content: "";
+        display: block;
+        height: 40mm;
+        margin-bottom: -40mm;
     }
 
     .inventory-book a {

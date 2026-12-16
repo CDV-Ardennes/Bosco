@@ -4,6 +4,7 @@
 - Date: 2026-12-14
 - Amended: 2026-12-15 (the QR codes open the public page of the item, issue #66,
   ADR 0029)
+- Amended: 2026-12-16 (the sticker sheet is one grid, issue #75)
 
 ## Context
 
@@ -81,6 +82,11 @@ another aggregate.
   the URL of the form. Nothing is stored. The equipment page shows the QR code of the
   equipment, and each unit that is not decommissioned has a link to its own QR
   code.
+- The sticker sheet prints a 40 × 40 mm sticker for each unit that is not
+  decommissioned. The stickers flow in one grid, and the browser makes the
+  pages: 28 stickers on an A4 page at a scale of 100 %, and fewer per row at a
+  higher scale. The page has no margin, so that the browser prints no headers
+  and footers.
 
 ### Triage
 

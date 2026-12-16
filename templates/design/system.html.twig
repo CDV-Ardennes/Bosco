@@ -258,15 +258,15 @@
 
         <section class="section" aria-labelledby="guide-stickers">
             <h2 id="guide-stickers">Planche d’étiquettes <span class="guide__sample">Exemple</span></h2>
-            {# The page of the sheet without the .sticker-sheet wrapper, whose print rules would hide this guide. The grey squares stand for the QR codes. #}
-            <section class="sticker-sheet__page">
+            {# .sticker-sample, not .sticker-sheet, whose print rules would hide this guide. The grey squares stand for the QR codes. #}
+            <div class="sticker-sample">
                 {% for label in ['M1', 'M2', 'Gilet enfant 12'] %}
                     <figure class="sticker">
                         <span class="sticker__placeholder"></span>
                         <figcaption class="sticker__label">{{ label }}</figcaption>
                     </figure>
                 {% endfor %}
-            </section>
+            </div>
         </section>
     </div>
 {% endblock %}

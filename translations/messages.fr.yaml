@@ -203,6 +203,7 @@ equipment:
 inventory_book:
     title: Livret d’inventaire
     hint: Imprimez cette page ou enregistrez-la en PDF avec la commande Imprimer du navigateur (Ctrl+P). Chaque catégorie commence sur une nouvelle page.
+    headers_footers_hint: Pour un livret sans en-têtes ni pieds de page, décochez l’option « En-têtes et pieds de page » dans la fenêtre d’impression.
     empty: Aucun matériel dans le livret.
     toc: Sommaire
     equipment_count: '{0}Aucun matériel|{1}1 matériel|]1,Inf[%count% matériels'
@@ -470,6 +471,7 @@ defect_report:
         print_units: Imprimer les QR codes des unités
         sheet_title: QR codes des unités de « %name% »
         sheet_hint: Imprimez cette page avec Ctrl+P (⌘+P sur Mac), à l’échelle 100 %. Chaque étiquette mesure 40 × 40 mm. Découpez-les le long des pointillés.
+        headers_footers_hint: Pour une impression sans en-têtes ni pieds de page, décochez l’option « En-têtes et pieds de page » dans la fenêtre d’impression.
     flash:
         acknowledged: Le signalement a été pris en compte.
         acknowledged_out_of_service: Le signalement a été pris en compte, et le matériel est passé à l’état « Hors-service ».
