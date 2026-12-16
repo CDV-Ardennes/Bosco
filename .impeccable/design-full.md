@@ -238,7 +238,7 @@ components:
 
 Every piece of equipment wears its number like a race bib or a sail number: big, dark, unmissable, with a coloured band on top that says its state. The bib is the one of a CDV Voile Ardennes regatta. A flat navy rail runs on the left, the ground is a cool blue-grey, and white plates are pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.
 
-Bosco is developed and distributed by CDV Voile Ardennes, so the whole world uses the colours of the committee: the navy of its logo carries the rail and every action, and the red sail of its logo is Bosco's mark, the full stop of "Bosco.". The logo itself and its sails appear in two places only: the credit "Proposé par CDV Voile Ardennes" and the login page.
+Bosco is developed and distributed by CDV Voile Ardennes, so the whole world uses the colours of the committee: the navy of its logo carries the rail and every action, and the red sail of its logo is Bosco's mark, the full stop of "Bosco.". The logo itself appears in the credit "Proposé par CDV Voile Ardennes" only, and the gradients of its sails only on the login tags.
 
 The system refuses the category default of a SaaS admin: grey KPI tiles, a decorative blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state. Navy is for actions, and red is for Bosco's mark and for what needs attention.
 
@@ -248,9 +248,9 @@ Light and dark follow the device setting (`prefers-color-scheme`) by default, th
 - White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.
 - Archivo for text, Archivo Narrow for numbers only.
 - CDV navy for the rail and every action, red for Bosco's mark and for what needs attention.
-- The CDV Voile Ardennes logo only in the credit, and its sails only on the login page.
+- The CDV Voile Ardennes logo only in the credit, and the gradients of its sails only on the login tags.
 - One motion duration and one easing.
-- Flat, with one soft plate shadow; the login sails are the only gradient.
+- Flat, with one soft plate shadow; the login tags are the only gradient.
 
 ## Colors
 
@@ -281,7 +281,7 @@ The navy and red of CDV Voile Ardennes on a cool blue-grey ground, with four sta
 
 ### CDV Voile Ardennes identity
 - **Logo:** `cdv-voile-ardennes.svg` (colours, on white) and `cdv-voile-ardennes-light.svg` (white lettering, for navy). Bosco shows only the light variant, in the credit. The colour variant appears only in the style guide.
-- **Sails:** `login-sails.svg` holds the sails of the logo, from the logo's own vectors, with their radial and linear gradients (blues, the red sail from #F25655 through #ED1C24 to #910F14, and purple).
+- **Tags:** `login-tags.svg` draws two tilted equipment tags with a punched hole, in the gradients of the logo: the radial blue of its sails on the big tag, the red sail from #F25655 through #ED1C24 to #910F14 on the small tag, and purple where the tags overlap. The tags stand for the inventory, so the motif fits every association, not only sailing clubs.
 - **Icons:** the favicon, the Apple touch icon and the PWA icons are a navy square (#104273) with the white B of Archivo and a light red dot (#f25655). The QR code logo is the ink B with the red dot on white. The manifest theme colour is #104273 and its background colour #eef2f6. The `theme-color` meta is #104273 in light and #0a2a4a in dark.
 
 ### Named Rules
@@ -293,7 +293,7 @@ The navy and red of CDV Voile Ardennes on a cool blue-grey ground, with four sta
 
 **The Credit Rule.** The CDV Voile Ardennes logo appears only in the "Proposé par" credit (`templates/layout/_publisher.html.twig`), in its light variant on navy: on the login page, and at the foot of the expanded rail and of the phone drawer. The collapsed rail hides it.
 
-**The Sail Rule.** The logo sails (`login-sails.svg`) decorate the login page only, and they are the only gradient of Bosco. #ED1C24 and the sail gradients live only in the logo and this motif, never in text, buttons or states. The hard-stop `linear-gradient()` fills of the bib band, the state tag and the rail column are flat colour, not gradients.
+**The Tag Rule.** The login tags (`login-tags.svg`) decorate the login page only, and they are the only gradient of Bosco. #ED1C24 and the logo gradients live only in the logo and this motif, never in text, buttons or states. The hard-stop `linear-gradient()` fills of the bib band, the state tag and the rail column are flat colour, not gradients.
 
 ## Typography
 
@@ -427,8 +427,8 @@ Flat navy. From top to bottom: the header with the "Bosco." mark (800, 1.75rem, 
 
 ### Login page
 The cover of a CDV Voile Ardennes document.
-- **Phone:** a navy band at the top (at least 12rem high), with the sails bleeding off its right edge, the white "Bosco." mark (3rem) with its red-on-rail full stop, and the tagline in rail text. The login bib sits on the ground under it (at most 26rem wide), and the credit closes the page in a navy strip.
-- **From 64rem:** the navy panel takes the left three fifths of the screen (`3fr` against `2fr`) and its full height. The sails bleed off its left edge. The mark (4.5rem), the tagline and, at the bottom, the credit sit in the right part of the panel (from 54% of its width). The login bib is centred on the ground to the right, with its navy band and its navy primary button.
+- **Phone:** a navy band at the top (at least 12rem high), with the tags bleeding off its right edge, the white "Bosco." mark (3rem) with its red-on-rail full stop, and the tagline in rail text. The login bib sits on the ground under it (at most 26rem wide), and the credit closes the page in a navy strip.
+- **From 64rem:** the navy panel takes the left three fifths of the screen (`3fr` against `2fr`) and its full height. The tags bleed off its left edge. The mark (4.5rem), the tagline and, at the bottom, the credit sit in the right part of the panel (from 54% of its width). The login bib is centred on the ground to the right, with its navy band and its navy primary button.
 - The focus outline is white on the navy credit strip.
 
 ### Club badge
@@ -471,8 +471,8 @@ Flashes are 4px-radius boxes with a 1px border: green border and green tint for 
 - **Don't** use green, purple or red for decoration, links, charts or headings; they are equipment states.
 - **Don't** use blue or navy as an equipment state; navy is the brand and carries the actions.
 - **Don't** use red for a positive or primary action.
-- **Don't** put #ED1C24 or the sail gradients in text, buttons or states; they live only in the logo and the login sails.
-- **Don't** add a gradient outside the login sails, a second accent colour or a grey KPI tile.
+- **Don't** put #ED1C24 or the logo gradients in text, buttons or states; they live only in the logo and the login tags.
+- **Don't** add a gradient outside the login tags, a second accent colour or a grey KPI tile.
 - **Don't** add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - **Don't** use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.
 - **Don't** show a club colour or theme: club identity is the logo only.

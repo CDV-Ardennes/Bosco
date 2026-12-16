@@ -243,7 +243,7 @@ Rules:
 - The One Red Rule. Red is Bosco's mark and the signal "look at this": to repair, missing, delete, error, late, a count to handle.
 - The Navy Action Rule. The primary button, the current page of the pager, the focus ring, the text selection and the band of a bib without a state are CDV navy (`--color-brand`). Secondary buttons are outlined in navy.
 - The Credit Rule. The CDV Voile Ardennes logo appears only in the "Proposé par" credit, in its light variant on navy: on the login page and at the foot of the expanded rail and of the phone drawer.
-- The Sail Rule. The logo sails (`login-sails.svg`) decorate the login page only. They are the only gradient of Bosco.
+- The Tag Rule. The login tags (`login-tags.svg`) decorate the login page only. They are the only gradient of Bosco.
 - The Narrow Number Rule. Numbers that identify or count equipment are set in Archivo Narrow 700 with tabular figures.
 - The Pinned Plate Rule. A plate lifts only when the whole plate is a link and the pointer is on it.
 - The Thumb Rule. The CSS is mobile-first from 320 px, with `min-width` queries at 40rem and 64rem only. Every control is a touch target of 44 × 44 px at least (`--target-min`), and a table of a list becomes cards on a phone (ADR 0025).
@@ -251,8 +251,8 @@ Don't:
 - Don't use green, purple or red for decoration, links, charts or headings; they are equipment states.
 - Don't use blue or navy as an equipment state; navy is the brand and carries the actions.
 - Don't use red for a positive or primary action.
-- Don't put #ED1C24 or the sail gradients in text, buttons or states; they live only in the logo and the login sails.
-- Don't add a gradient outside the login sails, a second accent colour or a grey KPI tile.
+- Don't put #ED1C24 or the logo gradients in text, buttons or states; they live only in the logo and the login tags.
+- Don't add a gradient outside the login tags, a second accent colour or a grey KPI tile.
 - Don't add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - Don't use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.
 - Don't show a club colour or theme: club identity is the logo only.
