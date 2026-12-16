@@ -50,10 +50,25 @@ checked the keyboard navigation or the accessibility of the pages (issue #41).
   stays in the drawer. Escape, a tap outside, the close button and a navigation
   close the drawer, and the focus goes back to the menu button.
 - The `rail` controller collapses the sidebar into an icon rail. The rail shows
-  the icons of the items, the expand button and the logout button. The label of
+  the icons of the items, the expand button and the user button. The label of
   each item stays in the page, visually hidden, as its accessible name and its
-  tooltip. The user block and the theme switch show only in the expanded
-  sidebar.
+  tooltip.
+- The bottom of the sidebar holds the user button and the credit of CDV Voile
+  Ardennes (issue #67). The user button opens the user menu, a popover above
+  the button, placed with CSS anchor positioning like the action menu. The menu
+  holds the email and the association of the user, the access tokens for a
+  member of an association, the theme switch and the logout button. The user
+  button is the same on the rail and in the drawer, so the menu is reachable
+  everywhere. While a popover is open, Escape closes the popover and not the
+  drawer.
+- The access tokens are a setting of the user, not a page of the association:
+  they are in the user menu, not in the navigation. On their pages, the user
+  button is marked as current.
+- The name of the association shows on 2 lines at most in the club block. The
+  `title` of the block gives the full name.
+- At 1366 × 650 px (a laptop screen with the browser bars), every link of the
+  navigation of an association admin shows without scrolling. The navigation
+  keeps its scroll area for smaller screens.
 - The collapsed state of the rail and the open state of the chat panel are kept
   in `localStorage` (`bosco.rail`, `bosco.chat-open`). The inline script of
   `base.html.twig` applies them before the first paint, like the theme. The

@@ -37,9 +37,6 @@
             {label: 'navigation.notifications', icon: 'bell', route: 'notification_index', params: slug, routes: 'notification_', count: unread_notification_count(user.association), live: 'live-sidebar-notifications'},
         ]) %}
     {% endif %}
-    {% set items = items|merge([
-        {label: 'navigation.access_tokens', icon: 'key-round', route: 'access_token_index', params: slug, routes: 'access_token_'},
-    ]) %}
 {% endif %}
 
 {#
@@ -76,7 +73,8 @@
     </div>
 
     {% if user.association is not null %}
-        <div class="sidebar__club">
+        {# The name shows on 2 lines at most: the title gives the full name, also on the collapsed rail. #}
+        <div class="sidebar__club" title="{{ user.association.name }}">
             {{ include('layout/_club_badge.html.twig', {association: user.association}) }}
             <span class="sidebar__club-name">{{ user.association.name }}</span>
         </div>
@@ -102,23 +100,39 @@
         </ul>
     </nav>
 
+    {#
+     # The user menu is a popover, like _action_menu.html.twig: the browser opens it, and closes it on Escape or on a
+     # click outside, without JavaScript. The access tokens are a setting of the user, not a page of the association.
+     #}
+    {% set tokens_current = app.current_route starts with 'access_token_' %}
     <footer class="sidebar__footer">
-        <p class="sidebar__user">
-            <span class="sidebar__user-name">{{ user.firstName }} {{ user.lastName }}</span>
-            <span class="sidebar__user-email">{{ user.email.value }}</span>
-            <span class="sidebar__user-context">{{ user.association ? user.association.name : 'navigation.super_admin'|trans }}</span>
-        </p>
-        <fieldset class="theme-switch" {{ stimulus_controller('theme') }} hidden>
-            <legend class="theme-switch__legend">{{ 'navigation.theme.label'|trans }}</legend>
-            {% for theme in ['auto', 'light', 'dark'] %}
-                <label class="theme-switch__option">
-                    <input type="radio" name="theme" value="{{ theme }}" {{ stimulus_action('theme', 'select', 'change') }}>
-                    {{ ('navigation.theme.' ~ theme)|trans }}
-                </label>
-            {% endfor %}
-        </fieldset>
-        {% set logout_label %}{{ ux_icon('lucide:log-out', {class: 'sidebar__icon'}) }}<span class="sidebar__label">{{ 'navigation.logout'|trans }}</span>{% endset %}
-        {{ logout_button(logout_label, attr: {class: 'sidebar__logout'}) }}
+        <button class="sidebar__user" type="button" popovertarget="user-menu" style="anchor-name: --user-menu"{% if tokens_current %} aria-current="page"{% endif %}>
+            <span class="user-badge" aria-hidden="true">{{ (user.firstName|first ~ user.lastName|first)|upper }}</span>
+            <span class="sidebar__label">{{ user.firstName }} {{ user.lastName }}</span>
+        </button>
+        <div class="menu menu--rail" id="user-menu" popover style="position-anchor: --user-menu">
+            <p class="menu__text">
+                <span class="menu__email">{{ user.email.value }}</span>
+                <span>{{ user.association ? user.association.name : 'navigation.super_admin'|trans }}</span>
+            </p>
+            {% if user.association is not null %}
+                <a class="menu__item" href="{{ path('access_token_index', {slug: user.association.slug.value}) }}"{% if tokens_current %} aria-current="page"{% endif %}>
+                    {{- ux_icon('lucide:key-round', {class: 'sidebar__icon'}) -}}
+                    {{ 'navigation.access_tokens'|trans }}
+                </a>
+            {% endif %}
+            <fieldset class="theme-switch" {{ stimulus_controller('theme') }} hidden>
+                <legend class="theme-switch__legend">{{ 'navigation.theme.label'|trans }}</legend>
+                {% for theme in ['auto', 'light', 'dark'] %}
+                    <label class="theme-switch__option">
+                        <input type="radio" name="theme" value="{{ theme }}" {{ stimulus_action('theme', 'select', 'change') }}>
+                        {{ ('navigation.theme.' ~ theme)|trans }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+            {% set logout_label %}{{ ux_icon('lucide:log-out', {class: 'sidebar__icon'}) }}{{ 'navigation.logout'|trans }}{% endset %}
+            {{ logout_button(logout_label, attr: {class: 'menu__item'}) }}
+        </div>
         {{ include('layout/_publisher.html.twig', {class: 'sidebar__publisher'}) }}
     </footer>
 </aside>

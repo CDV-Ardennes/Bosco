@@ -196,6 +196,20 @@ components:
     backgroundColor: "#fff"
     textColor: "{colors.ink}"
     size: "2.5rem"
+  user-button:
+    textColor: "{colors.rail-text}"
+    rounded: "{rounded.control}"
+    padding: "0.25rem 0.75rem 0.25rem 0.25rem"
+    height: "2.75rem"
+  user-button-current:
+    backgroundColor: "{colors.rail-current}"
+    textColor: "{colors.rail-current-text}"
+  user-menu:
+    backgroundColor: "{colors.rail}"
+    textColor: "{colors.rail-text}"
+    rounded: "{rounded.plate}"
+    padding: "0.25rem"
+    width: "18rem"
   publisher-credit:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.rail-muted}"
@@ -242,7 +256,7 @@ Bosco is developed and distributed by CDV Voile Ardennes, so the whole world use
 
 The system refuses the category default of a SaaS admin: grey KPI tiles, a decorative blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state. Navy is for actions, and red is for Bosco's mark and for what needs attention.
 
-Light and dark follow the device setting (`prefers-color-scheme`) by default, through `light-dark()` in every colour token. The theme selector of the rail footer lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become deep navy greys, ink becomes off-white, the navy of the actions becomes a light sky blue (#8cc4ec), and the rail becomes a deeper navy (#0a2a4a), set off from the page by a 1px rail line.
+Light and dark follow the device setting (`prefers-color-scheme`) by default, through `light-dark()` in every colour token. The theme selector of the user menu lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become deep navy greys, ink becomes off-white, the navy of the actions becomes a light sky blue (#8cc4ec), and the rail becomes a deeper navy (#0a2a4a), set off from the page by a 1px rail line.
 
 **Key Characteristics:**
 - White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.
@@ -324,7 +338,7 @@ The CSS is mobile-first (ADR 0025). The base rules target a phone of 320 px. Two
 - **Phone:** a sticky navy top bar (3.5rem plus the safe area) holds the mark and a square menu button. The navigation is a drawer from the left edge (`min(20rem, 100vw - 2.75rem)`) over a backdrop, with `--shadow-lift` when open. Without JavaScript, the navigation stays in the flow of the page, under the top bar. The page has 1.5rem top padding, 1rem side padding, and a bottom padding that keeps the last action above the chat launcher.
 - **From 40rem:** the page padding becomes 2rem, and the sections are 2rem apart. The page header puts its actions next to the title, tables show as tables, definition lists become two columns, and plates get 1.5rem padding.
 - **From 64rem:** a two-column grid, a 15rem navy rail and the page (`minmax(0, 1fr)`). The top bar is hidden. The rail is sticky and full height, with a 1px rail-line border on its inline end; its colour runs down the whole page. The navigation scrolls inside the rail with a thin scrollbar in the rail line colour. The page content has a maximum width of 80rem and padding of 2rem 3rem 4rem.
-- **Collapsed rail:** from 64rem, the rail collapses into a 4.5rem icon rail (`data-rail="collapsed"`). It hides the mark, the user, the theme selector and the credit, and shows each link label as a tooltip on hover and focus.
+- **Collapsed rail:** from 64rem, the rail collapses into a 4.5rem icon rail (`data-rail="collapsed"`). It hides the mark and the credit, shows the user button as its initials, and shows each link label and the name of the user as a tooltip on hover and focus.
 - **Page header:** title and context on the left, actions on the right, aligned to the bottom; one column below 40rem.
 - **Bib grid:** two columns with a 0.75rem gap on a phone; `repeat(auto-fill, minmax(12rem, 1fr))` with a 1rem gap from 40rem.
 - **Spacing:** one scale in 4px steps (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4rem). Sections inside a page are 1.5rem to 3rem apart; items inside a section are 0.75rem to 1rem apart.
@@ -413,12 +427,14 @@ Every Symfony form goes through the theme `templates/form/theme.html.twig`. A fi
 - A form ends with `.form-actions` above a 1px line: the primary button, then a muted "Annuler" link. On a phone, the buttons take the full width.
 
 ### Navigation rail
-Flat navy. From top to bottom: the header with the "Bosco." mark (800, 1.75rem, white, red-on-rail full stop) and the collapse button, the club block, the grouped navigation, and the footer with the user, the theme selector, the logout button and the credit.
+Flat navy. From top to bottom: the header with the "Bosco." mark (800, 1.75rem, white, red-on-rail full stop) and the collapse button, the club block, the grouped navigation, and the footer with the user button and the credit. The spacing is tight (0.5rem between the parts, 0.75rem padding), so that every link of an admin fits on a 1366 × 650 page.
 - **Links:** at least 2.75rem high, 600, 4px radius, a Lucide icon before the label. Hover: rail hover. Current page (`aria-current="page"`): a white plate with navy text.
 - **Groups:** a title over its links, always open. The title is an `h2` in the section label style in rail muted, 1.5rem above the group, and its list carries `aria-labelledby`.
 - **Focus:** a white outline inside the rail and the top bar.
 - **Square buttons** (menu, close, collapse): 2.75rem, 1px rail-line border, white icon, rail hover.
-- **Logout:** an outlined rail button (1px rail line).
+- **Club block:** the club badge and the name on 2 lines at most, cut with an ellipsis. The full name is the `title` of the block.
+- **User button:** at least 2.75rem high, like a link: a white circle (2.25rem) with the initials of the user in Archivo Narrow 700 and navy ink, the name, and a CSS chevron that points up. Hover and open menu: rail hover. On the pages of the menu (access tokens): a white plate with navy text, and the circle turns navy. On the collapsed rail, the circle only.
+- **User menu:** a menu in the colours of the rail (rail background, 1px rail line, `--shadow-lift`, at most 18rem wide), above the user button. It holds the email (white, 600) and the association or "Super administrateur" (rail muted, 0.8125rem), the access tokens, the theme selector and the logout. Its items take the rail hover, and the current item is a white plate with navy text.
 - **Theme selector:** "Auto", "Clair" and "Sombre" in one segmented bar of radio buttons (1px rail line, 4px radius at the ends). The chosen segment is a white plate with navy text, like the current link. The selector shows only when JavaScript runs.
 - **Scrollbar:** from 64rem the navigation scrolls inside the rail, with a thin scrollbar in the rail line colour.
 
@@ -476,7 +492,7 @@ Flashes are 4px-radius boxes with a 1px border: green border and green tint for 
 - **Don't** add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - **Don't** use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.
 - **Don't** show a club colour or theme: club identity is the logo only.
-- **Don't** add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.
+- **Don't** add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the user menu.
 - **Don't** add a second duration or easing curve.
 - **Don't** add shadows other than `--shadow-plate` and `--shadow-lift`.
 - **Don't** colour the printed band of a banded bib unless the word is an equipment state.

@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-// The theme selector of the rail. "auto" follows the device setting. "light" and "dark" are kept in localStorage, and
+// The theme selector of the user menu. "auto" follows the device setting. "light" and "dark" are kept in localStorage, and
 // the inline script of base.html.twig applies them before the first paint.
 export default class extends Controller {
     connect() {
