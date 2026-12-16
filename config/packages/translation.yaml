@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../schema.json
+# The UI is in French only (ADR 0008). The locale is set in framework.yaml.
+translation: ~

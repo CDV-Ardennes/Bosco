@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../schema.json
+# Each notification sets its own channels (ADR 0020), so no channel policy is needed.
+notifier: ~
