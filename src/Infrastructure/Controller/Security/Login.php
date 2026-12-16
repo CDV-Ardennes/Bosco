@@ -28,7 +28,7 @@ final readonly class Login
     public function __invoke(#[CurrentUser] ?User $user): Response
     {
         if (null !== $user) {
-            return new RedirectResponse($this->urls->generate('home'));
+            return new RedirectResponse($this->urls->generate('dashboard'));
         }
 
         return new Response($this->twig->render('security/login.html.twig', [

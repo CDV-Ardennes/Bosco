@@ -253,6 +253,423 @@
     outline-color: #fff;
 }
 
+/*
+ * The public site (ADR 0033): the landing, features and pricing pages, and the contact form. A wider page, a header
+ * with the navigation of the site, and screenshots of the app framed as plates. The landing page lays a phone over the
+ * desktop: the two places where Bosco is used.
+ */
+
+.public-page--site {
+    max-width: 76rem;
+}
+
+.public-page--site .public-page__main {
+    gap: var(--space-7);
+}
+
+.public-page--site .public-page__header {
+    justify-content: flex-start;
+    gap: var(--space-2) var(--space-5);
+}
+
+.site-header__brand {
+    color: var(--color-brand);
+    text-decoration: none;
+}
+
+.site-header__account {
+    margin-left: auto;
+}
+
+.site-header__nav {
+    display: flex;
+    order: 1;
+    gap: var(--space-5);
+    width: 100%;
+}
+
+.site-header__nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--color-brand);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.site-header__nav a:hover,
+.site-header__nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+}
+
+.site-section__title {
+    font-size: var(--text-xl);
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+
+/* The landing page */
+
+.site-hero {
+    display: grid;
+    gap: var(--space-7);
+}
+
+.site-hero__text {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+}
+
+.site-hero__title {
+    font-size: clamp(2rem, 1.25rem + 3vw, 3rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+
+.site-hero__lead {
+    max-width: 34em;
+    color: var(--color-ink-soft);
+    font-size: var(--text-lg);
+}
+
+.site-actions form {
+    display: flex;
+}
+
+/* The three facts, on a flat navy band under the hero. */
+.site-facts {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-5);
+    border-radius: var(--radius-plate);
+    list-style: none;
+    background-color: var(--color-rail);
+    color: var(--color-rail-text);
+    font-weight: 600;
+}
+
+/* On a phone the stage shows the phone only. From 40rem the phone lies over the lower right of the desktop. */
+.site-hero__stage {
+    display: grid;
+}
+
+.site-hero__desktop {
+    display: none;
+}
+
+.site-hero__phone {
+    justify-self: center;
+    width: min(100%, 17rem);
+}
+
+.site-hero__phone img {
+    /* The phone stays dark in both themes. The outline separates it from the dark ground. */
+    border: 0.5rem solid #0b1f33;
+    outline: 1px solid var(--color-line);
+    border-radius: 1.75rem;
+    box-shadow: var(--shadow-lift);
+}
+
+.site-hero__desktop img {
+    border-radius: var(--radius-plate);
+    box-shadow: var(--shadow-lift);
+}
+
+.site-features {
+    display: grid;
+    gap: var(--space-4);
+    margin: var(--space-5) 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-features__item .bib__title {
+    font-size: var(--text-lg);
+}
+
+/* The close of the site: how to get an account, on navy. */
+
+.site-close {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-rail);
+    color: var(--color-rail-text);
+}
+
+.site-close .site-section__title {
+    color: #fff;
+}
+
+.site-close p {
+    max-width: 40em;
+}
+
+.site-close .button {
+    border-color: var(--color-rail-current);
+    background-color: var(--color-rail-current);
+    color: var(--color-rail-current-text);
+}
+
+.site-close .button--secondary {
+    background-color: transparent;
+    color: var(--color-rail-current);
+}
+
+.site-close .button:hover {
+    background-color: var(--color-rail-hover);
+    color: var(--color-rail-current);
+}
+
+.site-close :focus-visible {
+    outline-color: #fff;
+}
+
+/* The features page */
+
+.site-intro {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+}
+
+.site-intro__lead {
+    max-width: 40em;
+    color: var(--color-ink-soft);
+    font-size: var(--text-lg);
+}
+
+.site-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-index a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background-color: var(--color-plate);
+    color: var(--color-brand);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.site-index a:hover {
+    border-color: var(--color-brand);
+}
+
+.site-feature {
+    display: grid;
+    gap: var(--space-5);
+    scroll-margin-top: var(--space-5);
+}
+
+.site-feature__text {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    max-width: 36em;
+}
+
+.site-feature__note {
+    font-weight: 700;
+}
+
+.site-feature__screenshot img {
+    max-width: 18rem;
+    margin: 0 auto;
+    border-radius: var(--radius-plate);
+    box-shadow: var(--shadow-lift);
+}
+
+/* The pricing page */
+
+/* A plate with a printed band, like a banded bib, but with several links: a bib link would cover the whole plate. */
+.site-price {
+    --bib-band: var(--color-brand);
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    padding: calc(var(--band-text) + var(--space-5)) var(--space-5) var(--space-6);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-plate);
+    box-shadow: var(--shadow-plate);
+}
+
+.site-price__amount {
+    font-size: clamp(2rem, 1.25rem + 3vw, 3rem);
+    text-transform: none;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.site-price__terms {
+    font-size: var(--text-lg);
+    font-weight: 700;
+}
+
+.site-price__list {
+    display: grid;
+    gap: var(--space-1) var(--space-5);
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
+}
+
+.site-price__status {
+    font-weight: 700;
+}
+
+.site-pricing-more {
+    display: grid;
+    gap: var(--space-7);
+}
+
+.site-pricing-more .site-section {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+}
+
+/* The screenshots follow the theme of the page: the theme of the device, or the theme of the theme switch. */
+
+.screenshot {
+    display: block;
+}
+
+.screenshot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.screenshot--dark {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .screenshot--light {
+        display: none;
+    }
+
+    :root:not([data-theme="light"]) .screenshot--dark {
+        display: block;
+    }
+}
+
+:root[data-theme="dark"] .screenshot--light {
+    display: none;
+}
+
+:root[data-theme="dark"] .screenshot--dark {
+    display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-hero__phone {
+        animation: site-phone-in var(--duration) var(--ease) both;
+    }
+}
+
+@keyframes site-phone-in {
+    from {
+        transform: translateY(var(--space-4));
+    }
+}
+
+@media (min-width: 40rem) {
+    .site-header__nav {
+        order: 0;
+        width: auto;
+    }
+
+    .site-facts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-5);
+        padding: var(--space-5) var(--space-6);
+    }
+
+    .site-hero__desktop {
+        display: block;
+        grid-area: 1 / 1;
+        width: 88%;
+    }
+
+    .site-hero__phone {
+        grid-area: 1 / 1;
+        justify-self: end;
+        width: 30%;
+        margin-top: 24%;
+    }
+
+    .site-features {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-close {
+        padding: var(--space-7);
+    }
+
+    .site-feature__screenshot img {
+        max-width: none;
+    }
+
+    .site-price__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .site-hero {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        align-items: center;
+    }
+
+    .site-features {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .site-feature {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        align-items: center;
+        gap: var(--space-7);
+    }
+
+    .site-feature--reverse .site-feature__text {
+        order: 1;
+    }
+
+    .site-pricing-more {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* The banner of the demo association (ADR 0033), above the content of every page. */
+
+.demo-banner {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-control);
+    background-color: var(--color-rail);
+    color: var(--color-rail-text);
+    font-weight: 600;
+}
+
 /* The contact form (ADR 0031). The widget of hCaptcha keeps its height before its script loads. */
 
 .contact-privacy {

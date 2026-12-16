@@ -24,6 +24,8 @@ const CONTROLS = [
     '.back-link',
     '.menu__item',
     'td a',
+    '.site-header__nav a',
+    '.site-index a',
 ].join(', ');
 
 // The widget of hCaptcha is a third-party iframe (ADR 0031): axe checks the page around it, not its content.
@@ -59,8 +61,10 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
         await page.goto('/offline');
         await check(page, phone);
-        await page.goto('/contact');
-        await check(page, phone);
+        for (const path of ['/contact', '/', '/fonctionnalites', '/tarifs']) {
+            await page.goto(path);
+            await check(page, phone);
+        }
 
         await logIn(page, ADMIN);
         await check(page, phone);

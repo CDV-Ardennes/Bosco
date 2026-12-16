@@ -30,9 +30,9 @@ final class PlatformTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testTheHomePageRedirectsASuperAdminToThePlatformDashboard(): void
+    public function testMySpaceRedirectsASuperAdminToThePlatformDashboard(): void
     {
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/tableau-de-bord');
 
         self::assertResponseRedirects('/admin');
     }
