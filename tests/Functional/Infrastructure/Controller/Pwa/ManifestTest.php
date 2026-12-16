@@ -20,7 +20,7 @@ final class ManifestTest extends WebTestCase
         self::assertSame('Bosco', $manifest['name']);
         self::assertSame('Bosco', $manifest['short_name']);
         self::assertSame('fr', $manifest['lang']);
-        self::assertSame('/', $manifest['start_url']);
+        self::assertSame('/tableau-de-bord', $manifest['start_url']);
         self::assertSame('/', $manifest['scope']);
         self::assertSame('standalone', $manifest['display']);
         self::assertSame('#104273', $manifest['theme_color']);

@@ -23,6 +23,8 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 ## Positioning
 
 - Free and open source (AGPL-3.0-or-later), for volunteer-run associations with no budget.
+- The assistant (chatbot) will be a paid option, because each message uses an AI model that its provider bills. Every other feature stays free for non-profit associations.
+- A public site (landing, features, pricing) explains Bosco to visitors, and a shared demo association lets them try it without an account (ADR 0033).
 - Made for French associations: RNA and SIRET numbers, French vocabulary, French-only interface.
 - Built for volunteers who use it occasionally and get no training.
 - One installation serves thousands of small associations (multi-tenant, for example run by a federation), and each association sees only its own data.
@@ -36,8 +38,8 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 ## Capabilities and Constraints
 
 - Business areas: Inventory, Booking, Availability.
-- Built today: login form, a two-level sidebar, dashboards, association management (platform admins), equipment categories CRUD.
-- Planned (README): booking, damage reports, replacement and maintenance tracking.
+- Built today: equipment and categories with custom attributes, inventory sessions from a phone, QR codes and sticker sheets, public item pages, defect reports without an account, maintenance, valuation, a printable inventory book, real-time notifications, CSV import, the assistant and the MCP server, the contact form, the public site and the demo.
+- Planned (README): booking and availability.
 - Stack: Symfony 8.2, PHP 8.4, Twig, AssetMapper, plain CSS, PostgreSQL. Server-rendered pages.
 - Front end (ADR 0016): no build step (no Webpack or Vite). JavaScript through AssetMapper is allowed, with Stimulus and the Symfony UX packages.
 - Interface text is in French and goes through Symfony translations (`translations/messages.fr.yaml`).
@@ -51,7 +53,8 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 
 ## Evidence on Hand
 
-- Demo associations in the fixtures: Club de Voile des Vieilles-Forges de Charleville-Mézières (CVVFCM), Ski club de Lanildut.
+- Demo associations in the fixtures: Club de Voile des Vieilles-Forges de Charleville-Mézières (CVVFCM), Ski club de Lanildut. The Ski club de Lanildut is also the public demo in production, reset every night.
+- Screenshots of the fixtures on the features page, in `assets/images/screenshots/`.
 - No testimonials, usage numbers or press. Do not invent any.
 
 ## Product Principles
@@ -59,4 +62,4 @@ Bosco manages the lifecycle of the equipment of French associations, sport items
 1. Ease the job of volunteers: every screen must work for someone who opens Bosco once a month with no training.
 2. A damage report must be quick to send from a phone, in the field.
 3. Each association sees only its own data, and the interface never suggests otherwise.
-4. Stay free and usable by the smallest association, with no paid feature or setup cost.
+4. Stay free and usable by the smallest association, with no setup cost. Only the assistant is paid, because its AI model costs money for each message.

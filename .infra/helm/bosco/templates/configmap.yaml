@@ -34,3 +34,5 @@ data:
   CONTACT_EMAIL: bosco@cdv-ardennes.fr
   # The Service of gotenberg.yaml, which makes the PDF documents (ADR 0032).
   GOTENBERG_DSN: http://gotenberg:3000
+  # The association of the public demo (ADR 0033). The CronJob "demo-reset" deletes and creates it again every night.
+  DEMO_ASSOCIATION: ski-club-de-lanildut

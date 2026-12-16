@@ -1,0 +1,50 @@
+{#
+ # The landing page of Bosco (ADR 0033): what Bosco is, shown on a computer and on a phone, the three facts, the main
+ # features, and the two ways in: the contact form and the demo.
+ #}
+{% extends 'public/_layout.html.twig' %}
+
+{% block title %}{{ 'site.landing.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'site.landing.description'|trans }}{% endblock %}
+{% block page_class %}public-page--site{% endblock %}
+{% block header %}{{ include('public/_site_header.html.twig') }}{% endblock %}
+
+{% block content %}
+    <section class="site-hero" aria-labelledby="site-hero-title">
+        <div class="site-hero__text">
+            <h1 class="site-hero__title" id="site-hero-title">{{ 'site.landing.heading'|trans }}</h1>
+            <p class="site-hero__lead">{{ 'site.landing.lead'|trans }}</p>
+            {{ include('site/_actions.html.twig') }}
+        </div>
+
+        <div class="site-hero__stage">
+            <div class="site-hero__desktop">
+                {{ include('site/_screenshot.html.twig', {name: 'dashboard', device: 'desktop', desktop_height: 1080, alt: 'site.landing.screenshot.dashboard'|trans}) }}
+            </div>
+            <div class="site-hero__phone">
+                {{ include('site/_screenshot.html.twig', {name: 'defect-report', device: 'phone', alt: 'site.landing.screenshot.defect_report'|trans}) }}
+            </div>
+        </div>
+    </section>
+
+    <ul class="site-facts" aria-label="{{ 'site.facts.label'|trans }}">
+        <li>{{ 'site.facts.free'|trans }}</li>
+        <li>{{ 'site.facts.open_source'|trans }}</li>
+        <li>{{ 'site.facts.volunteers'|trans }}</li>
+    </ul>
+
+    <section class="site-section" aria-labelledby="site-features-title">
+        <h2 class="site-section__title" id="site-features-title">{{ 'site.landing.features'|trans }}</h2>
+        <ul class="site-features">
+            {% for key, anchor in {equipment: 'materiel', inventory: 'inventaire', qr_code: 'qr-codes', defect_report: 'signalements', maintenance: 'entretien', valuation: 'valorisation'} %}
+                <li class="bib site-features__item">
+                    <a class="bib__title" href="{{ path('features', {_fragment: anchor}) }}">{{ ('site.feature.' ~ key ~ '.title')|trans }}</a>
+                    <p class="bib__meta">{{ ('site.feature.' ~ key ~ '.summary')|trans }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+        <p><a href="{{ path('features') }}">{{ 'site.landing.all_features'|trans }}</a></p>
+    </section>
+
+    {{ include('site/_close.html.twig') }}
+{% endblock %}

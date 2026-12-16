@@ -1,0 +1,15 @@
+{#
+ # The header of the public site (ADR 0033): the mark, the features, the pricing, and the login or the dashboard of the
+ # user.
+ #}
+{% set route = app.current_route %}
+<a class="public-page__brand site-header__brand" href="{{ path('landing') }}">Bosco<span class="brand-dot">.</span></a>
+<nav class="site-header__nav" aria-label="{{ 'site.nav.label'|trans }}">
+    <a href="{{ path('features') }}"{% if route == 'features' %} aria-current="page"{% endif %}>{{ 'site.nav.features'|trans }}</a>
+    <a href="{{ path('pricing') }}"{% if route == 'pricing' %} aria-current="page"{% endif %}>{{ 'site.nav.pricing'|trans }}</a>
+</nav>
+{% if app.user %}
+    <a class="button button--secondary site-header__account" href="{{ path('dashboard') }}">{{ 'site.nav.dashboard'|trans }}</a>
+{% else %}
+    <a class="button button--secondary site-header__account" href="{{ path('login') }}">{{ 'site.nav.login'|trans }}</a>
+{% endif %}

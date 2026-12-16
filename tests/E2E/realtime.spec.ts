@@ -147,17 +147,22 @@ test('a page opens one connection to the hub, and none without a topic', async (
     await member.goto(`${ASSOCIATION}/materiel`);
     await expect.poll(() => streams.length).toBe(1);
 
-    // The ski club has no chatbot: its equipment page has no topic.
-    const skier = await logIn(browser, 'membre-ski-lanildut@example.com', '/ski-club-de-lanildut');
-    const skierStreams: string[] = [];
-    skier.on('request', (request) => {
+    // A super admin has no association, so the pages of the platform have no topic.
+    const superAdmin = await (await browser.newContext()).newPage();
+    const superAdminStreams: string[] = [];
+    superAdmin.on('request', (request) => {
         if (request.url().includes('/.well-known/mercure')) {
-            skierStreams.push(request.url());
+            superAdminStreams.push(request.url());
         }
     });
-    await skier.goto('/ski-club-de-lanildut/materiel');
-    await skier.waitForLoadState('networkidle');
-    expect(skierStreams).toHaveLength(0);
+    await superAdmin.goto('/login');
+    await superAdmin.getByLabel('Adresse e-mail').fill('admin@example.com');
+    await superAdmin.getByLabel('Mot de passe').fill(PASSWORD);
+    await superAdmin.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(superAdmin).toHaveURL('/admin');
+    await superAdmin.goto('/admin/associations');
+    await superAdmin.waitForLoadState('networkidle');
+    expect(superAdminStreams).toHaveLength(0);
 });
 
 test('the hub refuses a subscriber without a cookie', async ({ playwright, baseURL }) => {

@@ -41,6 +41,7 @@ supersedes the old one, and set the status of the old one to
 | 0030 | [Aggregate value resolvers](0030-aggregate-value-resolvers.md) | Accepted |
 | 0031 | [Platform contact form](0031-platform-contact-form.md)       | Accepted |
 | 0032 | [PDF documents with Gotenberg](0032-pdf-documents-with-gotenberg.md) | Accepted |
+| 0033 | [Public site and demo](0033-public-site-and-demo.md)         | Accepted |
 
 ## Format
 
