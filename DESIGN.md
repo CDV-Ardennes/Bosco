@@ -196,6 +196,20 @@ components:
     backgroundColor: "#fff"
     textColor: "{colors.ink}"
     size: "2.5rem"
+  user-button:
+    textColor: "{colors.rail-text}"
+    rounded: "{rounded.control}"
+    padding: "0.25rem 0.75rem 0.25rem 0.25rem"
+    height: "2.75rem"
+  user-button-current:
+    backgroundColor: "{colors.rail-current}"
+    textColor: "{colors.rail-current-text}"
+  user-menu:
+    backgroundColor: "{colors.rail}"
+    textColor: "{colors.rail-text}"
+    rounded: "{rounded.plate}"
+    padding: "0.25rem"
+    width: "18rem"
   publisher-credit:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.rail-muted}"
@@ -256,11 +270,11 @@ Don't:
 - Don't add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.
 - Don't use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.
 - Don't show a club colour or theme: club identity is the logo only.
-- Don't add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the rail footer.
+- Don't add a second theme control; light and dark follow the device setting unless the person chooses otherwise in the user menu.
 - Don't add a second duration or easing curve.
 - Don't add shadows other than `--shadow-plate` and `--shadow-lift`.
 - Don't colour the printed band of a banded bib unless the word is an equipment state.
-Components (33): Bib (signature), State tag, Overdue tag, Results, Buttons, Menu button, Pager, Danger zone, Inputs and forms, Navigation rail, Publisher credit, Login page, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone, Menu Button, Pager, Publisher Credit, Sticker sheet
+Components (34): Bib (signature), State tag, Overdue tag, Results, Buttons, Menu button, Pager, Danger zone, Inputs and forms, Navigation rail, User menu, Publisher credit, Login page, Club badge, Flash and count, Empty state, Primary Button, Secondary Button, Danger Button, Bib, Banded Bib Link, State Tag, Text Input, Choice Plate, Form Summary, Form Actions, Navigation Rail, Results List, Plain Results List, Danger Zone, Menu Button, Pager, Publisher Credit, Sticker sheet
 Map: assets/fonts
 Map: assets/images
 Map: assets/app.js

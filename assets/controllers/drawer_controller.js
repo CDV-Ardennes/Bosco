@@ -14,7 +14,8 @@ export default class extends Controller {
     connect() {
         this.desktop = window.matchMedia(DESKTOP);
         this.onKeydown = (event) => {
-            if (event.key === 'Escape') {
+            // Escape closes an open popover first, such as the user menu, and the drawer stays open.
+            if (event.key === 'Escape' && !this.element.querySelector(':popover-open')) {
                 this.close();
             }
         };

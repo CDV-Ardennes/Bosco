@@ -44,7 +44,6 @@ final class NavigationTest extends WebTestCase
             [
                 ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
                 ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories'], ['Signalements', '/club-de-voile/signalements']]],
-                ['Jetons d’accès', '/club-de-voile/jetons'],
             ],
             $this->items($crawler),
         );
@@ -68,7 +67,6 @@ final class NavigationTest extends WebTestCase
                     ['Livret d’inventaire', '/club-de-voile/livret-inventaire'],
                 ]],
                 ['Notifications', '/club-de-voile/notifications'],
-                ['Jetons d’accès', '/club-de-voile/jetons'],
             ],
             $this->items($crawler),
         );
@@ -139,36 +137,61 @@ final class NavigationTest extends WebTestCase
         );
     }
 
-    public function testTheFooterShowsTheMemberAndTheLogoutButton(): void
+    public function testTheClubCardGivesTheFullNameOfTheAssociation(): void
     {
         $this->logInMember();
 
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-name', 'Jeanne Martin');
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-email', 'jeanne@example.com');
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-context', 'Club de voile');
-        self::assertSelectorTextSame('.sidebar__footer form[method="post"][action="/logout"] button', 'Se déconnecter');
+        // The card cuts a long name after 2 lines: the title gives the full name.
+        self::assertSelectorExists('.sidebar__club[title="Club de voile"]');
+        self::assertSelectorTextSame('.sidebar__club-name', 'Club de voile');
     }
 
-    public function testTheFooterShowsTheSuperAdmin(): void
-    {
-        $this->client->loginUser(UserFactory::new()->superAdmin()->create(['firstName' => 'Super', 'lastName' => 'Admin']));
-
-        $this->client->request('GET', '/admin');
-
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-name', 'Super Admin');
-        self::assertSelectorTextSame('.sidebar__footer .sidebar__user-context', 'Super administrateur');
-        self::assertSelectorTextSame('.sidebar__footer form[action="/logout"] button', 'Se déconnecter');
-    }
-
-    public function testTheFooterOffersTheThreeThemes(): void
+    public function testTheUserButtonOpensTheUserMenu(): void
     {
         $this->logInMember();
 
         $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
-        $switch = $crawler->filter('.sidebar__footer fieldset.theme-switch');
+        $button = $crawler->filter('.sidebar__footer button.sidebar__user');
+        self::assertSame('JM Jeanne Martin', $button->text());
+        self::assertSame('true', $button->filter('.user-badge')->attr('aria-hidden'));
+        self::assertNull($button->attr('aria-current'));
+        $menu = $crawler->filter('#'.$button->attr('popovertarget'));
+        self::assertSame('', $menu->attr('popover'));
+        self::assertSame(
+            ['jeanne@example.com Club de voile', 'Jetons d’accès', 'Thème Auto Clair Sombre', 'Se déconnecter'],
+            $menu->children()->each(static fn (Crawler $child): string => $child->text()),
+        );
+        self::assertSame('/club-de-voile/jetons', $menu->selectLink('Jetons d’accès')->attr('href'));
+        self::assertCount(1, $menu->filter('form[method="post"][action="/logout"] button'));
+    }
+
+    public function testTheUserMenuOfASuperAdminHasNoAccessTokens(): void
+    {
+        $this->client->loginUser(UserFactory::new()->superAdmin()->create([
+            'email' => new Email('super@example.com'),
+            'firstName' => 'Super',
+            'lastName' => 'Admin',
+        ]));
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertSelectorTextSame('.sidebar__user', 'SA Super Admin');
+        self::assertSame(
+            ['super@example.com Super administrateur', 'Thème Auto Clair Sombre', 'Se déconnecter'],
+            $crawler->filter('#user-menu')->children()->each(static fn (Crawler $child): string => $child->text()),
+        );
+    }
+
+    public function testTheUserMenuOffersTheThreeThemes(): void
+    {
+        $this->logInMember();
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        $switch = $crawler->filter('#user-menu fieldset.theme-switch');
         self::assertSame('theme', $switch->attr('data-controller'));
         // The theme controller shows the selector, so that it stays hidden without JavaScript.
         self::assertNotNull($switch->attr('hidden'));
@@ -222,7 +245,9 @@ final class NavigationTest extends WebTestCase
             self::assertSame('true', $link->filter('svg')->attr('aria-hidden'));
             self::assertSame($link->text(), $link->filter('.sidebar__label')->text());
         });
-        self::assertSame('true', $crawler->filter('.sidebar__logout svg')->attr('aria-hidden'));
+        $crawler->filter('#user-menu .menu__item svg')->each(static function (Crawler $icon): void {
+            self::assertSame('true', $icon->attr('aria-hidden'));
+        });
     }
 
     private function logInMember(): void

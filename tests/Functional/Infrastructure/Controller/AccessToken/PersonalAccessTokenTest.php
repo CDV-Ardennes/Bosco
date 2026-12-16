@@ -52,7 +52,10 @@ final class PersonalAccessTokenTest extends WebTestCase
         $this->client->request('GET', '/club-de-voile/jetons');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.empty', 'Vous n’avez aucun jeton d’accès.');
-        self::assertSelectorExists('.sidebar a[href="/club-de-voile/jetons"][aria-current=page]');
+        // The access tokens are in the user menu: the user button and the link of the menu are current.
+        self::assertSelectorExists('.sidebar__user[aria-current=page]');
+        self::assertSelectorExists('#user-menu a[href="/club-de-voile/jetons"][aria-current=page]');
+        self::assertSelectorNotExists('.sidebar__nav a[href="/club-de-voile/jetons"]');
         $this->client->clickLink('Créer un jeton');
         $crawler = $this->client->submitForm('Créer un jeton', [
             'personal_access_token[label]' => 'Chatbot',
