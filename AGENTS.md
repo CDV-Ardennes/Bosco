@@ -81,20 +81,6 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
 - The app runs in Docker Compose, driven by the `Makefile` (ADR 0002). Use the
   `make` targets, not the Symfony CLI. `make help` lists them.
 
-  ```sh
-  make run         # first run (images, TLS cert, vendors, database) then start
-  make up          # start the containers
-  make reset       # rebuild the dev database and load fixtures
-  make reset-test  # rebuild the test database
-  make test        # PHPUnit
-  make e2e         # Playwright end-to-end tests, against the app after make reset
-  make stan        # PHPStan
-  make lint        # lint:container, lint:yaml, lint:twig, doctrine:schema:validate
-  make cs          # fix code style (php-cs-fixer, twig-cs-fixer)
-  make qa          # every check the CI runs
-  make cli         # shell in the php container
-  ```
-
 - When no target exists, run the command in the container:
 
   ```sh
@@ -103,14 +89,12 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
   docker compose exec php bin/console <command>
   ```
 
-- Schema changes go through `make:migration`, then
-  `doctrine:migrations:migrate`.
+- Schema changes go through
+  `bin/console doctrine:migrations:diff --no-interaction`, then
+  `doctrine:migrations:migrate`. MakerBundle isn't installed.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
 - When something fails, read `var/log/dev.log` and the profiler (`/_profiler`
   lists the last requests) before changing code.
-- Makers (`bin/console make:*`) ask for missing arguments, and a
-  non-interactive shell then waits forever. Pass all the arguments, with
-  `--no-interaction`.
 
 ## Planning a task
 
@@ -125,9 +109,7 @@ These rules apply to every task planned in a worktree:
 
 ## Tests
 
-`symfony/test-pack` provides PHPUnit: run `php bin/phpunit`. Extend
-`WebTestCase` to test HTTP requests and `KernelTestCase` to test services. These
-helpers replace a lot of setup code:
+These test helpers replace a lot of setup code:
 
 - `$client->loginUser($user)` instead of submitting a login form;
 - `MessengerAssertionsTrait`: a message sent to an async transport isn't handled
