@@ -1,5 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
+// The placeholder of the index in the prototype: the default prototype_name of a CollectionType.
+const PROTOTYPE_NAME = '__name__';
+
 // Adds, removes and moves the rows of a form collection (a CollectionType with allow_add and allow_delete), from the
 // prototype that Symfony renders. A new row gets the next index, and the focus goes to its first field. Without
 // JavaScript, the form keeps the rows that the server renders, and the add and move buttons stay hidden.
@@ -11,7 +14,6 @@ export default class extends Controller {
     static values = {
         prototype: String,
         index: Number,
-        prototypeName: { type: String, default: '__name__' },
     };
 
     connect() {
@@ -21,7 +23,7 @@ export default class extends Controller {
 
     add() {
         const template = document.createElement('template');
-        template.innerHTML = this.prototypeValue.replaceAll(this.prototypeNameValue, String(this.indexValue)).trim();
+        template.innerHTML = this.prototypeValue.replaceAll(PROTOTYPE_NAME, String(this.indexValue)).trim();
         this.indexValue++;
 
         const row = template.content.firstElementChild;

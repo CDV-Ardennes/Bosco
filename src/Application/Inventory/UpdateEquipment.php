@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Application\Inventory;
 
 use App\Domain\Exception\EquipmentException;
-use App\Domain\Model\Equipment;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\EquipmentDetails;
@@ -30,7 +29,7 @@ final readonly class UpdateEquipment
         ?int $quantity = null,
         ?string $serialNumber = null,
         array $attributeValues = [],
-    ): Equipment {
+    ): void {
         $equipment = $this->equipmentRepository->get($associationId, $id);
         $equipment->describe($details);
 
@@ -41,7 +40,5 @@ final readonly class UpdateEquipment
         };
         $equipment->changeAttributeValues($attributeValues);
         $this->equipmentRepository->save($equipment);
-
-        return $equipment;
     }
 }

@@ -6,10 +6,10 @@ namespace App\Infrastructure\Controller\Maintenance;
 use App\Application\Maintenance\UpdateMaintenance;
 use App\Domain\Exception\MaintenanceException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Maintenance;
 use App\Domain\Repository\MaintenanceOperationRepository;
-use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\UserRepository;
-use App\Domain\ValueObject\Id\MaintenanceId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\MaintenanceData;
 use App\Infrastructure\Form\MaintenanceType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -18,8 +18,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -41,7 +39,7 @@ use Twig\Environment;
 final readonly class EditMaintenance
 {
     public function __construct(
-        private MaintenanceRepository $maintenanceRepository,
+        private Flash $flash,
         private MaintenanceOperationRepository $maintenanceOperationRepository,
         private UserRepository $userRepository,
         private UpdateMaintenance $updateMaintenance,
@@ -52,14 +50,8 @@ final readonly class EditMaintenance
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request): Response
+    public function __invoke(Association $association, Maintenance $maintenance, Request $request): Response
     {
-        try {
-            $maintenance = $this->maintenanceRepository->get($association->id, new MaintenanceId($id));
-        } catch (MaintenanceException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
         $data = MaintenanceData::fromMaintenance($maintenance);
         $form = $this->formFactory->create(MaintenanceType::class, $data, [
             'members' => $this->userRepository->listByAssociation($association->id),
@@ -80,9 +72,7 @@ final readonly class EditMaintenance
                 }
                 ($this->updateMaintenance)($association->id, $maintenance->id, $data->date, $data->performer(), $data->comment, $kept, $new);
 
-                $session = $request->getSession();
-                \assert($session instanceof FlashBagAwareSessionInterface);
-                $session->getFlashBag()->add('success', 'maintenance.flash.updated');
+                $this->flash->success('maintenance.flash.updated');
 
                 return new RedirectResponse(
                     $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $maintenance->equipment->id, '_fragment' => 'maintenance-title']),

@@ -32,6 +32,8 @@ use Symfony\Component\Clock\Clock;
 #[UniqueConstraint(name: 'inventory_in_progress', columns: ['equipment_id'], options: ['where' => "((status)::text = 'in_progress'::text)"])]
 class Inventory
 {
+    use Timestamps;
+
     #[Id]
     #[Column(type: 'inventory_id')]
     public private(set) InventoryId $id;
@@ -65,12 +67,6 @@ class Inventory
     #[OneToMany(targetEntity: InventorySheet::class, mappedBy: 'inventory', cascade: ['persist'], orphanRemoval: true)]
     private Collection $sheets;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
     private function __construct(Equipment $equipment, ?User $startedBy)
     {
         $this->id = InventoryId::create();
@@ -90,7 +86,7 @@ class Inventory
     public static function start(Equipment $equipment, ?User $startedBy): self
     {
         if (ProcessingMode::Pooled === $equipment->category->processingMode) {
-            if ([] === self::unitsToInventory($equipment)) {
+            if ([] === $equipment->activeUnits()) {
                 throw InventoryException::nothingToInventory();
             }
         } elseif (EquipmentState::Decommissioned === $equipment->state) {
@@ -106,7 +102,7 @@ class Inventory
     public static function canStart(Equipment $equipment): bool
     {
         return ProcessingMode::Pooled === $equipment->category->processingMode
-            ? [] !== self::unitsToInventory($equipment)
+            ? [] !== $equipment->activeUnits()
             : EquipmentState::Decommissioned !== $equipment->state;
     }
 
@@ -151,7 +147,7 @@ class Inventory
      */
     public function sheet(InventorySheetId $sheetId): InventorySheet
     {
-        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => $sheet->id->value->equals($sheetId->value))
+        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => $sheet->id->equals($sheetId))
             ?? throw InventoryException::sheetNotFound($this->id, $sheetId);
     }
 
@@ -172,7 +168,7 @@ class Inventory
         }
 
         return array_values(array_filter(
-            self::unitsToInventory($this->equipment),
+            $this->equipment->activeUnits(),
             fn (EquipmentUnit $unit): bool => null === $this->sheetOfUnit($unit),
         ));
     }
@@ -281,20 +277,9 @@ class Inventory
         $this->touch();
     }
 
-    /**
-     * @return list<EquipmentUnit>
-     */
-    private static function unitsToInventory(Equipment $equipment): array
-    {
-        return array_values(array_filter(
-            $equipment->units(),
-            static fn (EquipmentUnit $unit): bool => EquipmentState::Decommissioned !== $unit->state,
-        ));
-    }
-
     private function sheetOfUnit(EquipmentUnit $unit): ?InventorySheet
     {
-        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => null !== $sheet->unit && $sheet->unit->id->value->equals($unit->id->value));
+        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => null !== $sheet->unit && $sheet->unit->id->equals($unit->id));
     }
 
     private function assertResult(?EquipmentUnit $unit, ?int $quantity, ?EquipmentState $state): void
@@ -313,7 +298,7 @@ class Inventory
         }
 
         \assert(null !== $state);
-        if (!$unit->equipment->id->value->equals($this->equipment->id->value) || EquipmentState::Decommissioned === $unit->state) {
+        if (!$this->equipment->hasUnit($unit) || EquipmentState::Decommissioned === $unit->state) {
             throw InventoryException::unitNotInventoried();
         }
         if (!\in_array($state, self::unitResults($unit), true)) {
@@ -326,10 +311,5 @@ class Inventory
         if (!$this->isInProgress()) {
             throw InventoryException::closed();
         }
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 }

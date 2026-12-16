@@ -6,7 +6,6 @@ namespace App\Tests\Unit\Domain\Model;
 use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Service\SlugGenerator;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
 use App\Domain\ValueObject\Slug;
@@ -34,13 +33,12 @@ final class AssociationTest extends TestCase
         self::assertSame('club-de-voile', $association->slug->value);
     }
 
-    public function testItIsRegisteredWithoutOptionalIdentifiersAndHost(): void
+    public function testItIsRegisteredWithoutOptionalIdentifiers(): void
     {
         $association = Association::register('Club', self::slugGenerator());
 
         self::assertNull($association->rna);
         self::assertNull($association->siret);
-        self::assertNull($association->host);
     }
 
     public function testItCanHaveBothAnRnaAndASiret(): void
@@ -50,12 +48,10 @@ final class AssociationTest extends TestCase
             self::slugGenerator(),
             new Rna('W751234567'),
             new Siret('73282932000074'),
-            new Host('club.fr'),
         );
 
         self::assertSame('W751234567', $association->rna?->value);
         self::assertSame('73282932000074', $association->siret?->value);
-        self::assertSame('club.fr', $association->host?->value);
     }
 
     public function testEachAssociationGetsADistinctIdentity(): void
@@ -119,22 +115,6 @@ final class AssociationTest extends TestCase
         self::assertNull($association->rna);
         self::assertSame('73282932000074', $association->siret?->value);
         self::assertEquals(new \DateTimeImmutable('2026-12-10 11:00:00'), $association->updatedAt);
-    }
-
-    public function testItChangesItsHost(): void
-    {
-        $clock = self::mockTime('2026-12-10 10:00:00');
-        $association = Association::register('Club', self::slugGenerator());
-        $clock->sleep(3600);
-
-        $association->changeHost(new Host('club.fr'));
-
-        self::assertSame('club.fr', $association->host?->value);
-        self::assertEquals(new \DateTimeImmutable('2026-12-10 11:00:00'), $association->updatedAt);
-
-        $association->changeHost(null);
-
-        self::assertNull($association->host);
     }
 
     public function testItHasNoChatbotTokensByDefault(): void

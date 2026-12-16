@@ -124,6 +124,19 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         self::assertSame(EquipmentException::duplicateUnitLabel()->getMessage(), $result->errors[0]);
     }
 
+    public function testADateThatDoesNotExistIsARowError(): void
+    {
+        $quantity = self::category(ProcessingMode::Quantity);
+
+        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+            $quantity->association->id,
+            [new EquipmentImportRow((string) $quantity->id, 'Tasses', inventoryEntryDate: '2025-02-31', quantity: 6)],
+        );
+
+        self::assertFalse($result->saved);
+        self::assertSame([0], array_keys($result->errors));
+    }
+
     public function testUnitsNeedAPooledCategory(): void
     {
         $quantity = self::category(ProcessingMode::Quantity);

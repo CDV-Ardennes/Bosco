@@ -8,6 +8,7 @@ use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\InventorySheet;
 use App\Domain\Model\ProcessingMode;
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -39,11 +40,7 @@ final class InventorySheetData
 
     public ?string $comment = null;
 
-    #[Assert\Image(
-        maxSize: '10M',
-        mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
-        mimeTypesMessage: 'Send a JPEG, PNG, WebP or HEIC photo.',
-    )]
+    #[Photo]
     public ?UploadedFile $photo = null;
 
     public function __construct(public readonly Inventory $inventory)

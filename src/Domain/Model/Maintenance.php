@@ -32,6 +32,8 @@ use Symfony\Component\Clock\Clock;
 #[Index(name: 'maintenance_association_date', columns: ['association_id', 'date'])]
 class Maintenance
 {
+    use Timestamps;
+
     #[Id]
     #[Column(type: 'maintenance_id')]
     public private(set) MaintenanceId $id;
@@ -70,15 +72,9 @@ class Maintenance
     #[OrderBy(['id' => 'ASC'])]
     private Collection $operations;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
     private function __construct(Equipment $equipment, ?EquipmentUnit $unit, \DateTimeImmutable $date, Performer $performer, ?string $comment)
     {
-        if (null !== $unit && (ProcessingMode::Pooled !== $equipment->category->processingMode || !$unit->equipment->id->value->equals($equipment->id->value))) {
+        if (null !== $unit && !$equipment->hasUnit($unit)) {
             throw MaintenanceException::unitNotAllowed();
         }
 
@@ -182,7 +178,7 @@ class Maintenance
             $this->operations->add(MaintenanceOperation::performedIn($this, $newOperation));
         }
 
-        $this->updatedAt = Clock::get()->now();
+        $this->touch();
     }
 
     /**
@@ -205,7 +201,7 @@ class Maintenance
 
     private function assertPerformerOfAssociation(Performer $performer): void
     {
-        if (null !== $performer->member && !$performer->member->association?->id->value->equals($this->association->id->value)) {
+        if (null !== $performer->member && !$performer->member->association?->id->equals($this->association->id)) {
             throw MaintenanceException::performerOfAnotherAssociation();
         }
     }

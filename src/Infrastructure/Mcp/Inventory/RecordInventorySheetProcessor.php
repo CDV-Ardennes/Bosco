@@ -11,11 +11,11 @@ use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\Inventory;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\InventoryRepository;
-use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\Id\InventoryId;
 use App\Infrastructure\Mcp\CurrentMember;
 use App\Infrastructure\Mcp\InvalidToolInput;
 use App\Infrastructure\Mcp\Photo\Base64Photo;
+use App\Infrastructure\Mcp\UnitArgument;
 
 /**
  * Maps the result of the tool to the state that the sheet records, like InventorySheetData does for the form, and
@@ -42,23 +42,17 @@ final readonly class RecordInventorySheetProcessor implements ProcessorInterface
         $state = $this->state($inventory, $unit, $data);
 
         $photo = null === $data->photoBase64 ? null : $this->base64Photo->decode($data->photoBase64);
-        try {
-            $sheet = ($this->recordInventorySheet)(
-                $associationId,
-                $inventory->id,
-                $unit?->id,
-                ProcessingMode::Quantity === $this->mode($inventory) ? $data->quantity : null,
-                $state,
-                $data->comment,
-                $photo,
-                $data->validate,
-                $this->currentMember->user(),
-            );
-        } finally {
-            if (null !== $photo) {
-                fclose($photo->contents);
-            }
-        }
+        $sheet = ($this->recordInventorySheet)(
+            $associationId,
+            $inventory->id,
+            $unit?->id,
+            ProcessingMode::Quantity === $this->mode($inventory) ? $data->quantity : null,
+            $state,
+            $data->comment,
+            $photo,
+            $data->validate,
+            $this->currentMember->user(),
+        );
 
         return new RecordInventorySheet(SheetView::fromSheet($sheet), InventoryView::fromInventory($inventory));
     }
@@ -70,15 +64,8 @@ final readonly class RecordInventorySheetProcessor implements ProcessorInterface
 
     private function unit(Inventory $inventory, RecordInventorySheetInput $data): ?EquipmentUnit
     {
-        if (ProcessingMode::Pooled !== $this->mode($inventory)) {
-            return null;
-        }
-
-        return match (true) {
-            null !== $data->unitId => $inventory->equipment->unit(new EquipmentUnitId($data->unitId)),
-            null !== $data->unitLabel => $inventory->equipment->unitByLabel($data->unitLabel),
-            default => throw new InvalidToolInput('A pooled equipment needs the unitId or the unitLabel of the unit.'),
-        };
+        // The other modes have no unit: the arguments of a unit are left out.
+        return ProcessingMode::Pooled === $this->mode($inventory) ? UnitArgument::of($inventory->equipment, $data->unitId, $data->unitLabel, required: true) : null;
     }
 
     private function state(Inventory $inventory, ?EquipmentUnit $unit, RecordInventorySheetInput $data): ?EquipmentState
@@ -89,7 +76,7 @@ final readonly class RecordInventorySheetProcessor implements ProcessorInterface
             ProcessingMode::Quantity => null,
             ProcessingMode::Pooled => $outOfService ? EquipmentState::OutOfService : Inventory::presentState($unit ?? throw new \LogicException('A pooled sheet has a unit.')),
             ProcessingMode::Individual => null !== $data->state
-                ? (EquipmentState::tryFrom($data->state) ?? throw new InvalidToolInput('Unknown state.'))
+                ? EquipmentState::from($data->state)
                 : ($outOfService ? EquipmentState::OutOfService : (EquipmentState::Missing === $current ? EquipmentState::InService : $current)),
         };
 

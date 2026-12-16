@@ -122,14 +122,14 @@ final class DefectReportTest extends TestCase
         DefectReport::submit($this->pooled('M1'), $other->units()[0], 'Torn strap', 'The strap is torn.', $this->reporter());
     }
 
-    public function testTheReportableUnitsLeaveOutTheDecommissionedUnits(): void
+    public function testAReporterChoosesAmongTheActiveUnits(): void
     {
         $equipment = $this->pooled('M2', 'M1', 'L1');
         [$l1, $m1, $m2] = $equipment->units();
         $equipment->applyUnitTransition(new StateMachine(), $m1->id, EquipmentState::DECOMMISSION);
 
-        self::assertSame([$l1, $m2], DefectReport::reportableUnits($equipment));
-        self::assertSame([], DefectReport::reportableUnits($this->individual()));
+        self::assertSame([$l1, $m2], $equipment->activeUnits());
+        self::assertSame([], $this->individual()->activeUnits());
     }
 
     #[TestWith(['', 'Text', 'title'])]

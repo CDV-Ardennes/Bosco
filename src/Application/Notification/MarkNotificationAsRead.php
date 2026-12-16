@@ -21,14 +21,12 @@ final readonly class MarkNotificationAsRead
     /**
      * @throws NotificationException when the notification does not exist or belongs to another association
      */
-    public function __invoke(AssociationId $associationId, NotificationId $id): Notification
+    public function __invoke(AssociationId $associationId, NotificationId $id): void
     {
         $notification = $this->notificationRepository->get($associationId, $id);
         $notification->markAsRead();
         $this->notificationRepository->save($notification);
         // The read state belongs to the association: the counts of the other admins go down.
         $this->liveUpdatePublisher->notificationsChanged($associationId, LiveUpdatePublisher::NOTIFICATION_READ, $notification->id);
-
-        return $notification;
     }
 }

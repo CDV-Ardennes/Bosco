@@ -5,7 +5,6 @@ namespace App\Infrastructure\DataFixtures\Factory;
 
 use App\Domain\Model\Association;
 use App\Domain\Service\SlugGenerator;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -31,7 +30,6 @@ final class AssociationFactory extends PersistentObjectFactory
             'name' => self::faker()->unique()->company(),
             'rna' => null,
             'siret' => null,
-            'host' => null,
             'chatTokenQuota' => 0,
         ];
     }
@@ -42,7 +40,6 @@ final class AssociationFactory extends PersistentObjectFactory
             \assert(\is_string($attributes['name']));
             \assert(null === $attributes['rna'] || $attributes['rna'] instanceof Rna);
             \assert(null === $attributes['siret'] || $attributes['siret'] instanceof Siret);
-            \assert(null === $attributes['host'] || $attributes['host'] instanceof Host);
             \assert(\is_int($attributes['chatTokenQuota']));
 
             $association = Association::register(
@@ -50,7 +47,6 @@ final class AssociationFactory extends PersistentObjectFactory
                 $this->slugGenerator,
                 $attributes['rna'],
                 $attributes['siret'],
-                $attributes['host'],
             );
             $association->changeChatTokenQuota($attributes['chatTokenQuota']);
 

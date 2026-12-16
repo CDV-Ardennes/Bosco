@@ -195,7 +195,13 @@ final readonly class ImportEquipment
 
     private static function date(string $value): \DateTimeImmutable
     {
-        return \DateTimeImmutable::createFromFormat('!Y-m-d', $value) ?: throw new ValueObjectException($value, 'Invalid date, expected Y-m-d');
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        // createFromFormat() moves an impossible date, such as 2025-02-31, to the next month.
+        if (false === $date || $date->format('Y-m-d') !== $value) {
+            throw new ValueObjectException($value, 'Invalid date, expected Y-m-d');
+        }
+
+        return $date;
     }
 
     private static function state(string $value): EquipmentState

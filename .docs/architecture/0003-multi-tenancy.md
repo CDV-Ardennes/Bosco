@@ -40,8 +40,9 @@ are small.
 ### Tenant resolution
 
 - The main mechanism is a URL prefix with the slug: `/{slug}/...`.
-- An association can also have a custom `host`. A request on this host resolves
-  to the association without the prefix.
+- An association could later have a custom host. A request on this host would
+  resolve to the association without the prefix. The `host` column was dropped
+  on 2026-12-16, because nothing read or wrote it: the feature adds it back.
 - The resolver is not part of this decision's first implementation. The routes
   and the resolver come with the first tenant-scoped controller.
 

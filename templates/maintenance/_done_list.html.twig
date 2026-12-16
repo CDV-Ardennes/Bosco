@@ -10,7 +10,7 @@
                 <span class="results__detail">
                     <a href="{{ path('equipment_show', slug|merge({id: operation.equipment.id, _fragment: 'maintenance-title'})) }}">{{ include('maintenance/_item.html.twig', {subject: operation}) }}</a>
                     · {{ include('maintenance/_performer.html.twig', {maintenance: operation.maintenance}) }}
-                    {%- if operation.cost is not null %} · {{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}{% endif -%}
+                    {%- if operation.cost is not null %} · {{ operation.cost|euros }}{% endif -%}
                 </span>
             </span>
             <span class="results__value">{{ operation.date|date('d/m/Y') }}</span>

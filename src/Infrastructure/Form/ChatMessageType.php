@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Form;
 
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -29,7 +30,7 @@ final class ChatMessageType extends AbstractType
             ->add('attachment', FileType::class, [
                 'label' => 'chat.field.attachment',
                 'required' => false,
-                'attr' => ['accept' => implode(',', [...ChatMessageData::PHOTO_TYPES, '.csv', 'text/csv'])],
+                'attr' => ['accept' => implode(',', [...Photo::MIME_TYPES, '.csv', 'text/csv'])],
             ]);
     }
 

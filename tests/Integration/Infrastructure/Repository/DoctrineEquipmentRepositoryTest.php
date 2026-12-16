@@ -206,12 +206,12 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->equipment($plots, 'Haies');
         $this->equipment($this->category($this->association('Club de tennis')), 'Balles');
 
-        $page = $this->repository->paginateByAssociation($association->id, null, 2, 2);
+        $page = $this->repository->search($association->id, new EquipmentSearch(null), 2, 2);
         self::assertSame(4, $page->getNbResults());
         self::assertSame(2, $page->getNbPages());
         self::assertSame(['Laser', 'Plots orange'], self::names(iterator_to_array($page->getCurrentPageResults(), false)));
 
-        $page = $this->repository->paginateByAssociation($association->id, $plots->id, 1, 2);
+        $page = $this->repository->search($association->id, new EquipmentSearch($plots->id), 1, 2);
         self::assertSame(3, $page->getNbResults());
         self::assertSame(['Cônes', 'Haies'], self::names(iterator_to_array($page->getCurrentPageResults(), false)));
     }

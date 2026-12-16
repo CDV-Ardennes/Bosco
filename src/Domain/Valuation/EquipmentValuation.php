@@ -41,7 +41,7 @@ final readonly class EquipmentValuation
         };
     }
 
-    public static function counts(EquipmentState $state): bool
+    private static function counts(EquipmentState $state): bool
     {
         return EquipmentState::Planned !== $state && EquipmentState::Decommissioned !== $state;
     }
@@ -77,7 +77,7 @@ final readonly class EquipmentValuation
                 continue;
             }
             $totalPriceAtArrival += $price;
-            $totalCurrentValue += $equipment->valueOf($price);
+            $totalCurrentValue += $unit->currentValue() ?? 0;
         }
 
         return new self($equipment, \count($units), $totalPriceAtArrival, $totalCurrentValue, $complete);

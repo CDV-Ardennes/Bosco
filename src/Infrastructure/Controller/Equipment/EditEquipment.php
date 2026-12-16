@@ -4,10 +4,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Equipment;
 
 use App\Application\Inventory\UpdateEquipment;
-use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentData;
 use App\Infrastructure\Form\EquipmentType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -15,8 +14,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -33,7 +30,7 @@ use Twig\Environment;
 final readonly class EditEquipment
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
+        private Flash $flash,
         private UpdateEquipment $updateEquipment,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
@@ -41,14 +38,8 @@ final readonly class EditEquipment
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request): Response
+    public function __invoke(Association $association, Equipment $equipment, Request $request): Response
     {
-        try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
-        } catch (EquipmentException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
         $data = EquipmentData::fromEquipment($equipment);
         $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $equipment->category->processingMode,
@@ -58,9 +49,7 @@ final readonly class EditEquipment
         if ($form->isSubmitted() && $form->isValid()) {
             ($this->updateEquipment)($association->id, $equipment->id, $data->details(), $data->quantity, $data->serialNumber, $data->attributeValues);
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'equipment.flash.updated');
+            $this->flash->success('equipment.flash.updated');
 
             return new RedirectResponse(
                 $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $equipment->id]),

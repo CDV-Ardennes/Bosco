@@ -11,7 +11,7 @@ use App\Domain\Exception\ValueObjectException;
  */
 final readonly class ShortCode
 {
-    public const string ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    private const string ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
     public const int LENGTH = 6;
     public const string PATTERN = '[0-9A-HJKMNP-TV-Z]{6}';
 

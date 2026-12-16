@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class AssociationCreated extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'association.created';
-    }
 }

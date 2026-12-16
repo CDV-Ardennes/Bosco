@@ -1,0 +1,26 @@
+name: Set up PHP
+description: PHP with the extensions of the app, and the Composer dependencies, with the cache of Composer.
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.5'
+        extensions: apcu, intl, mbstring, pcntl, pdo_pgsql, zip
+        tools: composer
+        coverage: none
+
+    - name: Get the Composer cache directory
+      id: composer-cache
+      shell: bash
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: composer-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-
+
+    - shell: bash
+      run: composer install --prefer-dist --no-progress --no-interaction

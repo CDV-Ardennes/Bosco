@@ -16,15 +16,7 @@
         </div>
     </header>
 
-    {{ form_start(form, {attr: {class: 'plate form'}}) }}
-        {{ form_row(form.date) }}
-        {{ include('maintenance/_performer_fields.html.twig') }}
-        {{ form_row(form.comment) }}
-        {{ include('maintenance/_operations_field.html.twig', {field: form.operations}) }}
-        {{ include('maintenance/_datalist.html.twig') }}
-        {{ form_rest(form) }}
-        {{ include('form/_actions.html.twig', {submit_label: 'maintenance.action.save'|trans, cancel_path: show_path}) }}
-    {{ form_end(form) }}
+    {{ include('maintenance/_form.html.twig', {submit_label: 'maintenance.action.save'|trans, cancel_path: show_path}) }}
 
     <form class="danger-zone" method="post" action="{{ path('maintenance_delete', slug|merge({id: maintenance.id})) }}">
         <p>{{ 'maintenance.edit.delete_help'|trans }}</p>

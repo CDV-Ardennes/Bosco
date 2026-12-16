@@ -6,13 +6,11 @@ namespace App\Infrastructure\Controller\Maintenance;
 use App\Application\Maintenance\DeletePlannedOperation as DeletePlannedOperationUseCase;
 use App\Domain\Exception\MaintenanceException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\MaintenanceOperationRepository;
-use App\Domain\ValueObject\Id\MaintenanceOperationId;
+use App\Domain\Model\MaintenanceOperation;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -31,27 +29,24 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class DeletePlannedOperation
 {
     public function __construct(
-        private MaintenanceOperationRepository $maintenanceOperationRepository,
+        private Flash $flash,
         private DeletePlannedOperationUseCase $deletePlannedOperation,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request): Response
+    public function __invoke(Association $association, MaintenanceOperation $operation): Response
     {
         try {
-            $equipmentId = (string) $this->maintenanceOperationRepository->get($association->id, new MaintenanceOperationId($id))->equipment->id;
-            ($this->deletePlannedOperation)($association->id, new MaintenanceOperationId($id));
+            ($this->deletePlannedOperation)($association->id, $operation->id);
         } catch (MaintenanceException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $session = $request->getSession();
-        \assert($session instanceof FlashBagAwareSessionInterface);
-        $session->getFlashBag()->add('success', 'maintenance.flash.operation_deleted');
+        $this->flash->success('maintenance.flash.operation_deleted');
 
         return new RedirectResponse(
-            $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => $equipmentId, '_fragment' => 'maintenance-title']),
+            $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $operation->equipment->id, '_fragment' => 'maintenance-title']),
             Response::HTTP_SEE_OTHER,
         );
     }

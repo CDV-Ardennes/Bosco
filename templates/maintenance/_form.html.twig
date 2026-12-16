@@ -1,0 +1,25 @@
+{#
+ # The form of a maintenance, to record it or to edit it. Arguments: form; submit_label; cancel_path. The record form
+ # also lists the planned operations of the equipment, with today for their overdue mark.
+ #}
+{{ form_start(form, {attr: {class: 'plate form'}}) }}
+    {{ form_row(form.date) }}
+    {{ include('maintenance/_performer_fields.html.twig') }}
+    {{ form_row(form.comment) }}
+    {% if form.plannedOperations is defined %}
+        <fieldset class="field collection">
+            <legend class="field__legend">{{ 'maintenance.field.planned_operations'|trans }}</legend>
+            <p class="help-text">{{ 'maintenance.record.planned_help'|trans }}</p>
+            <div class="collection__list">
+                {% for row in form.plannedOperations %}
+                    {{ form_row(row, {today: today}) }}
+                {% endfor %}
+            </div>
+        </fieldset>
+        {% do form.plannedOperations.setRendered %}
+    {% endif %}
+    {{ include('form/_collection_field.html.twig', {field: form.operations, add_label: 'maintenance.action.add_operation'}) }}
+    {{ include('maintenance/_datalist.html.twig') }}
+    {{ form_rest(form) }}
+    {{ include('form/_actions.html.twig', {submit_label: submit_label, cancel_path: cancel_path}) }}
+{{ form_end(form) }}

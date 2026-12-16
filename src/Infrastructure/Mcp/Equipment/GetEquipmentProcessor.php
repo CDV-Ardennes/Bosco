@@ -6,7 +6,6 @@ namespace App\Infrastructure\Mcp\Equipment;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Domain\Repository\EquipmentRepository;
-use App\Domain\Repository\InventoryRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Infrastructure\Mcp\CurrentMember;
 
@@ -17,17 +16,13 @@ final readonly class GetEquipmentProcessor implements ProcessorInterface
 {
     public function __construct(
         private EquipmentRepository $equipmentRepository,
-        private InventoryRepository $inventoryRepository,
+        private GetEquipmentView $view,
         private CurrentMember $currentMember,
     ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): GetEquipment
     {
-        $associationId = $this->currentMember->association()->id;
-        $equipment = $this->equipmentRepository->get($associationId, new EquipmentId($data->equipmentId));
-        $inventory = $this->inventoryRepository->findInProgress($associationId, $equipment->id);
-
-        return GetEquipment::fromEquipment($equipment, null === $inventory ? null : (string) $inventory->id);
+        return $this->view->of($this->equipmentRepository->get($this->currentMember->association()->id, new EquipmentId($data->equipmentId)));
     }
 }

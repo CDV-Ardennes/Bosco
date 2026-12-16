@@ -9,7 +9,7 @@ const DESKTOP = '(min-width: 64rem)';
  * tap on the backdrop close it, and the focus goes back to the menu button.
  */
 export default class extends Controller {
-    static targets = ['button', 'sidebar', 'close', 'backdrop', 'page'];
+    static targets = ['button', 'close', 'backdrop', 'page'];
 
     connect() {
         this.desktop = window.matchMedia(DESKTOP);

@@ -12,7 +12,7 @@
     {{ form_row(form.name) }}
     {{ form_row(form.processingMode) }}
     {{ form_row(form.description) }}
-    {{ include('category/_attributes_field.html.twig', {field: form.attributes}) }}
+    {{ include('form/_collection_field.html.twig', {field: form.attributes, add_label: 'category.action.add_attribute', optional: true}) }}
     {{ form_rest(form) }}
     {{ include('form/_actions.html.twig', {submit_label: (dropped|default(0) > 0 ? 'category.action.confirm_save' : 'category.action.save')|trans}) }}
 {{ form_end(form) }}

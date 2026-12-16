@@ -5,12 +5,10 @@ namespace App\Infrastructure\Controller\Category;
 
 use App\Application\Inventory\UpdateCategory;
 use App\Domain\Exception\AttributeValuesDropped;
-use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
-use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\CategoryId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\CategoryData;
 use App\Infrastructure\Form\CategoryType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -19,8 +17,6 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -37,7 +33,7 @@ use Twig\Environment;
 final readonly class EditCategory
 {
     public function __construct(
-        private CategoryRepository $categoryRepository,
+        private Flash $flash,
         private EquipmentRepository $equipmentRepository,
         private UpdateCategory $updateCategory,
         private FormFactoryInterface $formFactory,
@@ -46,14 +42,8 @@ final readonly class EditCategory
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request): Response
+    public function __invoke(Association $association, Category $category, Request $request): Response
     {
-        try {
-            $category = $this->categoryRepository->get($association->id, new CategoryId($id));
-        } catch (CategoryException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
         $data = CategoryData::fromCategory($category);
         $form = $this->formFactory->create(CategoryType::class, $data, [
             'processing_mode_locked' => $this->equipmentRepository->existsInCategory($association->id, $category->id),
@@ -76,9 +66,7 @@ final readonly class EditCategory
                 return $this->render($association, $category, $form, $e->count);
             }
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'category.flash.updated');
+            $this->flash->success('category.flash.updated');
 
             return new RedirectResponse(
                 $this->urls->generate('category_show', ['slug' => $association->slug->value, 'id' => (string) $category->id]),

@@ -29,8 +29,9 @@ Doctrine resolver would look up the association with the wrong id.
   stays enabled.
 - The action passes `$association->id` to the use cases and to the repositories,
   as ADR 0003 asks.
-- The custom host is not resolved yet. A later ADR will decide how routes and
-  URL generation work on a custom host.
+- The custom host is not resolved yet, and the association has no `host`
+  column. A later ADR will decide how routes and URL generation work on a custom
+  host.
 
 ## Consequences
 

@@ -64,9 +64,4 @@ class ChatUsage
     {
         return new self($conversation, $model, $inputTokens, $outputTokens);
     }
-
-    public function total(): int
-    {
-        return $this->inputTokens + $this->outputTokens;
-    }
 }

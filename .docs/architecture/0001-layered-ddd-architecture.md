@@ -32,8 +32,9 @@ it in this list:
   through intention-revealing methods (`book()`, `return()`), never setters.
   Child entities of an aggregate are created only by the aggregate root.
 - `Domain/ValueObject/`: immutable `final readonly` classes. Typed identifiers go
-  in `Domain/ValueObject/Id/` (`ItemId`, `BookingId`...). Each one wraps a UUID
-  v7, has a `create()` factory, and throws `ValueObjectException` on invalid
+  in `Domain/ValueObject/Id/` (`ItemId`, `BookingId`...). Each one is an empty
+  `final` subclass of the abstract `Id`, which wraps a UUID v7, has a `create()`
+  factory and an `equals()` method, and throws `ValueObjectException` on invalid
   input.
 - `Domain/Repository/`: one interface per aggregate, typically `get(XxxId)`,
   which throws `XxxException::notFound()`, and `save(Xxx)`.
@@ -60,7 +61,10 @@ it in this list:
 - `Infrastructure/Repository/`: `DoctrineXxxRepository`, registered for the
   domain interface with `#[AsAlias(XxxRepository::class)]`.
 - `Infrastructure/Doctrine/Type/`: one DBAL type per typed identifier or value
-  object, registered with `#[AsDbalType]`.
+  object, registered with `#[AsDbalType]`. The types of the ids extend
+  `AbstractIdType`, and the types of the value objects that wrap one string
+  extend `AbstractStringValueType`: a concrete type only gives its name and its
+  class. Layline copies the conversion code in each type instead.
 - `Infrastructure/DataFixtures/`: Doctrine fixtures.
 
 ### Tests

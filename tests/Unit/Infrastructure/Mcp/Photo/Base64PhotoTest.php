@@ -19,7 +19,7 @@ final class Base64PhotoTest extends TestCase
         $photo = self::base64Photo()->decode(base64_encode(self::PNG));
 
         self::assertSame('png', $photo->extension);
-        self::assertSame(self::PNG, stream_get_contents($photo->contents));
+        self::assertSame(self::PNG, $photo->contents);
     }
 
     public function testItAcceptsADataUrl(): void

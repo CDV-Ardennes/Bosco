@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Application\DefectReport;
 
 use App\Domain\Exception\DefectReportException;
-use App\Domain\Model\DefectReport;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\User;
 use App\Domain\Repository\DefectReportRepository;
@@ -31,7 +30,7 @@ final readonly class AcknowledgeDefectReport
     /**
      * @throws DefectReportException when the report is already processed, or the item cannot be put out of service
      */
-    public function __invoke(AssociationId $associationId, DefectReportId $id, bool $putOutOfService, User $member): DefectReport
+    public function __invoke(AssociationId $associationId, DefectReportId $id, bool $putOutOfService, User $member): void
     {
         $report = $this->defectReportRepository->get($associationId, $id);
         $equipment = $report->equipment;
@@ -56,7 +55,5 @@ final readonly class AcknowledgeDefectReport
             $this->equipmentRepository->save($equipment);
             $this->defectReportRepository->save($report);
         });
-
-        return $report;
     }
 }

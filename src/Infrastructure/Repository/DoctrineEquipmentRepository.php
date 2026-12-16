@@ -75,11 +75,6 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
         return $equipment;
     }
 
-    public function paginateByAssociation(AssociationId $associationId, ?CategoryId $categoryId, int $page, int $maxPerPage): PagerfantaInterface
-    {
-        return $this->search($associationId, new EquipmentSearch($categoryId), $page, $maxPerPage);
-    }
-
     public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface
     {
         // The join is many-to-one, and the units are filtered in subqueries: a row is one equipment, so the adapter can

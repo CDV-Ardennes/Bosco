@@ -80,7 +80,7 @@ final class ChatTurnRunnerTest extends TestCase
         self::assertCount(1, $conversation->pendingActions());
         self::assertSame([1200, 80], [$messages[3]->inputTokens, $messages[3]->outputTokens]);
         self::assertCount(1, $this->usages);
-        self::assertSame(['mistral-large-4', 1280, $conversation->association], [$this->usages[0]->model, $this->usages[0]->total(), $this->usages[0]->association]);
+        self::assertSame(['mistral-large-4', 1280, $conversation->association], [$this->usages[0]->model, $this->usages[0]->inputTokens + $this->usages[0]->outputTokens, $this->usages[0]->association]);
     }
 
     public function testAFailedTurnEndsWithAnErrorAndIsNotRetried(): void

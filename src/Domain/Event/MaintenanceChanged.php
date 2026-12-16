@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class MaintenanceChanged extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'maintenance.changed';
-    }
 }

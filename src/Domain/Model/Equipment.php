@@ -45,6 +45,8 @@ use Symfony\Component\Clock\Clock;
 #[UniqueConstraint(name: 'equipment_short_code', columns: ['short_code'])]
 class Equipment
 {
+    use Timestamps;
+
     public const int SERIAL_NUMBER_MAX_LENGTH = 100;
 
     #[Id]
@@ -115,12 +117,6 @@ class Equipment
     /** @var Collection<int, EquipmentUnit> */
     #[OneToMany(targetEntity: EquipmentUnit::class, mappedBy: 'equipment', cascade: ['persist'], orphanRemoval: true)]
     private Collection $units;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     private function __construct(Category $category, ProcessingMode $processingMode, EquipmentDetails $details)
     {
@@ -342,6 +338,21 @@ class Equipment
     }
 
     /**
+     * The units that are not decommissioned: the ones to inventory, to report, to print and to show on the public page.
+     *
+     * @return list<EquipmentUnit> sorted by label
+     */
+    public function activeUnits(): array
+    {
+        return array_values(array_filter($this->units(), static fn (EquipmentUnit $unit): bool => EquipmentState::Decommissioned !== $unit->state));
+    }
+
+    public function hasUnit(EquipmentUnit $unit): bool
+    {
+        return $unit->equipment->id->equals($this->id);
+    }
+
+    /**
      * Compares the trimmed labels without regard to case.
      */
     public function hasUnitLabel(string $label): bool
@@ -466,7 +477,7 @@ class Equipment
     {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');
 
-        return $this->units->findFirst(static fn (int $key, EquipmentUnit $unit): bool => $unit->id->value->equals($unitId->value))
+        return $this->units->findFirst(static fn (int $key, EquipmentUnit $unit): bool => $unit->id->equals($unitId))
             ?? throw EquipmentException::unitNotFound($this->id, $unitId);
     }
 
@@ -514,11 +525,6 @@ class Equipment
         }
 
         throw EquipmentException::stateNotReachable($target, $from);
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 
     private static function validQuantity(int $quantity): int

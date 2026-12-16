@@ -7,7 +7,6 @@ use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Service\SlugGenerator;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
@@ -49,7 +48,6 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
             $this->slugGenerator,
             new Rna('W751234567'),
             new Siret('73282932000074'),
-            new Host('club-voile.fr'),
         );
         $this->repository->save($association);
         $this->em->clear();
@@ -62,7 +60,6 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
         self::assertSame('club-de-voile', $loaded->slug->value);
         self::assertSame('W751234567', $loaded->rna?->value);
         self::assertSame('73282932000074', $loaded->siret?->value);
-        self::assertSame('club-voile.fr', $loaded->host?->value);
         self::assertEquals($association->createdAt, $loaded->createdAt);
         self::assertEquals($association->updatedAt, $loaded->updatedAt);
     }
@@ -95,15 +92,6 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
         $this->repository->save($second);
 
         self::assertSame('club-de-voile-2', $second->slug->value);
-    }
-
-    public function testItFindsAnAssociationByHost(): void
-    {
-        $association = Association::register('Club de voile', $this->slugGenerator, host: new Host('club-voile.fr'));
-        $this->repository->save($association);
-
-        self::assertSame($association, $this->repository->findByHost(new Host('Club-Voile.fr')));
-        self::assertNull($this->repository->findByHost(new Host('other.fr')));
     }
 
     public function testItListsEveryAssociationByName(): void

@@ -9,7 +9,8 @@ use App\Domain\ValueObject\Id\ConversationMessageId;
 use App\Domain\ValueObject\Id\UserId;
 
 /**
- * The code tells the kind of refusal: NOT_FOUND, TURN_IN_PROGRESS, INVALID, or a refused file.
+ * The code tells the kind of refusal: NOT_FOUND, TURN_IN_PROGRESS, INVALID, a refused file, or a chatbot that is OFF
+ * or has used up its QUOTA.
  */
 final class ChatException extends \DomainException implements Exception
 {
@@ -20,6 +21,8 @@ final class ChatException extends \DomainException implements Exception
     public const int FILE_TOO_LARGE = 5;
     public const int FILE_TOO_MANY_ROWS = 6;
     public const int FILE_UNREADABLE = 7;
+    public const int OFF = 8;
+    public const int QUOTA_REACHED = 9;
 
     public static function notFound(AssociationId $associationId, UserId $userId, ConversationId $id): self
     {
@@ -29,6 +32,16 @@ final class ChatException extends \DomainException implements Exception
     public static function notFoundById(ConversationId $id): self
     {
         return new self(\sprintf('Conversation "%s" not found.', $id), self::NOT_FOUND);
+    }
+
+    public static function off(AssociationId $associationId): self
+    {
+        return new self(\sprintf('The chatbot is off for the association "%s".', $associationId), self::OFF);
+    }
+
+    public static function quotaReached(AssociationId $associationId): self
+    {
+        return new self(\sprintf('The association "%s" has used up the tokens of its chatbot quota.', $associationId), self::QUOTA_REACHED);
     }
 
     public static function userWithoutAssociation(UserId $userId): self

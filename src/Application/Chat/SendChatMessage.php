@@ -28,8 +28,8 @@ final readonly class SendChatMessage
     }
 
     /**
-     * @throws ChatUnavailable when the chatbot refuses new messages
-     * @throws ChatException   when the conversation is not one of the user, or the message is refused
+     * @throws ChatException when the chatbot is off or has used up its quota, when the conversation is not one of the
+     *                       user, or when the message is refused
      */
     public function __invoke(User $user, ?ConversationId $conversationId, string $text, ?PhotoUpload $photo = null, ?CsvFile $file = null): Conversation
     {
@@ -45,24 +45,12 @@ final readonly class SendChatMessage
             $this->photoStorage->store($message->photoPath, $photo->contents);
         }
         if (null !== $file && null !== $message->filePath) {
-            $this->storeText($message->filePath, $file->text);
+            $this->photoStorage->store($message->filePath, $file->text);
         }
 
         $this->conversationRepository->save($conversation);
         $this->bus->dispatch(new RunChatTurn((string) $conversation->id));
 
         return $conversation;
-    }
-
-    private function storeText(string $path, string $text): void
-    {
-        $stream = fopen('php://temp', 'w+') ?: throw new \RuntimeException('Cannot open a temporary stream.');
-        try {
-            fwrite($stream, $text);
-            rewind($stream);
-            $this->photoStorage->store($path, $stream);
-        } finally {
-            fclose($stream);
-        }
     }
 }

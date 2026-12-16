@@ -97,10 +97,7 @@ final class TriageDefectReportTest extends WebTestCase
             'phone' => '06 12 34 56 78',
         ]);
         $path = $report->photoPathFor('png');
-        $stream = fopen('php://memory', 'r+') ?: throw new \RuntimeException('No memory stream.');
-        fwrite($stream, self::PNG);
-        rewind($stream);
-        self::getContainer()->get(PhotoStorage::class)->store($path, $stream);
+        self::getContainer()->get(PhotoStorage::class)->store($path, self::PNG);
         $report->attachPhoto($path);
         self::getContainer()->get(DefectReportRepository::class)->save($report);
 

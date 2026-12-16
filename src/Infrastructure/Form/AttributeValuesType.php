@@ -46,7 +46,6 @@ final class AttributeValuesType extends AbstractType
             $fieldOptions = [
                 'label' => $definition->name,
                 'translation_domain' => false,
-                'required' => false,
                 'property_path' => '['.$id.']',
                 'constraints' => [new Callback(self::validator($definition->type))],
             ];
@@ -64,7 +63,7 @@ final class AttributeValuesType extends AbstractType
                     'choices' => [$this->translator->trans('attribute_value.yes') => true, $this->translator->trans('attribute_value.no') => false],
                     'placeholder' => $this->translator->trans('attribute_value.none'),
                 ]),
-                AttributeType::Url => $builder->add($id, UrlType::class, $fieldOptions + ['default_protocol' => null]),
+                AttributeType::Url => $builder->add($id, UrlType::class, $fieldOptions),
             };
 
             if (AttributeType::Number === $definition->type) {
@@ -84,7 +83,6 @@ final class AttributeValuesType extends AbstractType
             'required' => false,
             'definitions' => [],
             'inherited' => null,
-            'empty_data' => [],
         ]);
         $resolver->setAllowedTypes('definitions', AttributeDefinition::class.'[]');
         $resolver->setAllowedTypes('inherited', ['null', AttributeValues::class]);

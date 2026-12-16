@@ -121,9 +121,9 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   not offered: `decommission` is final, `commission` is a decision of the
   association, and `declare_missing` and `find` are results of an inventory.
   `send_to_maintenance` and `put_out_of_service` take an optional
-  `statusComment` (ADR 0012). `get_equipment`, `list_equipment` and
-  `apply_equipment_transition` return the status comment of the equipment and
-  of its units.
+  `statusComment` (ADR 0012). It returns the view of `get_equipment`, like
+  `set_equipment_attributes`. `get_equipment` and `list_equipment` return the
+  status comment of the equipment and of its units.
 - `validate_inventory_sheet` validates a draft that exists, by its sheet id,
   through `Application/Inventory/ValidateInventorySheet`. No tool closes a
   session: closing marks every unit with no sheet as missing, so it stays in the

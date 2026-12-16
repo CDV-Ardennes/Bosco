@@ -26,7 +26,7 @@ final class FlysystemPhotoStorageTest extends KernelTestCase
 
     public function testItStoresReadsAndDeletesAPhoto(): void
     {
-        $this->storage->store('association/equipment/sheet.png', self::stream(self::PNG));
+        $this->storage->store('association/equipment/sheet.png', self::PNG);
 
         self::assertSame(self::PNG, stream_get_contents($this->storage->read('association/equipment/sheet.png')));
         self::assertSame('image/png', $this->storage->mimeType('association/equipment/sheet.png'));
@@ -39,25 +39,13 @@ final class FlysystemPhotoStorageTest extends KernelTestCase
 
     public function testItDeletesADirectory(): void
     {
-        $this->storage->store('association/equipment/unit/sheet.png', self::stream(self::PNG));
-        $this->storage->store('association/other/sheet.png', self::stream(self::PNG));
+        $this->storage->store('association/equipment/unit/sheet.png', self::PNG);
+        $this->storage->store('association/other/sheet.png', self::PNG);
 
         $this->storage->deleteDirectory('association/equipment');
 
         self::assertSame(self::PNG, stream_get_contents($this->storage->read('association/other/sheet.png')));
         $this->expectException(\RuntimeException::class);
         $this->storage->mimeType('association/equipment/unit/sheet.png');
-    }
-
-    /**
-     * @return resource
-     */
-    private static function stream(string $contents): mixed
-    {
-        $stream = fopen('php://memory', 'r+') ?: throw new \RuntimeException('No memory stream.');
-        fwrite($stream, $contents);
-        rewind($stream);
-
-        return $stream;
     }
 }

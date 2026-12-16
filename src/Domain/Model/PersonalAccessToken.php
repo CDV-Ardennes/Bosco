@@ -21,6 +21,8 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'personal_access_token')]
 class PersonalAccessToken
 {
+    use Timestamps;
+
     public const int LABEL_MAX_LENGTH = 100;
 
     #[Id]
@@ -51,12 +53,6 @@ class PersonalAccessToken
 
     #[Column(type: 'datetime_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $revokedAt = null;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     private function __construct(Association $association, User $user, string $label, string $tokenHash, ?\DateTimeImmutable $expiresAt)
     {

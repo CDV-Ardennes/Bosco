@@ -4,10 +4,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Equipment;
 
 use App\Application\Inventory\CreateEquipment as CreateEquipmentUseCase;
-use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\CategoryRepository;
-use App\Domain\ValueObject\Id\CategoryId;
+use App\Domain\Model\Category;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentData;
 use App\Infrastructure\Form\EquipmentType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -16,8 +15,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -34,7 +31,7 @@ use Twig\Environment;
 final readonly class CreateEquipment
 {
     public function __construct(
-        private CategoryRepository $categoryRepository,
+        private Flash $flash,
         private CreateEquipmentUseCase $createEquipment,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
@@ -43,14 +40,8 @@ final readonly class CreateEquipment
     ) {
     }
 
-    public function __invoke(Association $association, string $categoryId, Request $request): Response
+    public function __invoke(Association $association, Category $category, Request $request): Response
     {
-        try {
-            $category = $this->categoryRepository->get($association->id, new CategoryId($categoryId));
-        } catch (CategoryException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
         $data = new EquipmentData($category->processingMode);
         $data->inventoryEntryDate = $this->clock->now();
         $form = $this->formFactory->create(EquipmentType::class, $data, [
@@ -72,9 +63,7 @@ final readonly class CreateEquipment
                 $data->attributeValues,
             );
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'equipment.flash.created');
+            $this->flash->success('equipment.flash.created');
 
             return new RedirectResponse(
                 $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $equipment->id]),

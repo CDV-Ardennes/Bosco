@@ -25,7 +25,6 @@ final readonly class ConfirmChatAction
     }
 
     /**
-     * @throws ChatUnavailable
      * @throws ChatException
      */
     public function __invoke(User $user, ConversationId $conversationId, ConversationMessageId $actionId): void

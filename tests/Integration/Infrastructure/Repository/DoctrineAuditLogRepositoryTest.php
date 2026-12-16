@@ -8,7 +8,6 @@ use App\Domain\Model\AuditLog;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\AssociationRepository;
-use App\Domain\Repository\AuditLogRepository;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Infrastructure\Repository\DoctrineAuditLogRepository;
@@ -22,7 +21,6 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
 
-    private AuditLogRepository $repository;
     private AssociationRepository $associationRepository;
     private CategoryRepository $categoryRepository;
     private SlugGenerator $slugGenerator;
@@ -31,7 +29,6 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->repository = self::getContainer()->get(AuditLogRepository::class);
         $this->associationRepository = self::getContainer()->get(AssociationRepository::class);
         $this->categoryRepository = self::getContainer()->get(CategoryRepository::class);
         $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
@@ -45,7 +42,7 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testItListsTheEntriesOfOneAssociationOnlyTheMostRecentFirst(): void
+    public function testItWritesTheEntriesWithTheSaveInProgress(): void
     {
         $clock = self::mockTime('2026-12-13 10:00:00');
         $association = $this->association('Club de voile');
@@ -58,7 +55,7 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
         $this->categoryRepository->save(new Category($other, 'Kayaks', ProcessingMode::Quantity));
         $this->em->clear();
 
-        $entries = $this->repository->listByAssociation($association->id);
+        $entries = $this->em->getRepository(AuditLog::class)->findBy(['association' => $association->id], ['occurredAt' => 'DESC', 'id' => 'DESC']);
 
         self::assertSame(
             ['category.changed', 'category.created', 'association.created'],
@@ -67,14 +64,6 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
         self::assertSame([(string) $association->id], array_values(array_unique(array_map(static fn (AuditLog $entry): string => (string) $entry->association?->id, $entries))));
         self::assertSame(['name' => ['Bateaux', 'Voiliers']], $entries[0]->changes);
         self::assertEquals(new \DateTimeImmutable('2026-12-13 10:01:00'), $entries[0]->occurredAt);
-    }
-
-    public function testItLimitsTheNumberOfEntries(): void
-    {
-        $association = $this->association('Club de voile');
-        $this->categoryRepository->save(new Category($association, 'Bateaux', ProcessingMode::Individual));
-
-        self::assertSame(['category.created'], array_map(static fn (AuditLog $entry): string => $entry->action, $this->repository->listByAssociation($association->id, 1)));
     }
 
     private function association(string $name): Association

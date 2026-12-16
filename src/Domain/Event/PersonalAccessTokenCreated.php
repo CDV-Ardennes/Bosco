@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class PersonalAccessTokenCreated extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'personal_access_token.created';
-    }
 }

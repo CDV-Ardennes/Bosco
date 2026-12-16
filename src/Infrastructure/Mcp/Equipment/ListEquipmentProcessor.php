@@ -31,8 +31,8 @@ final readonly class ListEquipmentProcessor implements ProcessorInterface
     {
         $search = new EquipmentSearch(
             null === $data->categoryId ? null : new CategoryId($data->categoryId),
-            null === $data->processingMode ? null : (ProcessingMode::tryFrom($data->processingMode) ?? throw new InvalidToolInput('Unknown processing mode.')),
-            null === $data->state ? null : (EquipmentState::tryFrom($data->state) ?? throw new InvalidToolInput('Unknown state.')),
+            null === $data->processingMode ? null : ProcessingMode::from($data->processingMode),
+            null === $data->state ? null : EquipmentState::from($data->state),
             $data->query,
         );
 

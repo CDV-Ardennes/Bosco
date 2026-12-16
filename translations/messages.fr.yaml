@@ -419,9 +419,7 @@ defect_report:
         email_help: L’association peut vous contacter pour en savoir plus.
         phone: Téléphone
         reporter: Signalé par
-        status: Statut
         created_at: Signalé le
-        processed: Traité
         current_state: État actuel
     public:
         title: Signaler un problème
@@ -529,7 +527,6 @@ dashboard:
     title: Tableau de bord
     welcome: Bonjour %first_name%.
     quick_links: Accès rapides
-    categories: Classer le matériel de l’association et choisir comment il est suivi.
     first_category: Créer la première catégorie
     notifications: Notifications
     unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'

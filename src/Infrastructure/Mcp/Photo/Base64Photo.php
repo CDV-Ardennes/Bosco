@@ -5,8 +5,8 @@ namespace App\Infrastructure\Mcp\Photo;
 
 use App\Application\Photo\PhotoUpload;
 use App\Infrastructure\Mcp\InvalidToolInput;
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\HttpFoundation\File\File;
-use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -15,9 +15,6 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final readonly class Base64Photo
 {
-    public const string MAX_SIZE = '10M';
-    public const array MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
-
     private const int MAX_BYTES = 10 * 1024 * 1024;
 
     public function __construct(private ValidatorInterface $validator)
@@ -45,11 +42,7 @@ final readonly class Base64Photo
         try {
             file_put_contents($path, $bytes);
             $file = new File($path);
-            $violations = $this->validator->validate($file, new Image(
-                maxSize: self::MAX_SIZE,
-                mimeTypes: self::MIME_TYPES,
-                mimeTypesMessage: 'Send a JPEG, PNG, WebP or HEIC photo.',
-            ));
+            $violations = $this->validator->validate($file, new Photo());
             if (\count($violations) > 0) {
                 throw new InvalidToolInput(\sprintf('The photo is refused: %s', $violations->get(0)->getMessage()));
             }
@@ -58,10 +51,6 @@ final readonly class Base64Photo
             unlink($path);
         }
 
-        $contents = fopen('php://temp', 'w+') ?: throw new \RuntimeException('Cannot open a stream for the photo.');
-        fwrite($contents, $bytes);
-        rewind($contents);
-
-        return new PhotoUpload($contents, $extension);
+        return new PhotoUpload($bytes, $extension);
     }
 }

@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 #[AutoconfigureTag('controller.argument_value_resolver', ['priority' => 150])]
 final readonly class AssociationValueResolver implements ValueResolverInterface
 {
+    private const string ATTRIBUTE = '_association';
+
     public function __construct(private AssociationRepository $associationRepository)
     {
     }
@@ -32,14 +34,32 @@ final readonly class AssociationValueResolver implements ValueResolverInterface
      */
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
-        if (Association::class !== $argument->getType() || !\is_string($slug = $request->attributes->get('slug'))) {
+        if (Association::class !== $argument->getType() || !$request->attributes->has('slug')) {
             return [];
         }
 
+        return [$this->association($request)];
+    }
+
+    /**
+     * The association of the {slug} of the route, looked up once per request.
+     *
+     * @throws NotFoundHttpException when the slug is invalid or unknown
+     */
+    public function association(Request $request): Association
+    {
+        $association = $request->attributes->get(self::ATTRIBUTE);
+        if ($association instanceof Association) {
+            return $association;
+        }
+
         try {
-            return [$this->associationRepository->getBySlug(new Slug($slug))];
+            $association = $this->associationRepository->getBySlug(new Slug($request->attributes->getString('slug')));
         } catch (ValueObjectException|AssociationException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
+        $request->attributes->set(self::ATTRIBUTE, $association);
+
+        return $association;
     }
 }

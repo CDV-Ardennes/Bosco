@@ -6,13 +6,12 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Application\Inventory\ApplyEquipmentTransition as ApplyEquipmentTransitionUseCase;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
+use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,33 +26,36 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
     requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID, 'transition' => '[a-z_]+'],
     methods: ['POST'],
 )]
+#[Route(
+    '/{slug}/materiel/{id}/units/{unitId}/transitions/{transition}',
+    name: 'equipment_unit_transition',
+    requirements: ['slug' => Requirement::ASCII_SLUG, 'id' => Requirement::UUID, 'unitId' => Requirement::UUID, 'transition' => '[a-z_]+'],
+    methods: ['POST'],
+)]
 #[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
 #[IsCsrfTokenValid('submit')]
 final readonly class ApplyEquipmentTransition
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
+        private Flash $flash,
         private ApplyEquipmentTransitionUseCase $applyTransition,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, string $transition, Request $request, #[MapRequestPayload] ?StatusCommentPayload $payload = null): Response
+    public function __invoke(Association $association, Equipment $equipment, string $transition, ?string $unitId = null, #[MapRequestPayload] ?StatusCommentPayload $payload = null): Response
     {
         try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
+            $unit = null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $session = $request->getSession();
-        \assert($session instanceof FlashBagAwareSessionInterface);
-
         try {
-            ($this->applyTransition)($association->id, $equipment->id, $transition, $payload?->statusComment);
-            $session->getFlashBag()->add('success', 'equipment.flash.state_changed');
+            ($this->applyTransition)($association->id, $equipment->id, $unit?->id, $transition, $payload?->statusComment);
+            $this->flash->success(null === $unit ? 'equipment.flash.state_changed' : 'equipment.flash.unit_state_changed');
         } catch (EquipmentException) {
-            $session->getFlashBag()->add('error', 'equipment.flash.transition_not_allowed');
+            $this->flash->error('equipment.flash.transition_not_allowed');
         }
 
         return new RedirectResponse(

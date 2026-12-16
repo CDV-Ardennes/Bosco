@@ -746,7 +746,7 @@ final class EquipmentTest extends TestCase
         $equipment->changeAttributeValues([(string) $other->id => 'Radial']);
     }
 
-    public function testAUnitValueReplacesTheValueOfTheEquipment(): void
+    public function testAUnitKeepsItsOwnValueApartFromTheValueOfTheEquipment(): void
     {
         [$category, $sail] = $this->motorBoats(ProcessingMode::Pooled);
         $equipment = Equipment::pooled($category, self::details());
@@ -754,13 +754,13 @@ final class EquipmentTest extends TestCase
         $standard = $equipment->addUnit('207653', EquipmentState::InService, attributeValues: [(string) $sail->id => 'Standard']);
         $radial = $equipment->addUnit('207665', EquipmentState::InService);
 
-        self::assertSame('Standard', $standard->effectiveAttributeValue((string) $sail->id));
-        self::assertSame('Radial', $radial->effectiveAttributeValue((string) $sail->id));
+        self::assertSame('Standard', $standard->attributeValues->get((string) $sail->id));
+        self::assertSame('Radial', $equipment->attributeValues->get((string) $sail->id));
         self::assertNull($radial->attributeValues->get((string) $sail->id));
 
         $equipment->changeUnitAttributeValues($standard->id, [(string) $sail->id => null]);
 
-        self::assertSame('Radial', $standard->effectiveAttributeValue((string) $sail->id));
+        self::assertNull($standard->attributeValues->get((string) $sail->id));
     }
 
     public function testOnlyAPooledEquipmentHasUnitValues(): void

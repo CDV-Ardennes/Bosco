@@ -9,6 +9,7 @@ use App\Application\Maintenance\PlanMaintenanceOperation as PlanMaintenanceOpera
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Infrastructure\Mcp\CurrentMember;
+use App\Infrastructure\Mcp\UnitArgument;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -28,7 +29,7 @@ final readonly class PlanMaintenanceOperationProcessor implements ProcessorInter
     {
         $associationId = $this->currentMember->association()->id;
         $equipment = $this->equipmentRepository->get($associationId, new EquipmentId($data->equipmentId));
-        $unit = MaintenanceToolInput::unit($equipment, $data->unitId, $data->unitLabel);
+        $unit = UnitArgument::of($equipment, $data->unitId, $data->unitLabel);
 
         $planned = ($this->planOperation)($associationId, $equipment->id, $unit?->id, $data->name, MaintenanceToolInput::date($data->date), $data->note);
 

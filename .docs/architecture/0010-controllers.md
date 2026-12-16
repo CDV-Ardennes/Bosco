@@ -38,9 +38,7 @@ hide the services that an action uses (Twig, the form factory, the router...).
 - Each action shows the services it depends on in its constructor, and a test
   can build it with doubles.
 - A CRUD needs five classes instead of one. Code that several actions share,
-  such as converting a `XxxException::notFound()` to a 404, is repeated in each
-  class. If this repetition grows, a later ADR can add a value resolver or a
-  shared service for it.
+  such as converting a `XxxException::notFound()` to a 404, goes in a value
+  resolver or a shared service: ADR 0030 adds both.
 - Without `AbstractController`, an action writes a few more lines: it builds the
-  `Response` and the `RedirectResponse`, calls `createView()` on the form, and
-  gets the flash bag from the session.
+  `Response` and the `RedirectResponse`, and calls `createView()` on the form.

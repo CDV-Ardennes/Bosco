@@ -7,6 +7,7 @@ use App\Domain\Model\DefectReport;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Reporter;
+use App\Infrastructure\Validator\Photo;
 use App\Infrastructure\Validator\ValidValueObject;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -26,11 +27,7 @@ final class DefectReportData
     #[Assert\NotBlank(normalizer: 'trim')]
     public ?string $description = null;
 
-    #[Assert\Image(
-        maxSize: '10M',
-        mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
-        mimeTypesMessage: 'Send a JPEG, PNG, WebP or HEIC photo.',
-    )]
+    #[Photo]
     public ?UploadedFile $photo = null;
 
     #[Assert\NotBlank(normalizer: 'trim')]

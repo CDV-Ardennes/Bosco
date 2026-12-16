@@ -7,6 +7,12 @@
 
 {% block title %}Système de design | Bosco{% endblock %}
 
+{# After the importmap, so that the rules of the guide come after the ones of the app, as they did in app.css. #}
+{% block importmap %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/guide.css') }}">
+{% endblock %}
+
 {% block content %}
     <div class="guide">
         <header class="page-header">

@@ -5,8 +5,7 @@ namespace App\Infrastructure\Controller\Equipment;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,15 +35,13 @@ use Twig\Environment;
 final readonly class PrintEquipmentQrCode
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
         private Environment $twig,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, ?string $unitId = null): Response
+    public function __invoke(Association $association, Equipment $equipment, ?string $unitId = null): Response
     {
         try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
             $unit = null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);

@@ -22,9 +22,7 @@
         <section class="section" aria-labelledby="public-item-state">
             <h2 id="public-item-state">{{ 'public_item.state'|trans }}</h2>
             <p>{{ include('equipment/_state.html.twig', {value: state.value}) }}</p>
-            {% if status_comment %}
-                <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ status_comment }}</p>
-            {% endif %}
+            {{ include('equipment/_status_comment.html.twig', {comment: status_comment}) }}
         </section>
     {% endif %}
 

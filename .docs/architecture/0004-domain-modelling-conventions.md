@@ -15,9 +15,9 @@ ADR 0001 doesn't say how to do these things.
 
 ### Timestamps and the current time
 
-- Every entity has `createdAt` and `updatedAt` (`datetime_immutable` columns).
-  The constructor sets both. Each method that changes the state sets
-  `updatedAt`.
+- Every entity has `createdAt` and `updatedAt` (`datetime_immutable` columns),
+  from the `Timestamps` trait. The constructor sets both. Each method that
+  changes the state calls `touch()`, which sets `updatedAt`.
 - The domain reads the current time with `Symfony\Component\Clock\Clock::get()->now()`.
   The `symfony/clock` library has no service dependency, and tests control the
   time with `ClockSensitiveTrait::mockTime()`.

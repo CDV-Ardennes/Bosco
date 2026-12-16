@@ -54,6 +54,17 @@ final class AssociationValueResolverTest extends TestCase
         $this->resolver->resolve($this->request($slug), $this->argument(Association::class));
     }
 
+    public function testItLooksUpTheAssociationOncePerRequest(): void
+    {
+        $associationRepository = $this->createMock(AssociationRepository::class);
+        $associationRepository->expects($this->once())->method('getBySlug')->willReturn($this->association);
+        $resolver = new AssociationValueResolver($associationRepository);
+        $request = $this->request('club-de-voile');
+
+        self::assertSame([$this->association], $resolver->resolve($request, $this->argument(Association::class)));
+        self::assertSame($this->association, $resolver->association($request));
+    }
+
     public function testItIgnoresAnArgumentOfAnotherType(): void
     {
         self::assertSame([], $this->resolver->resolve($this->request('club-de-voile'), $this->argument(User::class)));

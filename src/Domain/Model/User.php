@@ -23,6 +23,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[Table(name: 'app_user')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    use Timestamps;
+
     #[Id]
     #[Column(type: 'user_id')]
     public private(set) UserId $id;
@@ -45,12 +47,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ManyToOne(targetEntity: Association::class)]
     #[JoinColumn(name: 'association_id', nullable: true, onDelete: 'CASCADE')]
     public private(set) ?Association $association;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     private function __construct(
         Email $email,
@@ -122,6 +118,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return Role::SuperAdmin === $this->role;
     }
 
+    public function isMemberOf(Association $association): bool
+    {
+        return null !== $this->association && $this->association->id->equals($association->id);
+    }
+
     public function getRoles(): array
     {
         return [$this->role->value];
@@ -145,11 +146,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
         $this->role = $role;
         $this->touch();
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 
     /**

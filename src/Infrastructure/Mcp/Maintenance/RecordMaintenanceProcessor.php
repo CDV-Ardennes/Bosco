@@ -13,6 +13,7 @@ use App\Domain\ValueObject\Id\MaintenanceOperationId;
 use App\Domain\ValueObject\PerformedOperation;
 use App\Domain\ValueObject\Performer;
 use App\Infrastructure\Mcp\CurrentMember;
+use App\Infrastructure\Mcp\UnitArgument;
 
 /**
  * @implements ProcessorInterface<RecordMaintenanceInput, RecordMaintenance>
@@ -32,7 +33,7 @@ final readonly class RecordMaintenanceProcessor implements ProcessorInterface
         $member = $this->currentMember->user();
         $associationId = $this->currentMember->association()->id;
         $equipment = $this->equipmentRepository->get($associationId, new EquipmentId($data->equipmentId));
-        $unit = MaintenanceToolInput::unit($equipment, $data->unitId, $data->unitLabel);
+        $unit = UnitArgument::of($equipment, $data->unitId, $data->unitLabel);
 
         /** @var list<array{id: string, remark?: ?string, cost?: ?int}> $plannedRows see RecordMaintenanceInput::$plannedOperations */
         $plannedRows = $data->plannedOperations;

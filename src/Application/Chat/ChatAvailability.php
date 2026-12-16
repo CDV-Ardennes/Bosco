@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Application\Chat;
 
+use App\Domain\Exception\ChatException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\ChatUsageRepository;
 
@@ -24,13 +25,13 @@ final readonly class ChatAvailability
     }
 
     /**
-     * @throws ChatUnavailable
+     * @throws ChatException
      */
     public function assertAvailable(Association $association): void
     {
         $reason = $this->unavailableReason($association);
         if (null !== $reason) {
-            throw ChatUnavailable::because($reason);
+            throw ChatUnavailableReason::QuotaReached === $reason ? ChatException::quotaReached($association->id) : ChatException::off($association->id);
         }
     }
 

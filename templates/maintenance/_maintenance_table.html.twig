@@ -31,13 +31,13 @@
                         {% for operation in maintenance.operations %}
                             <li>
                                 <span class="maintenances__operation">{{ operation.name }}</span>
-                                {%- if operation.cost is not null %} · <span class="nowrap">{{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}</span>{% endif -%}
+                                {%- if operation.cost is not null %} · <span class="nowrap">{{ operation.cost|euros }}</span>{% endif -%}
                                 {%- if operation.remark %}<span class="maintenances__remark">{{ operation.remark }}</span>{% endif -%}
                             </li>
                         {% endfor %}
                     </ul>
                 </td>
-                <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ (maintenance.totalCost / 100)|format_currency('EUR', locale: 'fr') }}</td>
+                <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ maintenance.totalCost|euros }}</td>
                 <td data-label="{{ 'maintenance.field.actions'|trans }}">
                     <div class="actions">
                         <a class="button button--secondary" href="{{ path('maintenance_edit', slug|merge({id: maintenance.id})) }}" aria-label="{{ 'maintenance.action.edit_label'|trans({'%date%': label}) }}">{{ 'maintenance.action.edit'|trans }}</a>

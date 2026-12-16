@@ -5,6 +5,7 @@ DATABASE_PORT ?= 5432
 # The browser connects to the Mercure hub on the origin of the app, so its URL follows the HTTPS port.
 MERCURE_PUBLIC_URL ?= https://localhost$(if $(filter 443,$(HTTPS_PORT)),,:$(HTTPS_PORT))/.well-known/mercure
 DOCKER_COMPOSE = EXTERNAL_USER_ID=$(shell id -u) HTTP_PORT=$(HTTP_PORT) HTTPS_PORT=$(HTTPS_PORT) HTTP3_PORT=$(HTTP3_PORT) DATABASE_PORT=$(DATABASE_PORT) MERCURE_PUBLIC_URL=$(MERCURE_PUBLIC_URL) docker compose
+PHP_CS_FIXER = ghcr.io/php-cs-fixer/php-cs-fixer:3-php8.5
 
 .PHONY: help
 help: ## Display this help message
@@ -42,7 +43,7 @@ down: ## Stop the containers
 	@$(DOCKER_COMPOSE) down --remove-orphans
 
 .configured:
-	test -f .configured || make first_run
+	$(MAKE) first_run
 	touch .configured
 
 .PHONY: run
@@ -68,11 +69,11 @@ clean: ## Stop the containers and remove all the data
 
 .PHONY: cs
 cs: ## Fix code style
-	@docker run --rm -v $(PWD):/app -w /app ghcr.io/php-cs-fixer/php-cs-fixer:3-php8.5 fix
+	@docker run --rm -v $(PWD):/app -w /app $(PHP_CS_FIXER) fix
 
 .PHONY: cs-check
 cs-check: ## Check code style without writing (what the CI runs)
-	@docker run --rm -v $(PWD):/app -w /app ghcr.io/php-cs-fixer/php-cs-fixer:3-php8.5 check --diff
+	@docker run --rm -v $(PWD):/app -w /app $(PHP_CS_FIXER) check --diff
 
 .PHONY: test
 test: vendor/ ## Run the test suite

@@ -32,9 +32,9 @@ use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\EquipmentDetails;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Performer;
 use App\Domain\ValueObject\Reporter;
+use App\Domain\ValueObject\Rna;
 use App\Infrastructure\Doctrine\LifecycleEventListener;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -423,15 +423,15 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
     public function testAFailedSaveWritesNoEntry(): void
     {
-        $this->associationRepository->save(Association::register('Club de voile', $this->slugGenerator, host: new Host('voile.example.com')));
+        $this->associationRepository->save(Association::register('Club de voile', $this->slugGenerator, new Rna('W751234567')));
         $other = $this->association();
         $before = $this->entryCount();
 
         // Doctrine runs the inserts, the entry included, before the updates: the update fails after the entry is written.
-        $other->changeHost(new Host('voile.example.com'));
+        $other->changeLegalIdentifiers(new Rna('W751234567'), null);
         try {
             $this->em->flush();
-            self::fail('The host is unique.');
+            self::fail('The RNA is unique.');
         } catch (UniqueConstraintViolationException) {
         }
 

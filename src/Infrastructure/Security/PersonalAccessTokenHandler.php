@@ -26,7 +26,7 @@ final readonly class PersonalAccessTokenHandler implements AccessTokenHandlerInt
     {
         $token = $this->personalAccessTokenRepository->findByHash(PersonalAccessToken::hash($accessToken));
         $now = $this->clock->now();
-        if (null === $token || !$token->isActive($now) || (string) $token->user->association?->id !== (string) $token->association->id) {
+        if (null === $token || !$token->isActive($now) || !$token->user->isMemberOf($token->association)) {
             throw new BadCredentialsException('Invalid personal access token.');
         }
 
