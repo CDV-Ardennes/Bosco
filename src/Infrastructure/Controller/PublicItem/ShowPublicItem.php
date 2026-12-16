@@ -6,6 +6,8 @@ namespace App\Infrastructure\Controller\PublicItem;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
 use App\Domain\Model\DefectReport;
+use App\Domain\Model\EquipmentState;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
@@ -20,7 +22,7 @@ use Twig\Environment;
 /**
  * The public page of an equipment or of a unit, which its QR code opens (ADR 0029). Anyone can open it, without an
  * account. The page shows the name of the association, the name of the equipment, the label of the unit, the state and
- * the status comment: nothing else.
+ * the status comment, and the label and state of the units of a pooled equipment: nothing else.
  */
 #[Route(
     '/{slug}/fiche/{id}',
@@ -61,6 +63,11 @@ final readonly class ShowPublicItem
             'unit' => $unit,
             'state' => $item->state,
             'status_comment' => $item->statusComment,
+            // The page of a pooled equipment lists its units, except the decommissioned ones.
+            'units' => null !== $unit ? [] : array_filter(
+                $equipment->units(),
+                static fn (EquipmentUnit $unit): bool => EquipmentState::Decommissioned !== $unit->state,
+            ),
             'can_report' => DefectReport::canReport($equipment, $unit),
             'is_member' => $this->authorizationChecker->isGranted(AssociationVoter::MEMBER, $association),
         ]));

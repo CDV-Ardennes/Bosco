@@ -37,20 +37,32 @@ final class QrCodeUrlTest extends TestCase
         self::assertSame('HTTPS://BOSCO.EXAMPLE.FR:8443/U/'.$unit->shortCode->value, $this->qrCodeUrl('')->ofUnit($unit));
     }
 
-    public function testTheUrlOfAnEquipmentIsItsPublicPage(): void
+    public function testTheUrlOfAnEquipmentIsTheShortUrlOnTheShortHostInUppercase(): void
     {
-        $equipment = Equipment::individual($this->category(ProcessingMode::Individual), new EquipmentDetails('Minibus', new \DateTimeImmutable('2024-03-15')), null, EquipmentState::InService);
+        $equipment = $this->equipment();
 
-        self::assertSame('https://bosco.example.fr:8443/club-de-voile/fiche/'.$equipment->id, $this->qrCodeUrl('b.example.fr')->ofEquipment($equipment));
+        self::assertSame('HTTPS://B.EXAMPLE.FR/E/'.$equipment->shortCode->value, $this->qrCodeUrl('b.example.fr')->ofEquipment($equipment));
+    }
+
+    public function testWithoutAShortHostTheUrlOfAnEquipmentIsOnTheHostOfTheRequest(): void
+    {
+        $equipment = $this->equipment();
+
+        self::assertSame('HTTPS://BOSCO.EXAMPLE.FR:8443/E/'.$equipment->shortCode->value, $this->qrCodeUrl('')->ofEquipment($equipment));
     }
 
     private function qrCodeUrl(string $shortUrlHost): QrCodeUrl
     {
         $routes = new RouteCollection();
-        $routes->add('public_item', new Route('/{slug}/fiche/{id}'));
-        $routes->add('short_code', new Route('/U/{code}'));
+        $routes->add('short_code_equipment', new Route('/E/{code}'));
+        $routes->add('short_code_unit', new Route('/U/{code}'));
 
         return new QrCodeUrl(new UrlGenerator($routes, new RequestContext(host: 'bosco.example.fr', scheme: 'https', httpsPort: 8443)), $shortUrlHost);
+    }
+
+    private function equipment(): Equipment
+    {
+        return Equipment::individual($this->category(ProcessingMode::Individual), new EquipmentDetails('Minibus', new \DateTimeImmutable('2024-03-15')), null, EquipmentState::InService);
     }
 
     private function unit(): EquipmentUnit

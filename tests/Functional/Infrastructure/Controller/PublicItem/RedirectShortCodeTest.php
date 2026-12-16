@@ -16,7 +16,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * The short URL of a unit, and the short host (ADR 0029).
+ * The short URLs of equipment and units, and the short host (ADR 0029).
  */
 final class RedirectShortCodeTest extends WebTestCase
 {
@@ -48,6 +48,30 @@ final class RedirectShortCodeTest extends WebTestCase
         self::assertResponseRedirects('/club-de-voile/fiche/'.$equipment->id.'/'.$unit->id);
     }
 
+    public function testTheShortUrlRedirectsToThePublicPageOfTheEquipment(): void
+    {
+        $this->boot();
+        $equipment = $this->pooledEquipment();
+
+        $this->browser()->request('GET', '/E/'.$equipment->shortCode->value);
+
+        self::assertResponseRedirects('/club-de-voile/fiche/'.$equipment->id);
+    }
+
+    public function testAnEquipmentAndAUnitCanShareACode(): void
+    {
+        $this->boot();
+        $equipment = $this->pooledEquipment();
+        $unit = $equipment->units()[0];
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE equipment SET short_code = ? WHERE id = ?', [$unit->shortCode->value, (string) $equipment->id]);
+
+        $this->browser()->request('GET', '/E/'.$unit->shortCode->value);
+        self::assertResponseRedirects('/club-de-voile/fiche/'.$equipment->id);
+
+        $this->browser()->request('GET', '/U/'.$unit->shortCode->value);
+        self::assertResponseRedirects('/club-de-voile/fiche/'.$equipment->id.'/'.$unit->id);
+    }
+
     public function testTheShortUrlOfADecommissionedUnitStillRedirects(): void
     {
         $this->boot();
@@ -64,14 +88,33 @@ final class RedirectShortCodeTest extends WebTestCase
     public function testAnUnknownOrLowercaseCodeAnswers404(): void
     {
         $this->boot();
-        $code = $this->pooledEquipment()->units()[0]->shortCode->value;
-        $unknown = '000000' === $code ? '000001' : '000000';
+        $equipment = $this->pooledEquipment();
+        // A code that neither the equipment nor its unit has.
+        $unknown = array_values(array_diff(['000000', '000001', '000002'], [$equipment->shortCode->value, $equipment->units()[0]->shortCode->value]))[0];
 
-        foreach (['/U/'.$unknown, '/U/'.strtolower($code), '/u/'.$code, '/U/'.$code.'0'] as $path) {
-            $this->browser()->request('GET', $path);
+        foreach (['U' => $equipment->units()[0]->shortCode->value, 'E' => $equipment->shortCode->value] as $prefix => $code) {
+            $paths = ["/$prefix/$unknown", '/'.strtolower($prefix).'/'.$code, "/$prefix/{$code}0"];
+            // A code of digits only has no lowercase form.
+            if (strtolower($code) !== $code) {
+                $paths[] = "/$prefix/".strtolower($code);
+            }
 
-            self::assertResponseStatusCodeSame(404, $path);
+            foreach ($paths as $path) {
+                $this->browser()->request('GET', $path);
+
+                self::assertResponseStatusCodeSame(404, $path);
+            }
         }
+    }
+
+    public function testOnTheShortHostTheShortUrlOfAnEquipmentRedirectsToTheMainHost(): void
+    {
+        $this->boot('b.example.fr');
+        $equipment = $this->pooledEquipment();
+
+        $this->browser()->request('GET', 'https://B.EXAMPLE.FR/E/'.$equipment->shortCode->value);
+
+        self::assertResponseRedirects('http://localhost/club-de-voile/fiche/'.$equipment->id);
     }
 
     public function testOnTheShortHostTheShortUrlRedirectsToTheMainHost(): void

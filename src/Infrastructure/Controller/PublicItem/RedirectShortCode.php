@@ -14,11 +14,12 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * The short URL in the QR code of a unit (ADR 0029). It redirects to the public page of the unit, on the main host, so
- * that the sessions, the CSRF tokens and the cookies stay on one host. The route accepts the exact code only: a code in
- * lowercase answers 404.
+ * The short URL in the QR code of an equipment or of a unit (ADR 0029). It redirects to the public page of the item, on
+ * the main host, so that the sessions, the CSRF tokens and the cookies stay on one host. The routes accept the exact
+ * code only: a code in lowercase answers 404.
  */
-#[Route('/U/{code}', name: 'short_code', requirements: ['code' => ShortCode::PATTERN], methods: ['GET'])]
+#[Route('/E/{code}', name: 'short_code_equipment', requirements: ['code' => ShortCode::PATTERN], methods: ['GET'])]
+#[Route('/U/{code}', name: 'short_code_unit', requirements: ['code' => ShortCode::PATTERN], methods: ['GET'])]
 final readonly class RedirectShortCode
 {
     public function __construct(
@@ -34,18 +35,36 @@ final readonly class RedirectShortCode
     public function __invoke(Request $request, string $code): RedirectResponse
     {
         try {
-            $unit = $this->equipmentRepository->getUnitByShortCode(new ShortCode($code));
+            $path = 'short_code_equipment' === $request->attributes->get('_route')
+                ? $this->equipmentPath(new ShortCode($code))
+                : $this->unitPath(new ShortCode($code));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $path = $this->urls->generate('public_item_unit', [
+        $onShortHost = '' !== $this->shortUrlHost && 0 === strcasecmp($request->getHost(), $this->shortUrlHost);
+
+        return new RedirectResponse($onShortHost ? rtrim($this->defaultUri, '/').$path : $path);
+    }
+
+    private function equipmentPath(ShortCode $code): string
+    {
+        $equipment = $this->equipmentRepository->getByShortCode($code);
+
+        return $this->urls->generate('public_item', [
+            'slug' => $equipment->association->slug->value,
+            'id' => (string) $equipment->id,
+        ]);
+    }
+
+    private function unitPath(ShortCode $code): string
+    {
+        $unit = $this->equipmentRepository->getUnitByShortCode($code);
+
+        return $this->urls->generate('public_item_unit', [
             'slug' => $unit->equipment->association->slug->value,
             'id' => (string) $unit->equipment->id,
             'unitId' => (string) $unit->id,
         ]);
-        $onShortHost = '' !== $this->shortUrlHost && 0 === strcasecmp($request->getHost(), $this->shortUrlHost);
-
-        return new RedirectResponse($onShortHost ? rtrim($this->defaultUri, '/').$path : $path);
     }
 }

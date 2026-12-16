@@ -18,8 +18,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The SVG QR code that opens the public page of an equipment, or the short URL of a unit (ADR 0029). Members print it
- * and stick it on the item. The image is generated on each request, and nothing is stored.
+ * The SVG QR code that holds the short URL of an equipment or of a unit (ADR 0029). Members print it and stick it on
+ * the item. The image is generated on each request, and nothing is stored.
  */
 #[Route(
     '/{slug}/materiel/{id}/qr-code',

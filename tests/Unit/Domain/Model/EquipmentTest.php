@@ -17,6 +17,7 @@ use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\ShortCode;
 use App\Domain\ValueObject\Slug;
 use App\Domain\ValueObject\YearlyDecrease;
 use Finite\StateMachine;
@@ -100,6 +101,19 @@ final class EquipmentTest extends TestCase
         self::assertSame($expected, $equipment->serialNumber);
         self::assertSame(EquipmentState::InService, $equipment->state);
         self::assertNull($equipment->quantity);
+    }
+
+    public function testAnEquipmentOfEachModeGetsAShortCode(): void
+    {
+        $equipment = [
+            Equipment::quantity($this->category(ProcessingMode::Quantity), self::details(), 24, EquipmentState::InService),
+            Equipment::pooled($this->category(ProcessingMode::Pooled), self::details()),
+            Equipment::individual($this->category(ProcessingMode::Individual), self::details(), null, EquipmentState::InService),
+        ];
+
+        foreach ($equipment as $item) {
+            self::assertMatchesRegularExpression('/^'.ShortCode::PATTERN.'$/', $item->shortCode->value);
+        }
     }
 
     public function testItIsCreatedOnlyWithTheNamedConstructorOfTheModeOfItsCategory(): void

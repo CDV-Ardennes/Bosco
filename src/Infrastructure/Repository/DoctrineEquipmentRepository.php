@@ -36,6 +36,21 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
             ?? throw EquipmentException::notFound($associationId, $id);
     }
 
+    public function getByShortCode(ShortCode $shortCode): Equipment
+    {
+        /** @var Equipment|null $equipment */
+        $equipment = $this->em->createQueryBuilder()
+            ->select('e', 'a')
+            ->from(Equipment::class, 'e')
+            ->join('e.association', 'a')
+            ->where('e.shortCode = :shortCode')
+            ->setParameter('shortCode', $shortCode, ShortCodeType::NAME)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $equipment ?? throw EquipmentException::shortCodeNotFound($shortCode);
+    }
+
     public function getUnitByShortCode(ShortCode $shortCode): EquipmentUnit
     {
         /** @var EquipmentUnit|null $unit */
@@ -153,7 +168,11 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     public function save(Equipment $equipment): void
     {
         $this->em->persist($equipment);
-        $this->drawFreeShortCodes($equipment);
+        $unitOfWork = $this->em->getUnitOfWork();
+        if ($unitOfWork->isScheduledForInsert($equipment)) {
+            $this->drawFreeShortCodes('equipment', [$equipment]);
+        }
+        $this->drawFreeShortCodes('equipment_unit', array_values(array_filter($equipment->units(), $unitOfWork->isScheduledForInsert(...))));
         $this->em->flush();
     }
 
@@ -164,30 +183,31 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     }
 
     /**
-     * Draws a new short code for each new unit whose code is already taken, by a saved unit or by another new unit,
-     * until every code is free. The unique index would otherwise reject the insert (ADR 0029).
+     * Draws a new short code for each new equipment or unit whose code is already taken in the table, by a saved row or
+     * by another new item, until every code is free. The unique index would otherwise reject the insert (ADR 0029).
+     *
+     * @param 'equipment'|'equipment_unit'  $table
+     * @param list<Equipment|EquipmentUnit> $pending
      */
-    private function drawFreeShortCodes(Equipment $equipment): void
+    private function drawFreeShortCodes(string $table, array $pending): void
     {
-        $unitOfWork = $this->em->getUnitOfWork();
-        $pending = array_filter($equipment->units(), $unitOfWork->isScheduledForInsert(...));
         $accepted = [];
 
         while ([] !== $pending) {
             /** @var list<string> $takenCodes */
             $takenCodes = $this->em->getConnection()->fetchFirstColumn(
-                'SELECT short_code FROM equipment_unit WHERE short_code IN (?)',
-                [array_values(array_map(static fn (EquipmentUnit $unit): string => $unit->shortCode->value, $pending))],
+                \sprintf('SELECT short_code FROM %s WHERE short_code IN (?)', $table),
+                [array_map(static fn (Equipment|EquipmentUnit $item): string => $item->shortCode->value, $pending)],
                 [ArrayParameterType::STRING],
             );
             $taken = array_flip($takenCodes);
 
             $colliding = [];
-            foreach ($pending as $unit) {
-                $code = $unit->shortCode->value;
+            foreach ($pending as $item) {
+                $code = $item->shortCode->value;
                 if (isset($taken[$code]) || isset($accepted[$code])) {
-                    $unit->drawNewShortCode();
-                    $colliding[] = $unit;
+                    $item->drawNewShortCode();
+                    $colliding[] = $item;
                 } else {
                     $accepted[$code] = true;
                 }

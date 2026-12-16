@@ -76,9 +76,9 @@ another aggregate.
   wears out. The route of the bundle is disabled: it renders any text as a QR
   code.
 - `ShowEquipmentQrCode` returns the SVG of a QR code, for an equipment or a
-  unit, to the members only. Since ADR 0029, the QR code holds the URL of the
-  public page of the equipment, or the short URL of the unit, instead of the URL
-  of the form. Nothing is stored. The equipment page shows the QR code of the
+  unit, to the members only. Since ADR 0029, the QR code holds the short URL of
+  the equipment or of the unit, which redirects to its public page, instead of
+  the URL of the form. Nothing is stored. The equipment page shows the QR code of the
   equipment, and each unit that is not decommissioned has a link to its own QR
   code.
 

@@ -22,6 +22,11 @@ final class EquipmentException extends \DomainException implements Exception
         return new self(\sprintf('Unit "%s" not found in equipment "%s".', $unitId, $equipmentId));
     }
 
+    public static function shortCodeNotFound(ShortCode $shortCode): self
+    {
+        return new self(\sprintf('No equipment has the short code "%s".', $shortCode->value));
+    }
+
     public static function unitShortCodeNotFound(ShortCode $shortCode): self
     {
         return new self(\sprintf('No unit has the short code "%s".', $shortCode->value));

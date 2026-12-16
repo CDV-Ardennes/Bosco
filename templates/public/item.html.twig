@@ -1,6 +1,6 @@
 {#
  # The public page of an equipment or of a unit, which its QR code opens (ADR 0029). A pooled equipment without a unit
- # has no state, so the page shows no state tag.
+ # has no state, so the page shows no state tag: it lists its units instead, with their states.
  #}
 {% extends 'public/_layout.html.twig' %}
 
@@ -25,6 +25,20 @@
             {% if status_comment %}
                 <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ status_comment }}</p>
             {% endif %}
+        </section>
+    {% endif %}
+
+    {% if units is not empty %}
+        <section class="section" aria-labelledby="public-item-units">
+            <h2 id="public-item-units">{{ 'public_item.units'|trans }}</h2>
+            <ul class="results results--plain">
+                {% for item_unit in units %}
+                    <li>
+                        <a class="results__name" href="{{ path('public_item_unit', {slug: association.slug.value, id: equipment.id, unitId: item_unit.id}) }}">{{ item_unit.label }}</a>
+                        {{ include('equipment/_state.html.twig', {value: item_unit.state.value}) }}
+                    </li>
+                {% endfor %}
+            </ul>
         </section>
     {% endif %}
 
