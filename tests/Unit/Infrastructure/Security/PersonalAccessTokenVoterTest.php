@@ -10,6 +10,7 @@ use App\Domain\Model\User;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Slug;
+use App\Infrastructure\Demo\DemoAssociation;
 use App\Infrastructure\Security\PersonalAccessTokenVoter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +51,7 @@ final class PersonalAccessTokenVoterTest extends TestCase
 
     private function vote(User $user): int
     {
-        return new PersonalAccessTokenVoter()->vote(new UsernamePasswordToken($user, 'main', $user->getRoles()), $this->token, [PersonalAccessTokenVoter::REVOKE]);
+        return new PersonalAccessTokenVoter(new DemoAssociation(''))->vote(new UsernamePasswordToken($user, 'main', $user->getRoles()), $this->token, [PersonalAccessTokenVoter::REVOKE]);
     }
 
     private static function user(Association $association, string $email, Role $role = Role::User): User

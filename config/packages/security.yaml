@@ -38,6 +38,7 @@ security:
             form_login:
                 login_path: login
                 check_path: login
+                default_target_path: dashboard
                 enable_csrf: true
             logout:
                 enable_csrf: true
@@ -47,9 +48,11 @@ security:
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).
     # The defect report form of an equipment is public (ADR 0017), and so are the public page of an item and the short
-    # URLs of equipment and units (ADR 0029), and the contact form of the platform (ADR 0031).
+    # URLs of equipment and units (ADR 0029), the contact form of the platform (ADR 0031), and the pages of the public site
+    # and the login to the demo (ADR 0032).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/(fonctionnalites|tarifs|demo)?$, roles: PUBLIC_ACCESS }
         - { path: ^/contact(/merci)?$, roles: PUBLIC_ACCESS }
         # The files of the installable app (ADR 0025): the browser fetches them without the session.
         - { path: ^/(manifest\.webmanifest|sw\.js|offline)$, roles: PUBLIC_ACCESS }

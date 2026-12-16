@@ -64,6 +64,8 @@ services:
       HOME: /tmp
     volumes:
       - './tests/E2E:/e2e:rw'
+      # The output of `make screenshots` (ADR 0032).
+      - './assets/images/screenshots:/screenshots:rw'
 
 volumes:
   s3mock-data:

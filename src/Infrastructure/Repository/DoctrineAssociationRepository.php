@@ -44,4 +44,10 @@ final readonly class DoctrineAssociationRepository implements AssociationReposit
         $this->em->persist($association);
         $this->em->flush();
     }
+
+    public function remove(Association $association): void
+    {
+        $this->em->remove($association);
+        $this->em->flush();
+    }
 }

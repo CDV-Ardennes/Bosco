@@ -30,4 +30,10 @@ interface AssociationRepository
     public function slugExists(Slug $slug): bool;
 
     public function save(Association $association): void;
+
+    /**
+     * Deletes the association, and every row of the association with it (ON DELETE CASCADE): its users, equipment,
+     * notifications, conversations... Only the reset of the demo deletes an association (ADR 0032).
+     */
+    public function remove(Association $association): void;
 }

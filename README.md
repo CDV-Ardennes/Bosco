@@ -45,20 +45,27 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 | `membre-cvvfcm@example.com`       | Membre du CVVFCM, sans droit d'administration                                        |
 | `membre-ski-lanildut@example.com` | Membre du Ski club de Lanildut, sans droit d'administration                          |
 
+Le Ski club de Lanildut est aussi la démo publique : le bouton « Essayer la
+démo » de la page d'accueil connecte à son compte administrateur
+([ADR 0032](.docs/architecture/0032-public-site-and-demo.md)).
+`bin/console app:demo:reset` le remet à zéro, avec un mot de passe aléatoire :
+`make reset` redonne le mot de passe `!ChangeMe!`.
+
 ### Commandes utiles
 
-| Commande     | Effet                                                            |
-|--------------|------------------------------------------------------------------|
-| `make help`  | Liste toutes les commandes                                       |
-| `make up`    | Démarre les conteneurs                                           |
-| `make down`  | Arrête les conteneurs                                            |
-| `make reset` | Recrée la base de développement et charge les fixtures           |
-| `make test`  | Lance les tests                                                  |
-| `make e2e`   | Lance les tests de bout en bout (Playwright), après `make reset` |
-| `make cs`    | Corrige le style du code                                         |
-| `make qa`    | Lance toutes les vérifications de la CI                          |
-| `make cli`   | Ouvre un shell dans le conteneur PHP                             |
-| `make clean` | Arrête les conteneurs et supprime toutes les données             |
+| Commande           | Effet                                                                          |
+|--------------------|--------------------------------------------------------------------------------|
+| `make help`        | Liste toutes les commandes                                                     |
+| `make up`          | Démarre les conteneurs                                                         |
+| `make down`        | Arrête les conteneurs                                                          |
+| `make reset`       | Recrée la base de développement et charge les fixtures                         |
+| `make test`        | Lance les tests                                                                |
+| `make e2e`         | Lance les tests de bout en bout (Playwright), après `make reset`               |
+| `make screenshots` | Refait les captures d'écran de la page des fonctionnalités, après `make reset` |
+| `make cs`          | Corrige le style du code                                                       |
+| `make qa`          | Lance toutes les vérifications de la CI                                        |
+| `make cli`         | Ouvre un shell dans le conteneur PHP                                           |
+| `make clean`       | Arrête les conteneurs et supprime toutes les données                           |
 
 ## Déploiement
 
@@ -75,6 +82,7 @@ Les choix de déploiement sont dans
   migration doit donc rester compatible avec le code de la version précédente.
 - Si le déploiement échoue, Helm revient à la version précédente. Pour revenir
   en arrière à la main : `helm rollback bosco -n bosco`.
+- Un CronJob remet la démo à zéro chaque nuit (`app:demo:reset`).
 
 ### Avant le premier déploiement
 
@@ -88,6 +96,8 @@ Les choix de déploiement sont dans
   `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET` et les accès au
   cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des secrets de l'organisation. Un secret de l'environnement remplace le secret
   de l'organisation du même nom.
+- Après le premier déploiement, créer la démo :
+  `kubectl exec -n bosco deploy/web -- bin/console app:demo:reset --create`.
 
 ## Contribuer
 

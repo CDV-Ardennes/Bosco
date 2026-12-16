@@ -1,0 +1,47 @@
+{#
+ # The pricing of Bosco (ADR 0032): free for non-profit associations, the assistant as a paid option to come, and the
+ # donations. The payment of the assistant comes in a later issue.
+ #}
+{% extends 'public/_layout.html.twig' %}
+
+{% block title %}{{ 'site.pricing.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'site.pricing.description'|trans }}{% endblock %}
+{% block page_class %}public-page--site{% endblock %}
+{% block header %}{{ include('public/_site_header.html.twig') }}{% endblock %}
+
+{% block content %}
+    <header class="site-intro">
+        <h1>{{ 'site.pricing.heading'|trans }}</h1>
+    </header>
+
+    <section class="site-price" aria-labelledby="site-price-free">
+        <span class="bib__band" aria-hidden="true"></span>
+        <h2 class="site-price__amount" id="site-price-free">{{ 'site.pricing.free.amount'|trans }}</h2>
+        <p class="site-price__terms">{{ 'site.pricing.free.terms'|trans }}</p>
+        <p>{{ 'site.pricing.free.included'|trans }}</p>
+        <ul class="site-price__list">
+            {% for key, anchor in {equipment: 'materiel', inventory: 'inventaire', qr_code: 'qr-codes', defect_report: 'signalements', maintenance: 'entretien', valuation: 'valorisation', inventory_book: 'livret', notifications: 'notifications'} %}
+                <li><a href="{{ path('features', {_fragment: anchor}) }}">{{ ('site.feature.' ~ key ~ '.title')|trans }}</a></li>
+            {% endfor %}
+        </ul>
+        {{ include('site/_actions.html.twig') }}
+    </section>
+
+    <div class="site-pricing-more">
+        <section class="site-section" id="assistant" aria-labelledby="site-assistant-title">
+            <h2 class="site-section__title" id="site-assistant-title">{{ 'site.pricing.assistant.title'|trans }}</h2>
+            <p class="site-price__status">{{ 'site.pricing.assistant.status'|trans }}</p>
+            <p>{{ 'site.pricing.assistant.why'|trans }}</p>
+            <p><a href="{{ path('contact', {sujet: 'question'}) }}">{{ 'site.pricing.assistant.contact'|trans }}</a></p>
+        </section>
+
+        <section class="site-section" id="soutenir" aria-labelledby="site-support-title">
+            <h2 class="site-section__title" id="site-support-title">{{ 'site.pricing.support.title'|trans }}</h2>
+            <p>{{ 'site.pricing.support.text'|trans }}</p>
+            <div class="actions">
+                <a class="button button--secondary" href="https://github.com/sponsors/yohang">{{ 'site.pricing.support.github'|trans }}</a>
+                <a class="button button--secondary" href="https://www.helloasso.com/associations/comite-departemental-de-voile-des-ardennes/formulaires/2">{{ 'site.pricing.support.helloasso'|trans }}</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

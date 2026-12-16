@@ -1,20 +1,22 @@
 {#
- # The layout of the public pages: the page of an item (ADR 0029), the defect report form (ADR 0017) and the contact
- # form (ADR 0031). No navigation, because the visitor may have no account. The pages of an item show the name of the
- # association and of the equipment only.
+ # The layout of the public pages: the page of an item (ADR 0029), the defect report form (ADR 0017), the contact form
+ # (ADR 0031) and the pages of the public site (ADR 0032). The pages of an item show the name of the association and of
+ # the equipment only. The pages of the platform replace the header with the navigation of the public site.
  #}
 {% extends 'base.html.twig' %}
 
 {% block body %}
-    <div class="public-page">
+    <div class="public-page {% block page_class %}{% endblock %}">
         <header class="public-page__header">
-            <p class="public-page__brand">Bosco<span class="brand-dot">.</span></p>
-            {% if association is defined %}
-                <div class="public-page__club">
-                    {{ include('layout/_club_badge.html.twig') }}
-                    <span>{{ association.name }}</span>
-                </div>
-            {% endif %}
+            {% block header %}
+                <p class="public-page__brand">Bosco<span class="brand-dot">.</span></p>
+                {% if association is defined %}
+                    <div class="public-page__club">
+                        {{ include('layout/_club_badge.html.twig') }}
+                        <span>{{ association.name }}</span>
+                    </div>
+                {% endif %}
+            {% endblock %}
         </header>
 
         <main class="public-page__main" id="content" tabindex="-1">

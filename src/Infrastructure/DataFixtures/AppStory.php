@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\DataFixtures;
 
+use App\Application\Demo\CreateSkiClub;
 use App\Application\Inventory\ApplyEquipmentTransition;
 use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
@@ -10,10 +11,14 @@ use App\Application\Notification\NewDefectReportNotification;
 use App\Domain\Model\Association;
 use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
+use App\Domain\Model\ChatUsage;
+use App\Domain\Model\Conversation;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
+use App\Domain\Repository\ChatUsageRepository;
+use App\Domain\Repository\ConversationRepository;
 use App\Domain\ValueObject\Email;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
@@ -24,18 +29,21 @@ use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Zenstruck\Foundry\Story;
 
 /**
  * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com.
  *
  * The sailing club has its real fleet and its real life jackets. Each life jacket equipment has a closed inventory
- * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The ski club has a
- * small catalog with one category of each processing mode, and a closed inventory session of its pooled equipment.
- * Each association has two pending defect reports: one on a unit of a pooled equipment, one on an individual
- * equipment. The admins have a notification of each report: the first one is read. Some boats of the sailing club
- * have a price at arrival and a yearly decrease, for the valuation screen. The motor boats of the sailing club have the
- * maintenance history and the planned operations of the maintenance spreadsheet of the club (ADR 0026).
+ * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The sailing club has
+ * two pending defect reports: one on a unit of a pooled equipment, one on an individual equipment. The admins have a
+ * notification of each report: the first one is read. Some boats of the sailing club have a price at arrival and a
+ * yearly decrease, for the valuation screen. The motor boats of the sailing club have the maintenance history and the
+ * planned operations of the maintenance spreadsheet of the club (ADR 0026). The admin of the sailing club has two
+ * conversations with the assistant, for the screenshots of the features page.
+ *
+ * The ski club is the demo of Bosco: CreateSkiClub builds it, here and in production (ADR 0032).
  */
 final class AppStory extends Story
 {
@@ -76,6 +84,10 @@ final class AppStory extends Story
         private readonly RecordInventorySheet $recordSheet,
         private readonly CloseInventory $closeInventory,
         private readonly ApplyEquipmentTransition $applyTransition,
+        private readonly CreateSkiClub $createSkiClub,
+        private readonly ConversationRepository $conversationRepository,
+        private readonly ChatUsageRepository $chatUsageRepository,
+        private readonly PasswordHasherFactoryInterface $hashers,
     ) {
     }
 
@@ -87,8 +99,11 @@ final class AppStory extends Story
             'lastName' => 'Admin',
         ]);
 
-        $this->sailingClub($this->association('Club de Voile des Vieilles-Forges de Charleville-Mézières', 'cvvfcm', chatTokenQuota: 1));
-        $this->skiClub($this->association('Ski club de Lanildut', 'ski-lanildut'));
+        [, $sailingClubAdmin] = $sailingClub = $this->association('Club de Voile des Vieilles-Forges de Charleville-Mézières', 'cvvfcm', chatTokenQuota: 1);
+        $this->sailingClub($sailingClub);
+        $this->conversation($sailingClubAdmin);
+
+        ($this->createSkiClub)($this->hashers->getPasswordHasher(User::class)->hash(UserFactory::DEFAULT_PASSWORD));
     }
 
     /**
@@ -100,9 +115,12 @@ final class AppStory extends Story
     private function association(string $name, string $adminLocalPart, int $chatTokenQuota = 0): array
     {
         $association = AssociationFactory::createOne(['name' => $name, 'chatTokenQuota' => $chatTokenQuota]);
+        // The admin has a fixed name: the screenshots of the features page greet them (ADR 0032).
         $admin = UserFactory::new()->associationAdmin()->create([
             'association' => $association,
             'email' => new Email($adminLocalPart.'@example.com'),
+            'firstName' => 'Marion',
+            'lastName' => 'Lefèvre',
         ]);
         UserFactory::createOne(['association' => $association, 'email' => new Email('membre-'.$adminLocalPart.'@example.com')]);
         UserFactory::createMany(2, ['association' => $association]);
@@ -240,70 +258,45 @@ final class AppStory extends Story
     }
 
     /**
-     * @param array{Association, User} $association
+     * Two conversations of the admin with the assistant (ADR 0024), with the tokens that the answers used: a question and
+     * its answer, and the import of a CSV file that waits for the confirmation of the admin.
      */
-    private function skiClub(array $association): void
+    private function conversation(User $admin): void
     {
-        [$association, $admin] = $association;
+        $conversation = Conversation::start($admin);
+        $conversation->ask('Quels gilets sont hors service ou manquants ?');
+        $conversation->addAnswer(
+            "Trois gilets ne sont pas disponibles :\n\n"
+            ."- **M005** (Gilets Tribord BA50N M) : hors service, boucle sous-cutale, clips HS.\n"
+            ."- **XL004** (Gilets Aqua Vet XL) : manquant à l’inventaire.\n"
+            ."- **XL009** (Gilets Aqua Vet XL) : manquant à l’inventaire.\n\n"
+            .'Le gilet M007 est en service, mais sa boucle sous-cutale est à recoudre.',
+            inputTokens: 5200,
+            outputTokens: 180,
+        );
+        $conversation->endTurn();
+        $this->conversationRepository->save($conversation);
+        $this->chatUsageRepository->save(ChatUsage::record($conversation, 'mistral-large-latest', 5200, 180));
 
-        $plots = CategoryFactory::createOne([
-            'association' => $association,
-            'name' => 'Plots d’entraînement',
-            'processingMode' => ProcessingMode::Quantity,
-        ]);
-        $lifeJackets = CategoryFactory::createOne([
-            'association' => $association,
-            'name' => 'Gilets de sauvetage',
-            'processingMode' => ProcessingMode::Pooled,
-            'description' => 'Gilets numérotés, toutes tailles.',
-        ]);
-        $minibuses = CategoryFactory::createOne([
-            'association' => $association,
-            'name' => 'Minibus',
-            'processingMode' => ProcessingMode::Individual,
-        ]);
-
-        EquipmentFactory::createOne([
-            'category' => $plots,
-            'name' => 'Plots orange',
-            'quantity' => 24,
-            'location' => 'Hangar',
-        ]);
-        EquipmentFactory::createOne([
-            'category' => $plots,
-            'name' => 'Plots lestés',
-            'quantity' => 12,
-            'state' => EquipmentState::Planned,
-        ]);
-        $vests = EquipmentFactory::createOne([
-            'category' => $lifeJackets,
-            'name' => 'Gilets 50 N',
-            'unitLabels' => ['S1', 'M1', 'M2', 'L1', 'XL1'],
-            'priceAtArrival' => 4500,
-        ]);
-        $this->inventory($vests, $admin, [
-            'M2' => [EquipmentState::OutOfService, 'Sangle déchirée.'],
-            'XL1' => null,
-        ]);
-        $minibus = EquipmentFactory::createOne([
-            'category' => $minibuses,
-            'name' => 'Minibus 9 places',
-            'serialNumber' => 'AB-123-CD',
-            'manufacturingYear' => '2019',
-            'priceAtArrival' => 2_800_000,
-        ]);
-
-        self::defectReport(self::CAMILLE, [
-            'equipment' => $vests,
-            'unit' => $vests->unitByLabel('M1'),
-            'title' => 'Boucle cassée',
-            'description' => "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.",
-        ], read: true);
-        self::defectReport(self::LOU, [
-            'equipment' => $minibus,
-            'title' => 'Voyant moteur allumé',
-            'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
-        ], read: false);
+        // The import of a CSV file (ADR 0024), which waits for the confirmation of the admin.
+        $import = Conversation::start($admin);
+        $import->ask('Importe les dériveurs de ce fichier.', fileName: 'deriveurs-2027.csv');
+        $rows = [[
+            'categoryId' => (string) CategoryFactory::find(['name' => 'Dériveurs'])->id,
+            'name' => 'Optimist club',
+            'inventoryEntryDate' => '2027-01-15',
+            'units' => [
+                ['label' => 'OPT1', 'attributes' => ['Taille de voile' => 'Standard']],
+                ['label' => 'OPT2', 'attributes' => ['Taille de voile' => 'Standard']],
+                ['label' => 'OPT3', 'state' => 'out_of_service', 'statusComment' => 'Dérive fendue.'],
+            ],
+        ]];
+        $call = ['id' => 'import-1', 'name' => 'bosco_import_equipment', 'arguments' => ['rows' => $rows]];
+        $import->addAnswer('Le fichier contient un matériel de la catégorie Dériveurs, avec trois unités. Je l’importe ?', [$call], 4100, 260);
+        $import->addToolResult('import-1', 'bosco_import_equipment', ['rows' => $rows], '', pending: true);
+        $import->endTurn();
+        $this->conversationRepository->save($import);
+        $this->chatUsageRepository->save(ChatUsage::record($import, 'mistral-large-latest', 4100, 260));
     }
 
     /**

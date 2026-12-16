@@ -5,12 +5,17 @@
 {% block content %}
     <header class="page-header">
         <h1>{{ 'access_token.index.title'|trans }}</h1>
-        <div class="actions">
-            <a class="button" href="{{ path('access_token_create', {slug: association.slug.value}) }}">{{ 'access_token.action.create'|trans }}</a>
-        </div>
+        {% if is_granted('PERSONAL_ACCESS_TOKEN_CREATE', association) %}
+            <div class="actions">
+                <a class="button" href="{{ path('access_token_create', {slug: association.slug.value}) }}">{{ 'access_token.action.create'|trans }}</a>
+            </div>
+        {% endif %}
     </header>
 
     <p class="help-text">{{ 'access_token.index.intro'|trans }}</p>
+    {% if is_demo(association) %}
+        <p class="help-text">{{ 'demo.access_token'|trans }}</p>
+    {% endif %}
 
     {% if tokens is empty %}
         <p class="empty">{{ 'access_token.index.empty'|trans }}</p>

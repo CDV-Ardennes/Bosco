@@ -10,9 +10,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * Sends a super admin to the platform dashboard, and a member to the dashboard of their association.
+ * Sends a super admin to the platform dashboard, and a member to the dashboard of their association. It is the link
+ * « Mon espace » of the public pages, and the page after the login.
  */
-#[Route('/', name: 'home', methods: ['GET'])]
+#[Route('/tableau-de-bord', name: 'dashboard', methods: ['GET'])]
 final readonly class RedirectToDashboard
 {
     public function __construct(private UrlGeneratorInterface $urls)

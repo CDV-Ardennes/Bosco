@@ -36,7 +36,7 @@ final class AccessControlTest extends WebTestCase
         parent::tearDown();
     }
 
-    #[TestWith(['/'])]
+    #[TestWith(['/tableau-de-bord'])]
     #[TestWith(['/admin'])]
     #[TestWith(['/admin/associations'])]
     #[TestWith(['/club-de-voile/tableau-de-bord'])]

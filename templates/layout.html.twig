@@ -28,7 +28,7 @@
      #}
     <div class="app" {{ live_topics is not empty ? stimulus_controller('mercure', {url: live_hub_url})|stimulus_controller('drawer') : stimulus_controller('drawer') }}>
         <header class="topbar" data-drawer-target="page">
-            <a class="topbar__brand" href="{{ path('home') }}">Bosco<span class="brand-dot">.</span></a>
+            <a class="topbar__brand" href="{{ path('dashboard') }}">Bosco<span class="brand-dot">.</span></a>
             <button class="topbar__menu" type="button" aria-controls="sidebar" aria-expanded="false" data-drawer-target="button" data-action="drawer#open">
                 {{ ux_icon('lucide:menu') }}
                 <span class="visually-hidden">{{ 'navigation.menu'|trans }}</span>
@@ -40,6 +40,9 @@
         <div class="drawer-backdrop" data-drawer-target="backdrop" data-action="click->drawer#close" hidden></div>
 
         <main class="app__main" id="content" tabindex="-1" data-drawer-target="page">
+            {% if is_demo(app.user.association) %}
+                <p class="demo-banner" role="note">{{ 'demo.banner'|trans }}</p>
+            {% endif %}
             {% for type, messages in app.flashes %}
                 {% for message in messages %}
                     <p class="flash flash-{{ type }}" role="status">{{ message|trans }}</p>

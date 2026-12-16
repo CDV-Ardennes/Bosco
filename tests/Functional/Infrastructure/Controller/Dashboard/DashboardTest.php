@@ -41,11 +41,11 @@ final class DashboardTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testTheHomePageRedirectsAMemberToTheDashboardOfTheirAssociation(): void
+    public function testMySpaceRedirectsAMemberToTheDashboardOfTheirAssociation(): void
     {
         $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
 
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/tableau-de-bord');
 
         self::assertResponseRedirects('/club-de-voile/tableau-de-bord');
     }
