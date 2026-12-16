@@ -51,7 +51,9 @@ final class NotifierNotificationMailerTest extends KernelTestCase
         $equipment = EquipmentFactory::new()->individual()->create(['category' => CategoryFactory::new(['association' => $association]), 'name' => 'Minibus']);
         $report = DefectReportFactory::createOne(['equipment' => $equipment, 'title' => 'Voyant moteur allumé']);
 
-        $this->mailer->sendToAdmins(Notification::notify(NewDefectReportNotification::fromDefectReport($report)));
+        $notification = Notification::notify(NewDefectReportNotification::fromDefectReport($report));
+
+        $this->mailer->sendToAdmins($notification);
 
         self::assertEmailCount(2);
         $recipients = [];
@@ -59,7 +61,9 @@ final class NotifierNotificationMailerTest extends KernelTestCase
             self::assertEmailHeaderSame($email, 'Subject', 'Club de voile : Nouveau signalement');
             self::assertEmailAddressContains($email, 'From', 'notifications@bosco.localhost');
             self::assertEmailHtmlBodyContains($email, '« Voyant moteur allumé » sur Minibus.');
-            self::assertEmailTextBodyContains($email, '/club-de-voile/signalements/'.$report->id);
+            // The link marks the notification as read, then shows the report.
+            self::assertEmailHtmlBodyContains($email, 'href="http://localhost/club-de-voile/notifications/'.$notification->id.'"');
+            self::assertEmailTextBodyContains($email, ': http://localhost/club-de-voile/notifications/'.$notification->id);
             \assert($email instanceof MimeEmail);
             $recipients[] = implode(',', array_map(static fn (Address $address): string => $address->getAddress(), $email->getTo()));
         }

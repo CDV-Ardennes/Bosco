@@ -34,9 +34,28 @@ final class MarkNotificationAsReadTest extends InventoryUseCaseTestCase
         $liveUpdatePublisher = $this->createMock(LiveUpdatePublisher::class);
         $liveUpdatePublisher->expects($this->once())->method('notificationsChanged')->with($associationId, LiveUpdatePublisher::NOTIFICATION_READ, $notification->id);
 
-        new MarkNotificationAsRead($notificationRepository, $liveUpdatePublisher)($associationId, $notification->id);
+        $read = new MarkNotificationAsRead($notificationRepository, $liveUpdatePublisher)($associationId, $notification->id);
 
+        self::assertSame($notification, $read);
         self::assertTrue($notification->isRead());
+    }
+
+    public function testANotificationThatIsAlreadyReadIsNotSavedAgain(): void
+    {
+        self::mockTime('2026-12-14 10:00:00');
+        $notification = self::notification();
+        $notification->markAsRead();
+        self::mockTime('2026-12-15 10:00:00');
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->method('get')->willReturn($notification);
+        $notificationRepository->expects($this->never())->method('save');
+        $liveUpdatePublisher = $this->createMock(LiveUpdatePublisher::class);
+        $liveUpdatePublisher->expects($this->never())->method('notificationsChanged');
+
+        $read = new MarkNotificationAsRead($notificationRepository, $liveUpdatePublisher)($notification->association->id, $notification->id);
+
+        self::assertSame($notification, $read);
+        self::assertEquals(new \DateTimeImmutable('2026-12-14 10:00:00'), $notification->readAt);
     }
 
     public function testANotificationOfAnotherAssociationIsNotFound(): void
