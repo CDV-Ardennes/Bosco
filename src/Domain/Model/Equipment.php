@@ -11,6 +11,7 @@ use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\ShortCode;
 use App\Domain\ValueObject\YearlyDecrease;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -21,6 +22,7 @@ use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\OneToMany;
 use Doctrine\ORM\Mapping\Table;
+use Doctrine\ORM\Mapping\UniqueConstraint;
 use Finite\Exception\TransitionNotReachableException;
 use Finite\StateMachine;
 use Finite\Transition\TransitionInterface;
@@ -40,6 +42,7 @@ use Symfony\Component\Clock\Clock;
  */
 #[Entity]
 #[Table(name: 'equipment')]
+#[UniqueConstraint(name: 'equipment_short_code', columns: ['short_code'])]
 class Equipment
 {
     public const int SERIAL_NUMBER_MAX_LENGTH = 100;
@@ -55,6 +58,10 @@ class Equipment
     #[ManyToOne(targetEntity: Category::class)]
     #[JoinColumn(name: 'category_id', nullable: false, onDelete: 'CASCADE')]
     public private(set) Category $category;
+
+    /** Unique across all associations, because the short URL of the QR code has no slug (ADR 0029). It never changes. */
+    #[Column(type: 'short_code', length: ShortCode::LENGTH, options: ['fixed' => true])]
+    public private(set) ShortCode $shortCode;
 
     #[Column(length: EquipmentDetails::NAME_MAX_LENGTH)]
     public private(set) string $name;
@@ -124,10 +131,21 @@ class Equipment
         $this->id = EquipmentId::create();
         $this->association = $category->association;
         $this->category = $category;
+        $this->shortCode = ShortCode::generate();
         $this->units = new ArrayCollection();
         $this->attributeValues = new AttributeValues();
         $this->applyDetails($details);
         $this->createdAt = $this->updatedAt = Clock::get()->now();
+    }
+
+    /**
+     * Replaces the generated short code, when another equipment already has it. The equipment must not be saved yet.
+     *
+     * @internal use EquipmentRepository::save()
+     */
+    public function drawNewShortCode(): void
+    {
+        $this->shortCode = ShortCode::generate();
     }
 
     /**

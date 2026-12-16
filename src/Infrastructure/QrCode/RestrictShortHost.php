@@ -10,8 +10,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * The short host serves the short URLs of the units only (ADR 0029): any other path answers 404. The listener runs
- * before the router (32) and the firewall (8), so the short host never matches another route nor starts a session.
+ * The short host serves the short URLs of equipment and units only (ADR 0029): any other path answers 404. The listener
+ * runs before the router (32) and the firewall (8), so the short host never matches another route nor starts a session.
  */
 #[AsEventListener(KernelEvents::REQUEST, priority: 64)]
 final readonly class RestrictShortHost
@@ -30,8 +30,8 @@ final readonly class RestrictShortHost
             return;
         }
 
-        if (!preg_match('#^/U/[^/]+$#', $request->getPathInfo())) {
-            throw new NotFoundHttpException('The short host serves the short URLs of the units only.');
+        if (!preg_match('#^/[EU]/[^/]+$#', $request->getPathInfo())) {
+            throw new NotFoundHttpException('The short host serves the short URLs of equipment and units only.');
         }
     }
 }

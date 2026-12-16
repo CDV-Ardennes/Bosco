@@ -482,6 +482,7 @@ public_item:
     state: État
     report: Signaler un problème
     show_in_bosco: Voir dans Bosco
+    units: Unités
 
 publisher:
     provided_by: Proposé par

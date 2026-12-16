@@ -20,6 +20,13 @@ interface EquipmentRepository
     public function get(AssociationId $associationId, EquipmentId $id): Equipment;
 
     /**
+     * The equipment that has the short code, in any association: the short URL has no slug (ADR 0029).
+     *
+     * @throws EquipmentException when no equipment has the code
+     */
+    public function getByShortCode(ShortCode $shortCode): Equipment;
+
+    /**
      * The unit that has the short code, in any association: the short URL has no slug (ADR 0029).
      *
      * @throws EquipmentException when no unit has the code

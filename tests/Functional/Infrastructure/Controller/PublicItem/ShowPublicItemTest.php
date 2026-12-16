@@ -80,15 +80,35 @@ final class ShowPublicItemTest extends WebTestCase
         self::assertSame('/club-de-voile/signaler/'.$equipment->id, $crawler->selectLink('Signaler un problème')->attr('href'));
     }
 
-    public function testAPooledEquipmentWithoutAUnitHasNoState(): void
+    public function testAPooledEquipmentListsItsUnitsWithTheirStatesInsteadOfAState(): void
     {
-        $equipment = $this->equipment(ProcessingMode::Pooled, ['name' => 'Gilets', 'unitLabels' => ['M1']]);
+        $equipment = $this->equipment(ProcessingMode::Pooled, ['name' => 'Gilets', 'unitLabels' => ['M2', 'M1', 'M3']]);
+        [$m1, $m2, $m3] = $equipment->units();
+        $equipment->changeUnitStateTo(new StateMachine(), $m2->id, EquipmentState::OutOfService, 'Boucle cassée');
+        $equipment->changeUnitStateTo(new StateMachine(), $m3->id, EquipmentState::Decommissioned);
+        $this->save($equipment);
 
         $crawler = $this->client->request('GET', $this->url($equipment));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.state');
+        self::assertSelectorNotExists('#public-item-state');
+        $units = $crawler->filter('#public-item-units + .results li');
+        self::assertSame(['M1 En service', 'M2 Hors-service'], $units->each(static fn ($unit): string => (string) preg_replace('/\s+/', ' ', trim($unit->text()))), 'The decommissioned unit is hidden.');
+        self::assertSame([$this->url($equipment, $m1), $this->url($equipment, $m2)], $units->filter('a')->each(static fn ($link): ?string => $link->attr('href')));
+        self::assertSelectorTextNotContains('main', 'Boucle cassée');
         self::assertSame('/club-de-voile/signaler/'.$equipment->id, $crawler->selectLink('Signaler un problème')->attr('href'));
+    }
+
+    public function testThePageOfAUnitOrOfAnIndividualEquipmentHasNoUnitList(): void
+    {
+        $pooled = $this->equipment(ProcessingMode::Pooled, ['unitLabels' => ['M1', 'M2']]);
+
+        foreach ([$this->url($pooled, $pooled->units()[0]), $this->url($this->equipment(ProcessingMode::Individual))] as $url) {
+            $this->client->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorNotExists('#public-item-units', $url);
+        }
     }
 
     public function testADecommissionedItemShowsItsStateAndNoReportButton(): void

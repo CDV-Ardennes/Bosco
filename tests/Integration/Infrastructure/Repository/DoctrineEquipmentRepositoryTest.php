@@ -321,6 +321,53 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM equipment_unit'));
     }
 
+    public function testItGetsAnEquipmentByItsShortCodeInAnyAssociation(): void
+    {
+        $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1');
+        $code = $this->equipmentWithUnits($this->association('Club d’aviron'), 'Pagaies', 'P1')->shortCode;
+        $this->em->clear();
+
+        $equipment = $this->repository->getByShortCode($code);
+
+        self::assertSame('Pagaies', $equipment->name);
+        self::assertSame('club-d-aviron', $equipment->association->slug->value);
+    }
+
+    public function testItFailsToGetAnEquipmentByAnUnknownShortCode(): void
+    {
+        $code = $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1')->shortCode;
+        $unknown = new ShortCode('000000' === $code->value ? '000001' : '000000');
+
+        $this->expectException(EquipmentException::class);
+
+        $this->repository->getByShortCode($unknown);
+    }
+
+    public function testItDrawsANewShortCodeWhenTheCodeOfTheEquipmentIsTaken(): void
+    {
+        $association = $this->association('Club de voile');
+        $saved = $this->equipmentWithUnits($association, 'Gilets', 'M1');
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled, 'Pagaies'), self::details('Pagaies'));
+        new \ReflectionProperty(Equipment::class, 'shortCode')->setValue($equipment, $saved->shortCode);
+
+        $this->repository->save($equipment);
+
+        self::assertNotSame($saved->shortCode->value, $equipment->shortCode->value);
+        self::assertSame(2, $this->em->getConnection()->fetchOne('SELECT COUNT(DISTINCT short_code) FROM equipment'));
+    }
+
+    public function testASavedEquipmentKeepsItsShortCode(): void
+    {
+        $equipment = $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1');
+        $code = $equipment->shortCode->value;
+
+        $equipment->addUnit('M2', EquipmentState::InService);
+        $this->repository->save($equipment);
+        $this->em->clear();
+
+        self::assertSame($code, $this->repository->get($equipment->association->id, $equipment->id)->shortCode->value);
+    }
+
     public function testItGetsAUnitByItsShortCodeInAnyAssociation(): void
     {
         $this->equipmentWithUnits($this->association('Club de voile'), 'Gilets', 'M1');

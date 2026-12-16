@@ -38,6 +38,7 @@ erDiagram
 
     equipment {
         UUID id PK
+        CHAR(6) short_code UK "Crockford base32, unique across associations"
         VARCHAR(255) name
         DATE inventory_entry_date
         VARCHAR(4) manufacturing_year "nullable"
