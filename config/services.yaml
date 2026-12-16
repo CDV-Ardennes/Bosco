@@ -37,3 +37,15 @@ when@test:
             autowire: true
             arguments:
                 $httpClient: '@App\Tests\Support\KernelPsr18Client'
+
+        # The hCaptcha bundle verifies the challenges with a fake client, not hcaptcha.com (ADR 0031). The extension of
+        # the bundle defines its verifier after this file, so a decorator replaces it.
+        App\Tests\Support\FakeHCaptchaClient: ~
+        test.hcaptcha_verifier:
+            class: MeteoConcept\HCaptchaBundle\Service\HCaptchaVerifier
+            decorates: meteo_concept_h_captcha.captcha_verifier
+            arguments:
+                - '@App\Tests\Support\FakeHCaptchaClient'
+                - '@Psr\Http\Message\RequestFactoryInterface'
+                - '@Psr\Http\Message\StreamFactoryInterface'
+                - '%env(HCAPTCHA_SECRET)%'

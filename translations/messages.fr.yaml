@@ -493,6 +493,46 @@ login:
     password: Mot de passe
     submit: Se connecter
     tagline: Gestion du matériel des associations.
+    no_account: Pas encore de compte ?
+    contact: Contactez l’équipe de Bosco.
+
+footer:
+    label: Liens du site
+    contact: Contact
+    source_code: Code source
+
+contact:
+    title: Contacter l’équipe de Bosco
+    intro: Vous voulez inscrire votre association, poser une question ou signaler un problème ? Écrivez-nous.
+    field:
+        name: Nom
+        email: E-mail
+        email_help: Nous vous répondrons à cette adresse.
+        subject: Sujet
+        association: Nom de l’association
+        message: Message
+        captcha: Vérification anti-robot
+    subject:
+        inscription: Inscrire mon association
+        question: Question
+        probleme: Signaler un problème
+        autre: Autre
+    privacy:
+        message: Votre message est envoyé par e-mail à l’équipe de Bosco, qui s’en sert uniquement pour vous répondre. Il n’est pas conservé sur la plateforme.
+        hcaptcha: Ce formulaire est protégé par hCaptcha, un service tiers qui vérifie que vous n’êtes pas un robot.
+        hcaptcha_see: Voir sa
+        hcaptcha_policy: politique de confidentialité
+        hcaptcha_and: et ses
+        hcaptcha_terms: conditions d’utilisation
+    submit: Envoyer le message
+    confirmation_title: Message envoyé
+    confirmation_text: Votre message a été envoyé. Nous vous répondrons à l’adresse indiquée.
+    rate_limited_title: Trop de messages
+    rate_limited_text: Vous avez envoyé plusieurs messages en peu de temps. Réessayez dans quelques minutes.
+    email:
+        title: '[Bosco] %subject% : %sender%'
+        association: Association
+        date: Date
 
 navigation:
     label: Navigation principale

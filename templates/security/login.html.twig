@@ -27,10 +27,13 @@
 
                 <button class="button" type="submit">{{ 'login.submit'|trans }}</button>
             </form>
+
+            {# Out of the form: a link in a bib covers the whole plate. #}
+            <p class="login__contact">{{ 'login.no_account'|trans }} <a href="{{ path('contact', {sujet: 'inscription'}) }}">{{ 'login.contact'|trans }}</a></p>
         </main>
 
-        <footer class="login__footer">
-            {{ include('layout/_publisher.html.twig') }}
+        <footer class="login__footer public-footer">
+            {{ include('public/_footer.html.twig') }}
         </footer>
     </div>
 {% endblock %}

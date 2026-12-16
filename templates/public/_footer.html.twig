@@ -1,0 +1,9 @@
+{#
+ # The footer of the public pages and of the login page (ADR 0031): the contact form, the source code and the credit of
+ # CDV Voile Ardennes. It sits on navy, like the credit in the rail.
+ #}
+<nav class="public-footer__links" aria-label="{{ 'footer.label'|trans }}">
+    <a href="{{ path('contact') }}">{{ 'footer.contact'|trans }}</a>
+    <a href="https://github.com/CDV-Ardennes/Bosco">{{ 'footer.source_code'|trans }}</a>
+</nav>
+{{ include('layout/_publisher.html.twig') }}

@@ -1,0 +1,12 @@
+{# The public page after a message of the contact form is sent (ADR 0031). #}
+{% extends 'public/_layout.html.twig' %}
+
+{% block title %}{{ 'contact.confirmation_title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'contact.confirmation_title'|trans }}</h1>
+    </header>
+
+    <p class="flash flash-success" role="status">{{ 'contact.confirmation_text'|trans }}</p>
+{% endblock %}

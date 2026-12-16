@@ -11233,6 +11233,33 @@
                     }
                 }
             },
+            "meteo_concept_h_captcha": {
+                "$ref": "#/$defs/types/object_null_or_true",
+                "properties": {
+                    "hcaptcha": {
+                        "$ref": "#/$defs/types/object_null_or_true",
+                        "properties": {
+                            "site_key": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": null,
+                                "description": "The site key for this website."
+                            },
+                            "secret": {
+                                "$ref": "#/$defs/types/scalar",
+                                "description": "The secret used to authenticate requests to hCaptcha verification endpoint."
+                            }
+                        },
+                        "additionalProperties": false,
+                        "description": "The configuration value of your hCaptcha account (visit https://dashboard.hcaptcha.com to find them)."
+                    },
+                    "validation": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "strict",
+                        "description": "If 'lax', the CAPTCHA will be considered valid if the hCaptcha endpoint times out or return an unexpected answer. If 'strict' (the default), the hCaptcha MUST return a \"success: true\" answer for the CAPTCHA to validate."
+                    }
+                },
+                "additionalProperties": false
+            },
             "monolog": {
                 "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
@@ -18519,6 +18546,9 @@
         "messenger": {
             "$ref": "#/$defs/nodes/messenger"
         },
+        "meteo_concept_h_captcha": {
+            "$ref": "#/$defs/nodes/meteo_concept_h_captcha"
+        },
         "monolog": {
             "$ref": "#/$defs/nodes/monolog"
         },
@@ -18624,6 +18654,9 @@
                 },
                 "messenger": {
                     "$ref": "#/$defs/nodes/messenger"
+                },
+                "meteo_concept_h_captcha": {
+                    "$ref": "#/$defs/nodes/meteo_concept_h_captcha"
                 },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
@@ -18739,6 +18772,9 @@
                 "messenger": {
                     "$ref": "#/$defs/nodes/messenger"
                 },
+                "meteo_concept_h_captcha": {
+                    "$ref": "#/$defs/nodes/meteo_concept_h_captcha"
+                },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"
                 },
@@ -18853,6 +18889,9 @@
                 },
                 "messenger": {
                     "$ref": "#/$defs/nodes/messenger"
+                },
+                "meteo_concept_h_captcha": {
+                    "$ref": "#/$defs/nodes/meteo_concept_h_captcha"
                 },
                 "monolog": {
                     "$ref": "#/$defs/nodes/monolog"

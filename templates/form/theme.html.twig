@@ -124,6 +124,26 @@
     {{- block('choice_widget') -}}
 {%- endblock processing_mode_widget -%}
 
+{#
+ # The hCaptcha challenge of the contact form (ADR 0031), instead of the Bootstrap theme of the bundle. The widget is a
+ # div, which a <label> can't point to: the row is a fieldset with a legend. The script of hCaptcha fills the div and
+ # adds the field "h-captcha-response", which the bundle reads.
+ #}
+{%- block hcaptcha_row -%}
+    {%- set aria_describedby = errors|map((_, index) => id ~ '_error' ~ (index + 1)) -%}
+    <fieldset class="field field--captcha{{ errors|length > 0 ? ' field--invalid' }}"{% if aria_describedby is not empty %} aria-describedby="{{ aria_describedby|join(' ') }}"{% endif %}>
+        <legend class="field__legend">{{ _self.label_text(form) }}</legend>
+        {{- form_widget(form) -}}
+        {{- form_errors(form) -}}
+    </fieldset>
+{%- endblock hcaptcha_row -%}
+
+{%- block hcaptcha_widget -%}
+    {# The normal widget is 303 px wide, too wide for a phone of 320 px: the compact one fits everywhere. #}
+    <div class="h-captcha" id="{{ id }}" data-sitekey="{{ hcaptcha_site_key }}" data-size="compact"></div>
+    <script src="https://js.hcaptcha.com/1/api.js?hl=fr" async defer></script>
+{%- endblock hcaptcha_widget -%}
+
 {%- macro label_text(field, domain = null) -%}
     {%- set vars = field.vars -%}
     {%- set domain = domain ?? vars.translation_domain -%}

@@ -3021,6 +3021,13 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     ignore_not_found?: bool|Param, // Ignore error when an icon is not found. Set to 'true' to fail silently. // Default: false
  * }
+ * @psalm-type MeteoConceptHCaptchaConfig = array{
+ *     hcaptcha?: array{ // The configuration value of your hCaptcha account (visit https://dashboard.hcaptcha.com to find them).
+ *         site_key?: scalar|Param|null, // The site key for this website. // Default: null
+ *         secret?: scalar|Param|null, // The secret used to authenticate requests to hCaptcha verification endpoint.
+ *     },
+ *     validation?: scalar|Param|null, // If 'lax', the CAPTCHA will be considered valid if the hCaptcha endpoint times out or return an unexpected answer. If 'strict' (the default), the hCaptcha MUST return a "success: true" answer for the CAPTCHA to validate. // Default: "strict"
+ * }
  * @psalm-type ConfigType = array{
  *     imports?: ImportsConfig,
  *     parameters?: ParametersConfig,
@@ -3058,6 +3065,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     mercure?: MercureConfig,
  *     ai?: AiConfig,
  *     ux_icons?: UxIconsConfig,
+ *     meteo_concept_h_captcha?: MeteoConceptHCaptchaConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
  *         parameters?: ParametersConfig,
@@ -3098,6 +3106,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         mercure?: MercureConfig,
  *         ai?: AiConfig,
  *         ux_icons?: UxIconsConfig,
+ *         meteo_concept_h_captcha?: MeteoConceptHCaptchaConfig,
  *     },
  *     "when@prod"?: array{
  *         imports?: ImportsConfig,
@@ -3136,6 +3145,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         mercure?: MercureConfig,
  *         ai?: AiConfig,
  *         ux_icons?: UxIconsConfig,
+ *         meteo_concept_h_captcha?: MeteoConceptHCaptchaConfig,
  *     },
  *     "when@test"?: array{
  *         imports?: ImportsConfig,
@@ -3176,6 +3186,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         mercure?: MercureConfig,
  *         ai?: AiConfig,
  *         ux_icons?: UxIconsConfig,
+ *         meteo_concept_h_captcha?: MeteoConceptHCaptchaConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias
  *         imports?: ImportsConfig,
