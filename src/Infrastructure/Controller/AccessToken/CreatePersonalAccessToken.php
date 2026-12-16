@@ -8,7 +8,7 @@ use App\Domain\Model\Association;
 use App\Domain\Model\User;
 use App\Infrastructure\Form\PersonalAccessTokenData;
 use App\Infrastructure\Form\PersonalAccessTokenType;
-use App\Infrastructure\Security\AssociationVoter;
+use App\Infrastructure\Security\PersonalAccessTokenVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,10 +22,10 @@ use Twig\Environment;
 
 /**
  * Issues a personal access token. The page shows the secret once, in the response to the form: no redirect and no
- * flash message keep it (ADR 0021).
+ * flash message keep it (ADR 0021). The demo can't create a token (ADR 0032).
  */
 #[Route('/{slug}/jetons/new', name: 'access_token_create', requirements: ['slug' => Requirement::ASCII_SLUG], methods: ['GET', 'POST'])]
-#[IsGranted(AssociationVoter::MEMBER, subject: 'association')]
+#[IsGranted(PersonalAccessTokenVoter::CREATE, subject: 'association')]
 final readonly class CreatePersonalAccessToken
 {
     public function __construct(

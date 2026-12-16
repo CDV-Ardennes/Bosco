@@ -83,6 +83,10 @@ test: vendor/ ## Run the test suite
 e2e: ## Run the end-to-end tests (Playwright) against the running app, after `make reset`
 	@$(DOCKER_COMPOSE) run --rm playwright sh -c 'npm ci --no-audit --no-fund && npx playwright test'
 
+.PHONY: screenshots
+screenshots: ## Take the screenshots of the features page (Playwright) from the running app, after `make reset`
+	@$(DOCKER_COMPOSE) run --rm playwright sh -c 'npm ci --no-audit --no-fund && npx playwright test -c screenshots/screenshots.config.ts'
+
 .PHONY: stan
 stan: vendor/ ## Run the static analysis
 	@$(DOCKER_COMPOSE) exec -T php ./vendor/bin/phpstan analyse --ansi --memory-limit 1G

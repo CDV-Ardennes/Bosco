@@ -24,7 +24,7 @@ final readonly class ShowManifest
             'name' => 'Bosco',
             'short_name' => 'Bosco',
             'lang' => 'fr',
-            'start_url' => '/',
+            'start_url' => '/tableau-de-bord',
             'scope' => '/',
             'display' => 'standalone',
             'theme_color' => '#104273',

@@ -1,0 +1,13 @@
+{#
+ # The two ways in (ADR 0032): the contact form, with the subject « Inscrire mon association », and the demo, when it
+ # is on. The demo is a POST, so that a link preview or a crawler doesn't log in.
+ #}
+<div class="actions site-actions">
+    <a class="button" href="{{ path('contact', {sujet: 'inscription'}) }}">{{ 'site.action.register'|trans }}</a>
+    {% if demo_enabled() %}
+        <form method="post" action="{{ path('demo') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <button class="button button--secondary" type="submit">{{ 'site.action.demo'|trans }}</button>
+        </form>
+    {% endif %}
+</div>

@@ -55,12 +55,12 @@ final class AppStoryTest extends KernelTestCase
         );
     }
 
-    public function testOnlyTheSailingClubHasChatbotTokens(): void
+    public function testBothClubsHaveChatbotTokens(): void
     {
         AppStory::load();
 
         self::assertSame(
-            [['name' => 'Club de Voile des Vieilles-Forges de Charleville-Mézières', 'chat_token_quota' => 1], ['name' => 'Ski club de Lanildut', 'chat_token_quota' => 0]],
+            [['name' => 'Club de Voile des Vieilles-Forges de Charleville-Mézières', 'chat_token_quota' => 1], ['name' => 'Ski club de Lanildut', 'chat_token_quota' => 1]],
             $this->em->getConnection()->fetchAllAssociative('SELECT name, chat_token_quota FROM association ORDER BY name'),
         );
     }
@@ -197,7 +197,7 @@ final class AppStoryTest extends KernelTestCase
                 ['name' => 'Newmatic 360 25 CV', 'date' => '2026-04-01', 'count' => 1],
                 ['name' => 'Newmatic 360 25 CV', 'date' => '2027-01-15', 'count' => 3],
             ],
-            $connection->fetchAllAssociative('SELECT e.name, o.date, COUNT(*) AS count FROM maintenance_operation o JOIN equipment e ON e.id = o.equipment_id WHERE o.maintenance_id IS NULL GROUP BY e.name, o.date ORDER BY e.name, o.date'),
+            $connection->fetchAllAssociative('SELECT e.name, o.date, COUNT(*) AS count FROM maintenance_operation o JOIN equipment e ON e.id = o.equipment_id JOIN category c ON c.id = e.category_id WHERE o.maintenance_id IS NULL AND c.name = \'Bateaux moteur\' GROUP BY e.name, o.date ORDER BY e.name, o.date'),
         );
         self::assertSame(
             [
@@ -209,7 +209,7 @@ final class AppStoryTest extends KernelTestCase
                 ['name' => 'Newmatic 360 25 CV', 'date' => '2026-02-14', 'performer_name' => 'Yohan', 'operations' => 1, 'total' => 1311],
             ],
             $connection->fetchAllAssociative(
-                'SELECT e.name, m.date, m.performer_name, COUNT(o.id) AS operations, SUM(o.cost) AS total FROM maintenance m JOIN equipment e ON e.id = m.equipment_id JOIN maintenance_operation o ON o.maintenance_id = m.id GROUP BY e.name, m.date, m.performer_name ORDER BY e.name, m.date',
+                'SELECT e.name, m.date, m.performer_name, COUNT(o.id) AS operations, SUM(o.cost) AS total FROM maintenance m JOIN equipment e ON e.id = m.equipment_id JOIN category c ON c.id = e.category_id JOIN maintenance_operation o ON o.maintenance_id = m.id WHERE c.name = \'Bateaux moteur\' GROUP BY e.name, m.date, m.performer_name ORDER BY e.name, m.date',
             ),
         );
         self::assertSame(
@@ -254,6 +254,18 @@ final class AppStoryTest extends KernelTestCase
             $connection->fetchAllNumeric("SELECT e.name, a->>'name', e.attribute_values->>(a->>'id') FROM equipment e JOIN category c ON c.id = e.category_id, jsonb_array_elements(c.attributes) a WHERE c.name = 'Dériveurs' AND e.attribute_values->>(a->>'id') IS NOT NULL"),
         );
         self::assertSame([['207653', 'Taille de voile', 'Standard']], $values('equipment_unit', 'label'), 'The units 207665, 207666 and 207696 take the value of the equipment.');
+    }
+
+    public function testTheAdminOfTheSailingClubHasTwoConversationsWithTheAssistant(): void
+    {
+        AppStory::load();
+        $connection = $this->em->getConnection();
+
+        self::assertSame(
+            [['email' => 'cvvfcm@example.com', 'conversations' => 2, 'messages' => 5, 'pending' => 1]],
+            $connection->fetchAllAssociative("SELECT u.email, COUNT(DISTINCT c.id) AS conversations, COUNT(m.id) AS messages, COUNT(m.id) FILTER (WHERE m.action_status = 'pending') AS pending FROM conversation c JOIN app_user u ON u.id = c.user_id JOIN conversation_message m ON m.conversation_id = c.id GROUP BY u.email"),
+        );
+        self::assertEquals(9740, $connection->fetchOne('SELECT SUM(input_tokens + output_tokens) FROM chat_usage'));
     }
 
     public function testItLoadsPendingDefectReportsOnAUnitAndOnAnIndividualEquipment(): void

@@ -32,3 +32,5 @@ data:
   MAILER_FROM: Bosco <bosco@cdv-ardennes.fr>
   # The mailbox that receives the messages of the contact form (ADR 0031).
   CONTACT_EMAIL: bosco@cdv-ardennes.fr
+  # The association of the public demo (ADR 0032). The CronJob "demo-reset" deletes and creates it again every night.
+  DEMO_ASSOCIATION: ski-club-de-lanildut

@@ -1,0 +1,55 @@
+{#
+ # The features of Bosco that exist today (ADR 0032), each with a screenshot of the fixtures. Booking and availability
+ # don't exist yet, so they are not listed. The sections alternate the side of their screenshot on a large screen. A
+ # feature with a note uses the assistant, which will be a paid option.
+ #}
+{% extends 'public/_layout.html.twig' %}
+
+{% set features = {
+    equipment: {anchor: 'materiel', screenshot: 'equipment'},
+    inventory: {anchor: 'inventaire', screenshot: 'inventory'},
+    qr_code: {anchor: 'qr-codes', screenshot: 'qr-code'},
+    defect_report: {anchor: 'signalements', screenshot: 'defect-report'},
+    maintenance: {anchor: 'entretien', screenshot: 'maintenance'},
+    valuation: {anchor: 'valorisation', screenshot: 'valuation'},
+    inventory_book: {anchor: 'livret', screenshot: 'inventory-book'},
+    notifications: {anchor: 'notifications', screenshot: 'notifications'},
+    import: {anchor: 'import', screenshot: 'import', note: true},
+    assistant: {anchor: 'assistant', screenshot: 'assistant', note: true},
+} %}
+
+{% block title %}{{ 'site.features.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'site.features.description'|trans }}{% endblock %}
+{% block page_class %}public-page--site{% endblock %}
+{% block header %}{{ include('public/_site_header.html.twig') }}{% endblock %}
+
+{% block content %}
+    <header class="site-intro">
+        <h1>{{ 'site.features.heading'|trans }}</h1>
+        <p class="site-intro__lead">{{ 'site.features.lead'|trans }}</p>
+        <nav aria-label="{{ 'site.features.index'|trans }}">
+            <ul class="site-index">
+                {% for key, feature in features %}
+                    <li><a href="#{{ feature.anchor }}">{{ ('site.feature.' ~ key ~ '.title')|trans }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+    </header>
+
+    {% for key, feature in features %}
+        <section class="site-feature{{ loop.index is even ? ' site-feature--reverse' }}" id="{{ feature.anchor }}" aria-labelledby="{{ feature.anchor }}-title">
+            <div class="site-feature__text">
+                <h2 class="site-section__title" id="{{ feature.anchor }}-title">{{ ('site.feature.' ~ key ~ '.title')|trans }}</h2>
+                <p>{{ ('site.feature.' ~ key ~ '.text')|trans }}</p>
+                {% if feature.note is defined %}
+                    <p class="site-feature__note">{{ ('site.feature.' ~ key ~ '.note')|trans }} <a href="{{ path('pricing', {_fragment: 'assistant'}) }}">{{ 'site.features.see_pricing'|trans }}</a></p>
+                {% endif %}
+            </div>
+            <div class="site-feature__screenshot">
+                {{ include('site/_screenshot.html.twig', {name: feature.screenshot, alt: ('site.feature.' ~ key ~ '.alt')|trans}) }}
+            </div>
+        </section>
+    {% endfor %}
+
+    {{ include('site/_close.html.twig') }}
+{% endblock %}

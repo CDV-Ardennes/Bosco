@@ -1,0 +1,25 @@
+{#
+ # A screenshot of Bosco (ADR 0032), in the light and the dark theme. The CSS shows the one of the theme of the page,
+ # which is the theme of the device or the theme chosen with the theme switch: a media query of <picture> can't see the
+ # theme switch. A hidden lazy image is not downloaded.
+ #
+ # name: the name of the screenshot, see tests/E2E/screenshots/take.ts
+ # alt: what the screenshot shows
+ # device: "desktop", "phone", or "both": the phone screenshot below 40rem, the desktop screenshot above
+ # desktop_height: the height of the desktop screenshot, 900 by default
+ #}
+{% set device = device|default('both') %}
+{% set desktop_height = desktop_height|default(900) %}
+{% set file = 'images/screenshots/' ~ name ~ '-' %}
+{% for theme in ['light', 'dark'] %}
+    <picture class="screenshot screenshot--{{ theme }}">
+        {% if device == 'both' %}
+            <source media="(min-width: 40rem)" srcset="{{ asset(file ~ theme ~ '-desktop.webp') }}" width="1440" height="{{ desktop_height }}">
+        {% endif %}
+        {% if device == 'desktop' %}
+            <img src="{{ asset(file ~ theme ~ '-desktop.webp') }}" alt="{{ alt }}" width="1440" height="{{ desktop_height }}" loading="lazy" decoding="async">
+        {% else %}
+            <img src="{{ asset(file ~ theme ~ '-phone.webp') }}" alt="{{ alt }}" width="780" height="1688" loading="lazy" decoding="async">
+        {% endif %}
+    </picture>
+{% endfor %}

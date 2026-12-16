@@ -501,6 +501,113 @@ footer:
     contact: Contact
     source_code: Code source
 
+site:
+    nav:
+        label: Site de Bosco
+        features: Fonctionnalités
+        pricing: Tarifs
+        login: Se connecter
+        dashboard: Mon espace
+    action:
+        register: Inscrire mon association
+        demo: Essayer la démo
+    facts:
+        label: Bosco en bref
+        free: Gratuit pour les associations à but non lucratif
+        open_source: Libre et open source (AGPL-3.0-or-later)
+        volunteers: Fait par des bénévoles de CDV Voile Ardennes
+    landing:
+        title: Bosco | La gestion du matériel des associations
+        description: Bosco gère le matériel d’une association, pour les bénévoles qui s’en occupent. Gratuit pour les associations à but non lucratif, libre et open source.
+        heading: La gestion du matériel de votre association, pour les bénévoles qui s’en occupent.
+        lead: Inventaire, QR codes, signalements de casse et entretien. Au bureau sur un ordinateur, au hangar sur un téléphone.
+        screenshot:
+            dashboard: Le tableau de bord d’un club de voile, avec les prochaines opérations d’entretien.
+            defect_report: Le formulaire de signalement d’un bateau, sur un téléphone.
+        features: Ce que fait Bosco
+        all_features: Toutes les fonctionnalités
+    close:
+        title: Votre association veut utiliser Bosco ?
+        text: L’équipe de Bosco crée le compte de votre association. Écrivez-nous avec le formulaire de contact, ou essayez d’abord la démo.
+    features:
+        title: Fonctionnalités | Bosco
+        description: Matériel, inventaires depuis un téléphone, QR codes, signalements, entretien, valorisation, livret d’inventaire, notifications, import CSV et assistant.
+        heading: Fonctionnalités
+        lead: Tout ce que Bosco fait aujourd’hui. Les captures d’écran viennent des données d’exemple.
+        index: Sommaire des fonctionnalités
+        see_pricing: Voir les tarifs
+    feature:
+        equipment:
+            title: Matériel et catégories
+            summary: À l’unité, par unités numérotées ou en quantité, avec vos propres attributs.
+            text: Chaque matériel appartient à une catégorie, qui fixe son mode de suivi. Un minibus ou un bateau se suit à l’unité, des gilets par unités numérotées (M1, M2…), des plots en quantité. Chaque catégorie a ses propres attributs, comme la taille de voile ou le numéro du moteur.
+            alt: La fiche d’un dériveur, avec ses unités, leur état et la taille de voile de chacune.
+        inventory:
+            title: Inventaires depuis un téléphone
+            summary: Unité par unité, au hangar, avec une photo si besoin.
+            text: Une session d’inventaire passe en revue les unités d’un matériel. Sur un téléphone, on note pour chaque unité son état, un commentaire et une photo. À la clôture, les unités qui n’ont pas été vues passent à l’état « manquant ».
+            alt: Une session d’inventaire des gilets de sauvetage, avec le résultat de chaque gilet.
+        qr_code:
+            title: QR codes et page publique
+            summary: Une étiquette par unité, qui ouvre la page publique du matériel.
+            text: Bosco imprime le QR code d’un matériel, ou une planche d’étiquettes avec le QR code de chaque unité. Le QR code ouvre la page publique du matériel ou de l’unité, avec un lien pour signaler un problème.
+            alt: La page publique d’un lot de gilets de sauvetage, ouverte depuis son QR code.
+        defect_report:
+            title: Signalements depuis un téléphone
+            summary: Sans compte, sur place, avec une photo.
+            text: Une personne qui trouve un matériel abîmé scanne son QR code et décrit le problème depuis son téléphone, sans compte, avec une photo si elle le souhaite. Les administrateurs de l’association le voient dans Bosco et le reçoivent par e-mail, puis le prennent en compte ou l’ignorent.
+            alt: Le formulaire de signalement d’un bateau à moteur.
+        maintenance:
+            title: Entretien
+            summary: Les opérations passées et prévues de chaque matériel.
+            text: Bosco garde l’historique de l’entretien de chaque matériel, avec la date, l’intervenant et le coût de chaque opération. Il liste aussi les opérations prévues, et signale celles qui sont en retard.
+            alt: La page de l’entretien d’un club de voile, avec les opérations prévues de chaque bateau.
+        valuation:
+            title: Valorisation du matériel
+            summary: La valeur estimée du matériel, à partir de son prix et de sa dépréciation.
+            text: À partir du prix d’achat et d’un taux de dépréciation annuel, Bosco estime la valeur actuelle du matériel de l’association, catégorie par catégorie.
+            alt: La valorisation du matériel d’un club de voile, par catégorie.
+        inventory_book:
+            title: Livret d’inventaire imprimable
+            text: Le livret d’inventaire liste tout le matériel de l’association, catégorie par catégorie, prêt à imprimer ou à enregistrer en PDF.
+            alt: Le livret d’inventaire d’un club de voile.
+        notifications:
+            title: Notifications en temps réel
+            text: Un nouveau signalement ou une fiche d’inventaire à valider apparaît tout de suite dans Bosco, sans recharger la page.
+            alt: Les notifications d’un club de voile.
+        import:
+            title: Import depuis un fichier CSV
+            text: Un administrateur joint un fichier CSV à l’assistant, qui prépare l’import du matériel et de ses unités. Rien n’est créé avant sa confirmation.
+            note: L’import passe par l’assistant, qui sera une option payante.
+            alt: L’assistant prépare l’import d’un fichier CSV et attend la confirmation de l’administrateur.
+        assistant:
+            title: L’assistant et le serveur MCP
+            text: L’assistant répond aux questions sur le matériel de l’association, et prépare des modifications que l’utilisateur confirme. Le serveur MCP donne le même accès à un client d’IA de votre choix, avec un jeton d’accès personnel.
+            note: Option payante, bientôt disponible.
+            alt: L’assistant répond à une question sur les gilets hors service.
+    pricing:
+        title: Tarifs | Bosco
+        description: Bosco est gratuit, pour toujours, pour les associations à but non lucratif. L’assistant sera une option payante.
+        heading: Tarifs
+        free:
+            amount: Gratuit, pour toujours
+            terms: Pour les associations à but non lucratif.
+            included: Toutes les fonctionnalités sont incluses, sauf l’assistant.
+        assistant:
+            title: L’assistant
+            status: Option payante, bientôt disponible.
+            why: Chaque message de l’assistant utilise un modèle d’IA, que son fournisseur facture. L’assistant ne peut donc pas être gratuit.
+            contact: Nous contacter
+        support:
+            title: Soutenir Bosco
+            text: 'Bosco est fait par des bénévoles, pour des bénévoles. Il a pourtant des coûts : l’hébergement, les noms de domaine, les modèles d’IA. Vous pouvez faire un don si vous le souhaitez.'
+            github: GitHub Sponsors
+            helloasso: HelloAsso de CDV Voile Ardennes
+
+demo:
+    banner: Vous êtes dans la démo de Bosco. Les données sont remises à zéro chaque nuit.
+    access_token: La démo ne crée pas de jeton d’accès.
+
 contact:
     title: Contacter l’équipe de Bosco
     intro: Vous voulez inscrire votre association, poser une question ou signaler un problème ? Écrivez-nous.

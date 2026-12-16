@@ -1,0 +1,36 @@
+# The nightly reset of the demo association (ADR 0032). It runs with the image and the environment of the app, like the
+# migrations. The first time, an operator creates the demo by hand: "bin/console app:demo:reset --create".
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: demo-reset
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+    app.kubernetes.io/component: demo-reset
+spec:
+  schedule: "0 4 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            {{- include "bosco.selectorLabels" "demo-reset" | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          {{- include "bosco.podSecurityContext" . | nindent 10 }}
+          containers:
+            - name: demo-reset
+              image: {{ include "bosco.image" . | quote }}
+              args: [ bin/console, app:demo:reset, --no-interaction ]
+              env:
+                {{- include "bosco.env" . | nindent 16 }}
+              {{- include "bosco.envFrom" . | nindent 14 }}
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 384Mi

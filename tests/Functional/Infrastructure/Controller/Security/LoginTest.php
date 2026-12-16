@@ -61,7 +61,7 @@ final class LoginTest extends WebTestCase
 
         $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/tableau-de-bord');
         $this->client->followRedirect();
         self::assertResponseRedirects('/club-de-voile/tableau-de-bord');
         $this->client->followRedirect();
@@ -136,7 +136,7 @@ final class LoginTest extends WebTestCase
 
         $this->client->request('GET', '/login');
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/tableau-de-bord');
     }
 
     public function testAUserLogsOutFromTheSidebar(): void
