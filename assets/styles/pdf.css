@@ -1,0 +1,198 @@
+/*
+ * The rules of the PDF documents: the inventory book, the sticker sheet and the QR code card (ADR 0032). Gotenberg
+ * gets this file after the stylesheets of the app, and prints the HTML with Chromium. pdf/base.html.twig declares the
+ * fonts.
+ */
+
+/* A document always prints with the light colours: the dark theme would print light text on white paper. */
+:root {
+    color-scheme: light;
+}
+
+html,
+body {
+    background: #fff;
+}
+
+/*
+ * The QR code card fills one A4 page. Its height is 1 mm less than the page area, so that a rounding doesn't add a
+ * blank second page.
+ */
+
+@page qr-card {
+    size: A4;
+    margin: 15mm;
+}
+
+body:has(.qr-print) {
+    page: qr-card;
+}
+
+.qr-print {
+    box-sizing: border-box;
+    gap: 12mm;
+    max-width: none;
+    min-height: 266mm;
+    align-content: center;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    break-inside: avoid;
+    font-size: 12pt;
+}
+
+.qr-print__question {
+    font-size: 30pt;
+}
+
+.qr-print__action {
+    font-size: 22pt;
+}
+
+.qr-print img {
+    width: 130mm;
+    height: 130mm;
+}
+
+/*
+ * The sticker sheet: the printable area is 190 × 281 mm, so 4 columns and 7 rows of 40 mm, 28 stickers per page. A
+ * sticker never breaks across two pages.
+ */
+
+@page sticker-sheet {
+    size: A4;
+    margin: 8mm 10mm;
+}
+
+body:has(.sticker-sheet) {
+    page: sticker-sheet;
+}
+
+.sticker-sheet {
+    justify-content: center;
+    width: auto;
+    padding: 0;
+}
+
+/*
+ * The inventory book: the cover and the table of contents fill the first two pages, and each category starts on a
+ * new page. An equipment follows the previous one, and breaks across two pages between its parts only: a part doesn't
+ * break, except a part with a table, whose table breaks between two rows (issue #75). Every page but the cover shows
+ * its number in the bottom margin.
+ */
+
+@page inventory-book {
+    size: A4;
+    margin: 15mm;
+
+    @bottom-center {
+        content: "Page " counter(page) " / " counter(pages);
+        color: #4f6278;
+        font-family: "Archivo", sans-serif;
+        font-size: 9pt;
+    }
+}
+
+/* The name of the page outranks :first, so the rule of the cover names the page too. */
+@page inventory-book:first {
+    @bottom-center {
+        content: none;
+    }
+}
+
+.inventory-book {
+    display: block;
+    page: inventory-book;
+    font-size: 10pt;
+}
+
+.inventory-book__cover,
+.inventory-book__toc,
+.inventory-book__equipment {
+    padding: 0;
+    box-shadow: none;
+    background: none;
+}
+
+.inventory-book__cover {
+    min-height: 240mm;
+    align-content: center;
+}
+
+.inventory-book__toc {
+    break-before: page;
+}
+
+.inventory-book__category {
+    display: block;
+    break-before: page;
+}
+
+.inventory-book__category-header {
+    margin-bottom: 6mm;
+    break-after: avoid;
+}
+
+.inventory-book__equipment {
+    display: block;
+    margin-bottom: 6mm;
+    padding-bottom: 6mm;
+    border-bottom: 0.3mm solid var(--color-line);
+}
+
+.inventory-book__equipment:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.inventory-book__part {
+    display: block;
+    break-inside: avoid;
+}
+
+.inventory-book__part + .inventory-book__part {
+    margin-top: 5mm;
+}
+
+.inventory-book__part > * + * {
+    margin-top: 2.5mm;
+}
+
+.inventory-book__part:has(> table) {
+    break-inside: auto;
+}
+
+/*
+ * The heading of a table keeps 40 mm below it, the height of the header row and of a first row of a few lines, and
+ * goes to the next page with its table when this room is missing (issue #75).
+ */
+.inventory-book__part:has(> table) > h4 {
+    break-inside: avoid;
+}
+
+.inventory-book__part:has(> table) > h4::after {
+    content: "";
+    display: block;
+    height: 40mm;
+    margin-bottom: -40mm;
+}
+
+.inventory-book a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.inventory-book table {
+    border: 0.3mm solid var(--color-line);
+    box-shadow: none;
+}
+
+.inventory-book tr {
+    break-inside: avoid;
+}
+
+.inventory-book :is(.state, .overdue) {
+    print-color-adjust: exact;
+}

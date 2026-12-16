@@ -21,9 +21,11 @@ use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use App\Tests\Support\FakeGotenberg;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
+use Symfony\Bridge\PhpUnit\Attribute\UseRecord;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -37,6 +39,7 @@ final class ShowInventoryBookTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Association $association;
+    private ?FakeGotenberg $gotenberg = null;
 
     protected function setUp(): void
     {
@@ -72,11 +75,10 @@ final class ShowInventoryBookTest extends WebTestCase
         $lasers->addUnit('3', EquipmentState::InService, 500_000);
         $this->repository()->save($lasers);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Livret d’inventaire');
-        self::assertSelectorTextSame('.inventory-book__cover h2', 'Club de voile');
+        self::assertSame('Livret d’inventaire | Club de voile', $crawler->filter('title')->text());
+        self::assertSame('Club de voile', $crawler->filter('.inventory-book__cover h2')->text());
         self::assertSame(
             ['RNA' => 'W751234567', 'SIRET' => '73282932000074', 'Imprimé le' => '01/03/2017'],
             self::pairs($crawler->filter('.inventory-book__identity')),
@@ -85,7 +87,7 @@ final class ShowInventoryBookTest extends WebTestCase
             ['Matériels' => '3', 'Articles' => '10', 'Prix à l’arrivée total' => '26 740,00 €', 'Valeur actuelle totale' => '21 932,00 €'],
             self::pairs($crawler->filter('.inventory-book__cover .inventory-book__totals')),
         );
-        self::assertSelectorNotExists('.inventory-book__cover .inventory-book__note');
+        self::assertCount(0, $crawler->filter('.inventory-book__cover .inventory-book__note'));
         self::assertSame(
             ['Bateaux moteur 1 matériel', 'Bouées 1 matériel', 'Dériveurs 1 matériel'],
             $crawler->filter('.inventory-book__toc li')->each(static fn (Crawler $item): string => $item->text()),
@@ -144,7 +146,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $this->repository()->save($boat);
         $this->equipment($boats, 'Semi-rigide');
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         $block = $this->block($crawler, 'Newmatic');
         self::assertSame('Hors-service', $block->filter('.state')->text());
@@ -190,7 +192,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $old->applyTransition($stateMachine, EquipmentState::DECOMMISSION);
         $this->repository()->save($old);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         self::assertSame(
             ['Laser en service', 'Laser prévu', 'Gilets'],
@@ -222,7 +224,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $lasers->addUnit('2', EquipmentState::InService, 500_000);
         $this->repository()->save($lasers);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         self::assertSame('2 matériels n’ont pas de prix pour tous leurs articles : le total est incomplet.', $crawler->filter('.inventory-book__cover .inventory-book__note')->text());
         self::assertSame('Non renseigné', self::pairs($this->block($crawler, 'Zodiac')->filter('.inventory-book__values'))['Prix à l’arrivée d’un article']);
@@ -245,7 +247,7 @@ final class ShowInventoryBookTest extends WebTestCase
         MaintenanceOperationFactory::createOne(['equipment' => $vests, 'unit' => $vests->unitByLabel('M2'), 'name' => 'Boucle', 'date' => new \DateTimeImmutable('2017-05-01')]);
         MaintenanceOperationFactory::createOne(['equipment' => $vests, 'name' => 'Révision', 'date' => new \DateTimeImmutable('2017-06-01')]);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         // The fourth maintenance, the oldest, is left out.
         self::assertSame(
@@ -288,7 +290,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $lasers->applyUnitTransition(new StateMachine(), $lasers->unitByLabel('1')->id, EquipmentState::SEND_TO_MAINTENANCE, 'Mât fendu');
         $this->repository()->save($lasers);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         $block = $this->block($crawler, 'Lasers');
         self::assertSame('Standard', self::pairs($block->filter('.inventory-book__fields')->first())['Voile']);
@@ -300,7 +302,7 @@ final class ShowInventoryBookTest extends WebTestCase
 
     /**
      * On paper, an equipment breaks across two pages between its parts only, and a heading stays with its content
-     * (issue #75). The tables have a header row, which the browsers repeat on each page.
+     * (issue #75). The tables have a header row, which Chromium repeats on each page.
      */
     public function testAnEquipmentIsMadeOfPartsThatKeepTheirHeadingWithTheirContent(): void
     {
@@ -308,7 +310,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $this->equipment($this->category('Bateaux', ProcessingMode::Individual), 'Newmatic');
         $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1', 'M2']]);
 
-        $crawler = $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
         $headings = static fn (Crawler $block): array => $block->filter(':scope > .inventory-book__part')->each(
             static fn (Crawler $part): string => $part->filter(':scope > :is(h3, h4)')->text(),
@@ -321,15 +323,40 @@ final class ShowInventoryBookTest extends WebTestCase
         }
     }
 
-    public function testTheBookSaysHowToPrintWithoutTheHeadersAndFootersOfTheBrowser(): void
+    /**
+     * The exchange with Gotenberg is recorded: SYMFONY_HTTP_RECORDER=record records it again, with the gotenberg
+     * service of compose.yaml.
+     */
+    #[UseRecord]
+    public function testTheBookIsAPdfThatTheBrowserShows(): void
     {
         $this->logInAdmin();
+        $this->equipment($this->category('Bateaux', ProcessingMode::Individual), 'Newmatic', ['priceAtArrival' => 650_000]);
 
         $this->client->request('GET', $this->url());
 
-        self::assertAnySelectorTextSame(
-            '.page-header__context',
-            "Pour un livret sans en-têtes ni pieds de page, décochez l’option «\u{a0}En-têtes et pieds de page\u{a0}» dans la fenêtre d’impression.",
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertResponseHeaderSame('Content-Disposition', 'inline; filename=livret-inventaire-club-de-voile-2017-03-01.pdf');
+        self::assertStringStartsWith('%PDF-', $this->client->getInternalResponse()->getContent());
+    }
+
+    /**
+     * Gotenberg gets the HTML with the stylesheets and the fonts, because it can't call the application.
+     */
+    public function testTheBookComesWithItsStylesheetsAndItsFonts(): void
+    {
+        $this->logInAdmin();
+
+        $this->book();
+
+        self::assertEqualsCanonicalizing(
+            [
+                'index.html',
+                'tokens.css', 'base.css', 'components.css', 'app.css', 'pdf.css',
+                'archivo-latin.woff2', 'archivo-latin-ext.woff2', 'archivo-narrow-latin.woff2', 'archivo-narrow-latin-ext.woff2',
+            ],
+            $this->gotenberg?->fileNames(),
         );
     }
 
@@ -344,11 +371,10 @@ final class ShowInventoryBookTest extends WebTestCase
         MaintenanceFactory::createOne(['equipment' => $other, 'date' => new \DateTimeImmutable('2017-01-01')]);
         MaintenanceOperationFactory::createOne(['equipment' => $other]);
 
-        $this->client->request('GET', $this->url());
+        $crawler = $this->book();
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('.inventory-book .empty', 'Aucun matériel dans le livret.');
-        self::assertSelectorNotExists('.inventory-book__equipment');
+        self::assertSame('Aucun matériel dans le livret.', $crawler->filter('.inventory-book .empty')->text());
+        self::assertCount(0, $crawler->filter('.inventory-book__equipment'));
     }
 
     public function testAMemberWhoIsNotAnAdminIsRefused(): void
@@ -375,7 +401,9 @@ final class ShowInventoryBookTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/'.$this->association->slug->value.'/materiel/valorisation');
 
-        self::assertSame($this->url(), $crawler->filter('.page-header')->selectLink('Livret d’inventaire')->attr('href'));
+        $link = $crawler->filter('.page-header')->selectLink('Livret d’inventaire');
+        self::assertSame($this->url(), $link->attr('href'));
+        self::assertSame('_blank', $link->attr('target'));
     }
 
     /**
@@ -395,9 +423,8 @@ final class ShowInventoryBookTest extends WebTestCase
         $url = '/'.$association->slug->value.'/livret-inventaire';
 
         // The user and the association; the equipment with their categories and units, the ids of the latest
-        // maintenances, these maintenances, and the planned operations; the chatbot usage and the unread notifications
-        // of the layout.
-        self::assertSame(8, $this->countQueries($url));
+        // maintenances, these maintenances, and the planned operations.
+        self::assertSame(6, $this->countQueries($url));
 
         $boats = CategoryFactory::createOne(['association' => $association, 'processingMode' => ProcessingMode::Individual]);
         $vests = CategoryFactory::createOne(['association' => $association, 'processingMode' => ProcessingMode::Pooled]);
@@ -410,7 +437,7 @@ final class ShowInventoryBookTest extends WebTestCase
         }
         $this->em->clear();
 
-        self::assertSame(8, $this->countQueries($url));
+        self::assertSame(6, $this->countQueries($url));
     }
 
     private function countQueries(string $url): int
@@ -418,6 +445,7 @@ final class ShowInventoryBookTest extends WebTestCase
         $this->em->clear();
         // The kernel doesn't reboot between the requests, so the queries of the factories would be counted too.
         self::getContainer()->get('doctrine.debug_data_holder')->reset();
+        $this->gotenberg ??= FakeGotenberg::replace(self::getContainer());
         $this->client->enableProfiler();
         $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
@@ -450,6 +478,20 @@ final class ShowInventoryBookTest extends WebTestCase
     private function repository(): EquipmentRepository
     {
         return self::getContainer()->get(EquipmentRepository::class);
+    }
+
+    /**
+     * The HTML of the book, as Gotenberg receives it.
+     */
+    private function book(): Crawler
+    {
+        $this->gotenberg ??= FakeGotenberg::replace(self::getContainer());
+
+        $this->client->request('GET', $this->url());
+
+        self::assertResponseIsSuccessful();
+
+        return $this->gotenberg->html();
     }
 
     private function url(): string

@@ -24,7 +24,7 @@
         {% set inventory_items = inventory_items|merge([
             {label: 'navigation.maintenance', icon: 'wrench', route: 'maintenance_index', params: slug, routes: 'maintenance_'},
             {label: 'navigation.valuation', icon: 'euro', route: 'equipment_valuation', params: slug},
-            {label: 'navigation.inventory_book', icon: 'book-open', route: 'inventory_book', params: slug},
+            {label: 'navigation.inventory_book', icon: 'book-open', route: 'inventory_book', params: slug, new_tab: true},
         ]) %}
     {% endif %}
     {% set items = [
@@ -48,7 +48,7 @@
  #}
 {% macro link(item) %}
     {% set current = app.current_route == item.route or (item.routes is defined and app.current_route starts with item.routes and app.current_route not in (item.except ?? [])) %}
-    <a class="sidebar__link" href="{{ path(item.route, item.params) }}"{% if current %} aria-current="page"{% endif %}{% if item.live is defined %} id="{{ item.live }}" data-live-region{% endif %}>
+    <a class="sidebar__link" href="{{ path(item.route, item.params) }}"{% if current %} aria-current="page"{% endif %}{% if item.new_tab ?? false %} target="_blank"{% endif %}{% if item.live is defined %} id="{{ item.live }}" data-live-region{% endif %}>
         {{- ux_icon('lucide:' ~ item.icon, {class: 'sidebar__icon'}) -}}
         <span class="sidebar__label">{{ item.label|trans }}</span>
         {%- if (item.count ?? 0) > 0 %}

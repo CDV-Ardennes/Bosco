@@ -32,3 +32,5 @@ data:
   MAILER_FROM: Bosco <bosco@cdv-ardennes.fr>
   # The mailbox that receives the messages of the contact form (ADR 0031).
   CONTACT_EMAIL: bosco@cdv-ardennes.fr
+  # The Service of gotenberg.yaml, which makes the PDF documents (ADR 0032).
+  GOTENBERG_DSN: http://gotenberg:3000

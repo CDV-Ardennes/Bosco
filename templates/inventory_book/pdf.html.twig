@@ -1,24 +1,16 @@
-{% extends 'layout.html.twig' %}
+{% extends 'pdf/base.html.twig' %}
 
 {#
- # The inventory book of the association (issue #56), for print: a cover with the totals, a table of contents, and one
- # section per category that starts on a new page. An equipment breaks across two pages between its parts only
- # (issue #75). The totals are those of the valuation screen (ADR 0012): planned items are in the book, but not in the
- # totals. The current value is computed on the day of the request.
+ # The inventory book of the association (issue #56), a PDF document (ADR 0032): a cover with the totals, a table of
+ # contents, and one section per category that starts on a new page. An equipment breaks across two pages between its
+ # parts only (issue #75). The totals are those of the valuation screen (ADR 0012): planned items are in the book, but
+ # not in the totals. The current value is computed on the day of the request.
  #}
 {% macro price(cents) %}{{ cents is null ? 'inventory_book.equipment.not_set'|trans : cents|euros }}{% endmacro %}
 
 {% block title %}{{ 'inventory_book.title'|trans }} | {{ association.name }}{% endblock %}
 
-{% block content %}
-    <header class="page-header">
-        <div>
-            <h1>{{ 'inventory_book.title'|trans }}</h1>
-            <p class="page-header__context">{{ 'inventory_book.hint'|trans }}</p>
-            <p class="page-header__context">{{ 'inventory_book.headers_footers_hint'|trans }}</p>
-        </div>
-    </header>
-
+{% block body %}
     <div class="inventory-book">
         <section class="inventory-book__cover" aria-labelledby="book-cover-title">
             <p class="inventory-book__kicker">{{ 'inventory_book.title'|trans }}</p>
@@ -174,15 +166,15 @@
                                             <tbody>
                                                 {% for unit in entry.units %}
                                                     <tr>
-                                                        <td data-label="{{ 'equipment.unit.field.label'|trans }}">{{ unit.label }}</td>
-                                                        <td data-label="{{ 'equipment.field.state'|trans }}">
+                                                        <td>{{ unit.label }}</td>
+                                                        <td>
                                                             {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
                                                             {{ include('equipment/_status_comment.html.twig', {comment: unit.statusComment}) }}
                                                         </td>
                                                         {% if category.attributes is not empty %}
                                                             {# The values that replace the ones of the equipment for this unit. #}
                                                             {% set unit_attributes = category.attributes|filter(attribute => unit.attributeValues.get(attribute.id ~ '') is not null) %}
-                                                            <td data-label="{{ 'equipment.unit.field.attributes'|trans }}">
+                                                            <td>
                                                                 {% if unit_attributes is not empty %}
                                                                     <dl class="units__attributes">
                                                                         {% for attribute in unit_attributes %}
@@ -193,7 +185,7 @@
                                                                 {% endif %}
                                                             </td>
                                                         {% endif %}
-                                                        <td class="nowrap" data-label="{{ 'inventory_book.equipment.unit_price_at_arrival'|trans }}">{{ _self.price(unit.effectivePriceAtArrival) }}</td>
+                                                        <td class="nowrap">{{ _self.price(unit.effectivePriceAtArrival) }}</td>
                                                     </tr>
                                                 {% endfor %}
                                             </tbody>
@@ -219,12 +211,12 @@
                                         <tbody>
                                             {% for maintenance in entry.maintenances %}
                                                 <tr>
-                                                    <td class="nowrap" data-label="{{ 'maintenance.field.date'|trans }}">{{ maintenance.date|date('d/m/Y') }}</td>
-                                                    <td data-label="{{ 'maintenance.field.performer'|trans }}">
+                                                    <td class="nowrap">{{ maintenance.date|date('d/m/Y') }}</td>
+                                                    <td>
                                                         {{ include('maintenance/_performer.html.twig') }}
                                                         {% if maintenance.unit %}<p class="maintenances__unit">{{ 'maintenance.unit'|trans({'%label%': maintenance.unit.label}) }}</p>{% endif %}
                                                     </td>
-                                                    <td data-label="{{ 'maintenance.field.operations'|trans }}">
+                                                    <td>
                                                         <ul class="maintenances__operations">
                                                             {% for operation in maintenance.operations %}
                                                                 <li>
@@ -235,7 +227,7 @@
                                                             {% endfor %}
                                                         </ul>
                                                     </td>
-                                                    <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ maintenance.totalCost|euros }}</td>
+                                                    <td class="nowrap">{{ maintenance.totalCost|euros }}</td>
                                                 </tr>
                                             {% endfor %}
                                         </tbody>
@@ -261,13 +253,13 @@
                                             {% for operation in entry.planned %}
                                                 {% set overdue = operation.isOverdue(today) %}
                                                 <tr>
-                                                    <td class="nowrap" data-label="{{ 'maintenance.field.planned_date'|trans }}">
+                                                    <td class="nowrap">
                                                         <span{% if overdue %} class="maintenances__overdue"{% endif %}>{{ operation.date|date('d/m/Y') }}</span>
                                                         {% if overdue %}<span class="overdue">{{ 'maintenance.overdue'|trans }}</span>{% endif %}
                                                     </td>
-                                                    <td data-label="{{ 'maintenance.field.operation_name'|trans }}">{{ operation.name }}</td>
-                                                    {% if pooled %}<td data-label="{{ 'maintenance.field.unit'|trans }}">{{ operation.unit ? operation.unit.label : 'maintenance.whole_equipment'|trans }}</td>{% endif %}
-                                                    <td data-label="{{ 'maintenance.field.note'|trans }}">{{ operation.remark }}</td>
+                                                    <td>{{ operation.name }}</td>
+                                                    {% if pooled %}<td>{{ operation.unit ? operation.unit.label : 'maintenance.whole_equipment'|trans }}</td>{% endif %}
+                                                    <td>{{ operation.remark }}</td>
                                                 </tr>
                                             {% endfor %}
                                         </tbody>

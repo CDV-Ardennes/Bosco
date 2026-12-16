@@ -52,7 +52,6 @@ final class TableCardsTest extends WebTestCase
         yield 'new equipment' => ['/club-de-voile/materiel/new'];
         yield 'defect reports' => ['/club-de-voile/signalements'];
         yield 'valuation' => ['/club-de-voile/materiel/valorisation'];
-        yield 'inventory book' => ['/club-de-voile/livret-inventaire'];
     }
 
     #[DataProvider('lists')]

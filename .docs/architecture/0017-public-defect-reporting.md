@@ -82,11 +82,10 @@ another aggregate.
   the URL of the form. Nothing is stored. The equipment page shows the QR code of the
   equipment, and each unit that is not decommissioned has a link to its own QR
   code.
-- The sticker sheet prints a 40 × 40 mm sticker for each unit that is not
-  decommissioned. The stickers flow in one grid, and the browser makes the
-  pages: 28 stickers on an A4 page at a scale of 100 %, and fewer per row at a
-  higher scale. The page has no margin, so that the browser prints no headers
-  and footers.
+- The sticker sheet has a 40 × 40 mm sticker for each unit that is not
+  decommissioned: 28 stickers on an A4 page. Since ADR 0032, the sheet and the
+  QR code card are PDF documents that Gotenberg makes, not pages that the
+  browser prints.
 
 ### Triage
 

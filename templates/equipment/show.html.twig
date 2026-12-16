@@ -96,7 +96,7 @@
             <div>
                 <p>{{ 'defect_report.qr_code.help'|trans }}</p>
                 <div class="actions">
-                    <a class="button button--secondary" href="{{ path('equipment_qr_code_print', params) }}">{{ 'defect_report.qr_code.print'|trans }}</a>
+                    <a class="button button--secondary" href="{{ path('equipment_qr_code_print', params) }}" target="_blank">{{ 'defect_report.qr_code.print'|trans }}</a>
                     <a class="button button--secondary" href="{{ path('equipment_qr_code', params) }}" download="qr-code-{{ equipment.id }}.svg">{{ 'defect_report.qr_code.download'|trans }}</a>
                     <a class="button button--secondary" href="{{ path('public_item', params) }}">{{ 'defect_report.qr_code.open'|trans }}</a>
                 </div>
@@ -109,7 +109,7 @@
             <h2 id="units-title">{{ 'equipment.show.units'|trans }}</h2>
             {% if equipment.units|filter(unit => unit.state.value != 'decommissioned') is not empty %}
                 <div class="actions">
-                    <a class="button button--secondary" href="{{ path('equipment_unit_qr_codes_print', params) }}">{{ 'defect_report.qr_code.print_units'|trans }}</a>
+                    <a class="button button--secondary" href="{{ path('equipment_unit_qr_codes_print', params) }}" target="_blank">{{ 'defect_report.qr_code.print_units'|trans }}</a>
                 </div>
             {% endif %}
             {% if equipment.units is empty %}
@@ -140,7 +140,7 @@
                                 {% if in_menu %}<p class="menu__label">{{ 'equipment.show.unit'|trans }}</p>{% endif %}
                                 <a class="{{ item_class }}" href="{{ path('equipment_unit_edit', unit_params) }}" aria-label="{{ 'equipment.action.edit_unit_label'|trans({'%label%': unit.label}) }}">{{ 'equipment.action.edit_unit'|trans }}</a>
                                 {% if has_qr_code %}
-                                    <a class="{{ item_class }}" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
+                                    <a class="{{ item_class }}" href="{{ path('equipment_unit_qr_code_print', unit_params) }}" target="_blank" aria-label="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">{{ 'defect_report.qr_code.unit'|trans }}</a>
                                 {% endif %}
                                 <form method="post" action="{{ path('equipment_unit_remove', unit_params) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
