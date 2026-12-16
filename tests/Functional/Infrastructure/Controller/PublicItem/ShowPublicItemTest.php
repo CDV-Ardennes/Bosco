@@ -60,6 +60,7 @@ final class ShowPublicItemTest extends WebTestCase
         self::assertSelectorTextContains('.status-comment', 'Boucle cassée');
         self::assertSame('/club-de-voile/signaler/'.$equipment->id.'/'.$unit->id, $crawler->selectLink('Signaler un problème')->attr('href'));
         self::assertSelectorNotExists('.sidebar');
+        self::assertSelectorExists('footer a[href="/contact"]');
         self::assertSelectorTextNotContains('main', 'Voir dans Bosco');
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('Rangés au hangar.', $content, 'The page shows no other data of the equipment.');

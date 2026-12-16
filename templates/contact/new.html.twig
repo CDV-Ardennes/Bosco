@@ -1,0 +1,39 @@
+{#
+ # The contact form of the platform (ADR 0031). The privacy notice says where the message goes, and that hCaptcha, a
+ # third party, checks the visitor.
+ #}
+{% extends 'public/_layout.html.twig' %}
+
+{% block title %}{{ 'contact.title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'contact.title'|trans }}</h1>
+    </header>
+
+    <p>{{ 'contact.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        <div class="field-group">
+            {{ form_row(form.name) }}
+            {{ form_row(form.email) }}
+        </div>
+        {{ form_row(form.subject) }}
+        {{ form_row(form.association) }}
+        {{ form_row(form.message) }}
+        {{ form_row(form.captcha) }}
+
+        <div class="contact-privacy">
+            <p>{{ 'contact.privacy.message'|trans }}</p>
+            <p>
+                {{ 'contact.privacy.hcaptcha'|trans }}
+                {{ 'contact.privacy.hcaptcha_see'|trans }}
+                <a href="https://www.hcaptcha.com/privacy">{{ 'contact.privacy.hcaptcha_policy'|trans }}</a>
+                {{ 'contact.privacy.hcaptcha_and'|trans }}
+                <a href="https://www.hcaptcha.com/terms">{{ 'contact.privacy.hcaptcha_terms'|trans }}</a>.
+            </p>
+        </div>
+
+        {{ include('form/_actions.html.twig', {submit_label: 'contact.submit'|trans}) }}
+    {{ form_end(form) }}
+{% endblock %}

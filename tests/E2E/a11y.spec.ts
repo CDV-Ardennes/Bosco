@@ -26,8 +26,9 @@ const CONTROLS = [
     'td a',
 ].join(', ');
 
+// The widget of hCaptcha is a third-party iframe (ADR 0031): axe checks the page around it, not its content.
 async function check(page: Page, phone: boolean): Promise<void> {
-    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('.h-captcha').analyze();
     const violations = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
     expect(violations, `axe on ${page.url()}`).toEqual([]);
 
@@ -57,6 +58,8 @@ for (const theme of ['light', 'dark']) {
         await page.goto('/login');
         await check(page, phone);
         await page.goto('/offline');
+        await check(page, phone);
+        await page.goto('/contact');
         await check(page, phone);
 
         await logIn(page, ADMIN);

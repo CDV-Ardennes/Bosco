@@ -70,6 +70,13 @@
     margin-top: var(--space-4);
 }
 
+.login__contact {
+    max-width: 26rem;
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
 .login__footer {
     grid-area: footer;
     display: flex;
@@ -165,10 +172,11 @@
     font-size: var(--text-sm);
 }
 
-/* Public defect report pages (ADR 0017): no navigation rail. */
+/* Public pages (ADR 0017, ADR 0029, ADR 0031): no navigation rail. The footer stays at the bottom of the screen. */
 
 .public-page {
     display: grid;
+    grid-template-rows: auto 1fr auto;
     align-content: start;
     gap: var(--space-5);
     width: 100%;
@@ -208,6 +216,55 @@
 /* The badge is white, like the ground of the page: the plate shadow outlines it. */
 .public-page__club .club-badge {
     box-shadow: var(--shadow-plate);
+}
+
+.public-page__footer {
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-rail);
+}
+
+/* The links of the footer of the public pages and of the login page (templates/public/_footer.html.twig), on navy. */
+
+.public-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.public-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+}
+
+.public-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--color-rail-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.public-footer :focus-visible {
+    outline-color: #fff;
+}
+
+/* The contact form (ADR 0031). The widget of hCaptcha keeps its height before its script loads. */
+
+.contact-privacy {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.h-captcha {
+    min-height: 144px;
 }
 
 /*

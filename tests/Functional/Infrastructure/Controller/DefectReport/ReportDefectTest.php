@@ -59,6 +59,7 @@ final class ReportDefectTest extends WebTestCase
         self::assertSelectorTextContains('.page-header__context', 'Minibus');
         self::assertSelectorTextContains('.public-page__club', 'Club de voile');
         self::assertSelectorNotExists('.sidebar');
+        self::assertSelectorExists('footer a[href="/contact"]');
         self::assertSelectorNotExists('#defect_report_unit');
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('AB-123-CD', $content, 'The page shows the name of the equipment only.');

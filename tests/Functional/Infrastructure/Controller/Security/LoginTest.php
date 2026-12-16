@@ -46,6 +46,15 @@ final class LoginTest extends WebTestCase
         self::assertSelectorTextSame('button[type="submit"]', 'Se connecter');
     }
 
+    public function testItLinksToTheContactForm(): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+
+        self::assertSame('/contact?sujet=inscription', $crawler->filter('main')->selectLink('Contactez l’équipe de Bosco.')->attr('href'));
+        self::assertSame('/contact', $crawler->filter('footer')->selectLink('Contact')->attr('href'));
+        self::assertSelectorExists('footer a[href="https://github.com/CDV-Ardennes/Bosco"]');
+    }
+
     public function testAMemberLandsOnTheDashboardOfTheirAssociation(): void
     {
         $member = $this->member();

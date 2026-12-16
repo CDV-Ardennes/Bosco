@@ -1,0 +1,8 @@
+{{ 'contact.field.name'|trans }} : {{ message.name }}
+{{ 'contact.field.email'|trans }} : {{ message.email.value }}
+{{ 'contact.field.subject'|trans }} : {{ ('contact.subject.' ~ message.subject.value)|trans }}
+{{ 'contact.email.association'|trans }} : {{ message.association ?? '-' }}
+{{ 'contact.email.date'|trans }} : {{ message.sentAt|date('d/m/Y H:i') }}
+
+{{ 'contact.field.message'|trans }} :
+{{ message.message }}

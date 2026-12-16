@@ -1,0 +1,12 @@
+{# The page of the contact form over the limit of the limiter "contact" (ADR 0031). #}
+{% extends 'public/_layout.html.twig' %}
+
+{% block title %}{{ 'contact.rate_limited_title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'contact.rate_limited_title'|trans }}</h1>
+    </header>
+
+    <p class="flash flash-error" role="alert">{{ 'contact.rate_limited_text'|trans }}</p>
+{% endblock %}

@@ -43,3 +43,9 @@ The date of a maintenance cannot be after today.: La date d’une maintenance ne
 Choose a member or enter the name of the performer.: Choisissez un membre ou saisissez le nom de l’intervenant.
 Choose a member or enter a name, not both.: Choisissez un membre ou saisissez un nom, pas les deux.
 Tick or add at least one operation.: Cochez ou ajoutez au moins une opération.
+
+# Contact form
+Choose a subject.: Choisissez un sujet.
+The CAPTCHA is required.: Faites la vérification anti-robot.
+The CAPTCHA is invalid.: La vérification anti-robot a échoué. Recommencez.
+Invalid CAPTCHA: La vérification anti-robot a échoué. Recommencez.

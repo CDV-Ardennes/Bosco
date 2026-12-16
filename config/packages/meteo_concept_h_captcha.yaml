@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../schema.json
+# The hCaptcha challenge of the contact form (ADR 0031). .env holds the test keys of hCaptcha.
+meteo_concept_h_captcha:
+    hcaptcha:
+        site_key: '%env(HCAPTCHA_SITE_KEY)%'
+        secret: '%env(HCAPTCHA_SECRET)%'

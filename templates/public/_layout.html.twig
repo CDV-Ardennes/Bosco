@@ -1,6 +1,7 @@
 {#
- # The layout of the public pages: the page of an item (ADR 0029) and the defect report form (ADR 0017). No navigation,
- # because the visitor has no account. The pages show the name of the association and of the equipment only.
+ # The layout of the public pages: the page of an item (ADR 0029), the defect report form (ADR 0017) and the contact
+ # form (ADR 0031). No navigation, because the visitor may have no account. The pages of an item show the name of the
+ # association and of the equipment only.
  #}
 {% extends 'base.html.twig' %}
 
@@ -8,14 +9,20 @@
     <div class="public-page">
         <header class="public-page__header">
             <p class="public-page__brand">Bosco<span class="brand-dot">.</span></p>
-            <div class="public-page__club">
-                {{ include('layout/_club_badge.html.twig') }}
-                <span>{{ association.name }}</span>
-            </div>
+            {% if association is defined %}
+                <div class="public-page__club">
+                    {{ include('layout/_club_badge.html.twig') }}
+                    <span>{{ association.name }}</span>
+                </div>
+            {% endif %}
         </header>
 
         <main class="public-page__main" id="content" tabindex="-1">
             {% block content %}{% endblock %}
         </main>
+
+        <footer class="public-page__footer public-footer">
+            {{ include('public/_footer.html.twig') }}
+        </footer>
     </div>
 {% endblock %}

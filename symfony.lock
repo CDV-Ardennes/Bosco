@@ -80,6 +80,9 @@
             "var/storage/.gitignore"
         ]
     },
+    "meteo-concept/hcaptcha-bundle": {
+        "version": "v4.5.0"
+    },
     "php-http/discovery": {
         "version": "1.21",
         "recipe": {

@@ -85,8 +85,8 @@ Les choix de déploiement sont dans
 - Créer l'environnement GitHub `prod`, déployable depuis la branche `main`
   seulement, et ses secrets : `APP_SECRET`, `MERCURE_JWT_SECRET`,
   `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`. `MISTRAL_API_KEY`,
-  `MAILER_DSN` (Brevo) et les accès au cluster (`OKE_KUBECONFIG`, `OCI_*`) sont
-  des secrets de l'organisation. Un secret de l'environnement remplace le secret
+  `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET` et les accès au
+  cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des secrets de l'organisation. Un secret de l'environnement remplace le secret
   de l'organisation du même nom.
 
 ## Contribuer

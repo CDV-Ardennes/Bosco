@@ -39,6 +39,7 @@ supersedes the old one, and set the status of the old one to
 | 0028 | [Deployment on Kubernetes with Helm](0028-deployment-on-kubernetes-with-helm.md) | Accepted |
 | 0029 | [Public item page and short QR codes](0029-public-item-page-and-short-qr-codes.md) | Accepted |
 | 0030 | [Aggregate value resolvers](0030-aggregate-value-resolvers.md) | Accepted |
+| 0031 | [Platform contact form](0031-platform-contact-form.md)       | Accepted |
 
 ## Format
 

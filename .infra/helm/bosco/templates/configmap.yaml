@@ -30,3 +30,5 @@ data:
   S3_BUCKET: cdv08-bosco
   # A sender that Brevo, the provider of MAILER_DSN, has verified.
   MAILER_FROM: Bosco <bosco@cdv-ardennes.fr>
+  # The mailbox that receives the messages of the contact form (ADR 0031).
+  CONTACT_EMAIL: bosco@cdv-ardennes.fr
