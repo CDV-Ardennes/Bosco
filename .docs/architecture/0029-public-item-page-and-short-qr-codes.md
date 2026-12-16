@@ -82,7 +82,8 @@ report.
 ### QR codes
 
 - `QrCodeUrl` gives the URL of each QR code, and `ShowEquipmentQrCode` encodes
-  it. The QR code of an equipment holds `HTTPS://{SHORT_URL_HOST}/E/{code}`, and
+  it. In the PDF documents (ADR 0032), the Twig function `item_qr_code()`
+  encodes it. The QR code of an equipment holds `HTTPS://{SHORT_URL_HOST}/E/{code}`, and
   the QR code of a unit holds `HTTPS://{SHORT_URL_HOST}/U/{code}`. When
   `SHORT_URL_HOST` is empty, the QR code holds the same route on the host of the
   request.

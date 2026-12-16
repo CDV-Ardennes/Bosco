@@ -1,0 +1,66 @@
+# Gotenberg makes the PDF documents from the HTML that the app sends (ADR 0032). The Service is internal to the
+# cluster: only the web pod calls it. The tag is the version in config/packages/sensiolabs_gotenberg.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gotenberg
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gotenberg
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "bosco.selectorLabels" "gotenberg" | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "bosco.selectorLabels" "gotenberg" | nindent 8 }}
+    spec:
+      # The image runs as the user "gotenberg", uid 1001.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+      containers:
+        - name: gotenberg
+          # Fully qualified: the container runtime of OKE rejects short names.
+          image: docker.io/gotenberg/gotenberg:8.40
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 10
+          # Chromium needs the most memory: a page with many images, or a long book.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gotenberg
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gotenberg
+spec:
+  selector:
+    {{- include "bosco.selectorLabels" "gotenberg" | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

@@ -1,0 +1,14 @@
+{# The page that replaces a PDF document when Gotenberg fails, with a 503 status (ADR 0032). #}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'pdf.unavailable.title'|trans }}{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ back_url }}">{{ 'form.back_to'|trans({'%name%': back_label}) }}</a>
+
+    <header class="page-header">
+        <h1>{{ 'pdf.unavailable.title'|trans }}</h1>
+    </header>
+
+    <p class="flash flash-error" role="alert">{{ 'pdf.unavailable.message'|trans }}</p>
+{% endblock %}

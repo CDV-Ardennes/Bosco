@@ -15,8 +15,9 @@ Bosco uses the same setup as Layline:
 - `Dockerfile`: FrankenPHP image, target `app`. The `www-data` user takes the
   host user id (`EXTERNAL_USER_ID`), so files written in the container belong to
   the developer.
-- `compose.yaml`: `php` (web server), `worker` (`messenger:consume async`) and
-  `database` (PostgreSQL). `compose.override.yaml` adds the dev settings: source
+- `compose.yaml`: `php` (web server), `worker` (`messenger:consume async`),
+  `database` (PostgreSQL) and `gotenberg` (the PDF documents, ADR 0032, with
+  no published port). `compose.override.yaml` adds the dev settings: source
   mounted in `/app`, Xdebug, FrankenPHP worker restart on file change,
   published database port. FrankenPHP hot reload is off: it needs a Mercure
   hub, and Bosco doesn't run one.

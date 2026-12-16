@@ -27,9 +27,13 @@ route. ADR 0006 built the image without pushing it.
 - The chart is in `.infra/helm/bosco`, release `bosco`, namespace `bosco`.
 - Its only value is `image.tag`, the `sha-…` tag of the commit. What doesn't
   change without a commit (host, S3 endpoint and bucket, resources, size of
-  Postgres) is written in the templates. The names are fixed: Deployments `web`
-  and `worker`, Service `web`, Cluster `bosco-db`, ConfigMap `bosco-config`,
-  Secret `bosco`, Job `migrate`.
+  Postgres) is written in the templates. The names are fixed: Deployments `web`,
+  `worker` and `gotenberg`, Services `web` and `gotenberg`, Cluster `bosco-db`,
+  ConfigMap `bosco-config`, Secret `bosco`, Job `migrate`.
+- Since ADR 0032, the Deployment `gotenberg` makes the PDF documents. Its
+  Service is internal to the cluster, and the app calls it at
+  `http://gotenberg:3000`. Chromium needs memory: the pod requests 512 MiB and
+  is limited to 1 GiB.
 - One replica of each pod: the web server, the worker and Postgres. No
   HorizontalPodAutoscaler, no PodDisruptionBudget.
 - An `HTTPRoute` on the listener `websecure` sends `bosco.cdv-ardennes.fr` to

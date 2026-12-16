@@ -1,0 +1,14 @@
+{% extends 'pdf/base.html.twig' %}
+
+{# The QR code of an equipment or of a unit on one A4 card, with a call to report a problem (issue #17, ADR 0032). #}
+{% set name = unit ? equipment.name ~ ' · ' ~ unit.label : equipment.name %}
+
+{% block title %}{{ 'defect_report.qr_code.print_title'|trans({'%name%': name}) }} | {{ association.name }}{% endblock %}
+
+{% block body %}
+    <article class="plate qr-print">
+        <p class="qr-print__question">{{ 'defect_report.qr_code.card_question'|trans({'%name%': name}) }}</p>
+        <p class="qr-print__action">{{ 'defect_report.qr_code.card_action'|trans }} <span class="qr-print__brand">Bosco<span class="brand-dot">.</span></span></p>
+        <img src="{{ item_qr_code(equipment, unit) }}" alt="{{ 'defect_report.qr_code.alt'|trans({'%name%': name}) }}">
+    </article>
+{% endblock %}

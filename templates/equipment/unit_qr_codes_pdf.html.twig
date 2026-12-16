@@ -1,0 +1,18 @@
+{% extends 'pdf/base.html.twig' %}
+
+{#
+ # A 40 × 40 mm sticker with the QR code of each unit (issue #36, ADR 0032). The stickers flow in one grid, and Chromium
+ # makes the pages: 28 stickers on an A4 page (see pdf.css).
+ #}
+{% block title %}{{ 'defect_report.qr_code.sheet_title'|trans({'%name%': equipment.name}) }} | {{ association.name }}{% endblock %}
+
+{% block body %}
+    <div class="sticker-sheet">
+        {% for unit in units %}
+            <figure class="sticker">
+                <img src="{{ item_qr_code(equipment, unit) }}" alt="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">
+                <figcaption class="sticker__label">{{ unit.label }}</figcaption>
+            </figure>
+        {% endfor %}
+    </div>
+{% endblock %}

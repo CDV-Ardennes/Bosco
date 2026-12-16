@@ -84,14 +84,17 @@ final class NavigationTest extends WebTestCase
         self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Valorisation');
     }
 
-    public function testTheInventoryBookIsTheOnlyCurrentPageOnTheInventoryBook(): void
+    /**
+     * The inventory book is a PDF document, which the browser shows in a new tab (ADR 0032).
+     */
+    public function testTheInventoryBookOpensInANewTab(): void
     {
         $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
 
-        $this->client->request('GET', '/club-de-voile/livret-inventaire');
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
-        self::assertSelectorCount(1, '.sidebar [aria-current="page"]');
-        self::assertSelectorTextSame('.sidebar [aria-current="page"]', 'Livret d’inventaire');
+        self::assertSame('_blank', $crawler->filter('.sidebar')->selectLink('Livret d’inventaire')->attr('target'));
+        self::assertCount(0, $crawler->filter('.sidebar a[target]:not([href="/club-de-voile/livret-inventaire"])'));
     }
 
     public function testItMarksTheCurrentPage(): void

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema.json
+# The PDF documents: Gotenberg converts the HTML that the app renders (ADR 0032).
+http_client:
+    scoped_clients:
+        gotenberg.client:
+            base_uri: '%env(GOTENBERG_DSN)%'
+            # The PDF is made during the request: past this limit, the page shows an error (503).
+            max_duration: 30
+
+sensiolabs_gotenberg:
+    http_client: gotenberg.client
+    # The version of the image in compose.yaml and in the Helm chart: change the three together. Without it, the bundle
+    # asks Gotenberg its version, and its profiler panel makes every page fail in dev when Gotenberg is down.
+    version: 8.40.0
+    default_options:
+        pdf:
+            html:
+                # The @page rules of assets/styles/pdf.css give the size and the margins of each document.
+                paper_standard_size: A4
+                prefer_css_page_size: true
+                print_background: true
+                # A stylesheet or a font that doesn't load fails the PDF, instead of a PDF without it.
+                fail_on_resource_loading_failed: true

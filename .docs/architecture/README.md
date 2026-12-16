@@ -40,6 +40,7 @@ supersedes the old one, and set the status of the old one to
 | 0029 | [Public item page and short QR codes](0029-public-item-page-and-short-qr-codes.md) | Accepted |
 | 0030 | [Aggregate value resolvers](0030-aggregate-value-resolvers.md) | Accepted |
 | 0031 | [Platform contact form](0031-platform-contact-form.md)       | Accepted |
+| 0032 | [PDF documents with Gotenberg](0032-pdf-documents-with-gotenberg.md) | Accepted |
 
 ## Format
 

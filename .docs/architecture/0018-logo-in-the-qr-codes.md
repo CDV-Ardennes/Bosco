@@ -51,3 +51,5 @@ decodes.
 - A change of the brand needs a new `qr-code-logo.svg`. Change the width and
   the height in `config/packages/endroid_qr_code.yaml` if its ratio changes.
 - The logo is embedded in each SVG as a base64 data URI, about 5.6 KB.
+- The PDF documents (ADR 0032) embed each SVG, with its logo, as a data URI:
+  Gotenberg can't call the route of the QR code.

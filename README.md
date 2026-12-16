@@ -13,8 +13,9 @@ entretiens.
 - [`mkcert`](https://github.com/FiloSottile/mkcert), pour le certificat HTTPS
   local
 
-PHP et PostgreSQL tournent dans les conteneurs. Il n'est pas nécessaire de les
-installer sur la machine.
+PHP, PostgreSQL et Gotenberg (qui fabrique les documents PDF, voir
+[l'ADR 0032](.docs/architecture/0032-pdf-documents-with-gotenberg.md)) tournent
+dans les conteneurs. Il n'est pas nécessaire de les installer sur la machine.
 
 ### Démarrer
 
@@ -71,6 +72,7 @@ Les choix de déploiement sont dans
 
 - Le chart Helm est dans [`.infra/helm/bosco`](.infra/helm/bosco). Sa seule
   valeur est le tag de l'image (`sha-…`).
+- Le chart déploie aussi Gotenberg, interne au cluster, pour les documents PDF.
 - Un Job Helm exécute les migrations, une fois les nouveaux pods prêts. Une
   migration doit donc rester compatible avec le code de la version précédente.
 - Si le déploiement échoue, Helm revient à la version précédente. Pour revenir
