@@ -11,7 +11,7 @@
         <h1 style="margin: 0 0 8px; font-size: 24px;">{{ notification.title|trans(notification.parameters) }}</h1>
         <p style="margin: 0 0 24px;">{{ notification.description|trans(notification.parameters) }}</p>
         <p style="margin: 0 0 24px;">
-            <a href="{{ url(notification.actionRoute, notification.actionParams|merge({slug: association.slug.value})) }}" style="display: inline-block; padding: 10px 16px; border-radius: 4px; background-color: #104273; color: #fff; font-weight: 600; text-decoration: none;">{{ 'notification.email.action'|trans }}</a>
+            <a href="{{ url('notification_open', {slug: association.slug.value, id: notification.id}) }}" style="display: inline-block; padding: 10px 16px; border-radius: 4px; background-color: #104273; color: #fff; font-weight: 600; text-decoration: none;">{{ 'notification.email.action'|trans }}</a>
         </p>
         <p style="margin: 0; color: #4f6278; font-size: 13px;">{{ 'notification.email.footer'|trans({'%association%': association.name}) }}</p>
     </div>

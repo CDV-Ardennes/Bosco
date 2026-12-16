@@ -86,8 +86,7 @@ final class NotificationTest extends WebTestCase
             ['Nouveau signalement « Pneu crevé » sur Minibus.', '14/12/2026 10:00', 'Lue'],
             ['Nouveau signalement « Voyant moteur allumé » sur Minibus.', '14/12/2026 09:00', 'Non lue Marquer comme lue'],
         ], $this->rows($crawler));
-        $engineReport = $engine->actionParams['id'];
-        self::assertSame('/club-de-voile/signalements/'.$engineReport, $crawler->filter('tr.notification--unread .notification__title')->attr('href'));
+        self::assertSame('/club-de-voile/notifications/'.$engine->id, $crawler->filter('tr.notification--unread .notification__title')->attr('href'));
     }
 
     public function testAnAdminMarksOneNotificationThenAllAsRead(): void
@@ -114,6 +113,73 @@ final class NotificationTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.notification--unread'));
         self::assertCount(0, $crawler->selectButton('Tout marquer comme lu'));
         self::assertSame(0, $this->unread());
+    }
+
+    public function testAnAdminOpensAnUnreadNotificationFromTheList(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Individual, 'Minibus');
+        $engine = $this->notify($equipment, 'Voyant moteur allumé');
+        $this->notify($equipment, 'Pneu crevé');
+        $this->client->loginUser($this->admin);
+        $crawler = $this->client->request('GET', '/club-de-voile/notifications');
+
+        $this->client->click($crawler->filter('.notification__title[href="/club-de-voile/notifications/'.$engine->id.'"]')->link());
+
+        self::assertResponseRedirects('/club-de-voile/signalements/'.$engine->actionParams['id'], 303);
+        self::assertTrue($this->reloaded($engine)->isRead());
+        self::assertSame(1, $this->unread());
+        // The other admins see their counts go down (ADR 0022).
+        self::assertSame(['notification.read'], $this->types($this->notificationUpdates()));
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.flash-success');
+    }
+
+    public function testOpeningANotificationThatIsAlreadyReadOnlyShowsItsPage(): void
+    {
+        self::mockTime('2026-12-14 09:00:00');
+        $notification = $this->notify($this->equipment(ProcessingMode::Individual, 'Minibus'), 'Voyant moteur allumé');
+        $notification->markAsRead();
+        $this->em->flush();
+        self::mockTime('2026-12-15 09:00:00');
+        $this->client->loginUser($this->admin);
+
+        $this->client->request('GET', '/club-de-voile/notifications/'.$notification->id);
+
+        self::assertResponseRedirects('/club-de-voile/signalements/'.$notification->actionParams['id'], 303);
+        self::assertEquals(new \DateTimeImmutable('2026-12-14 09:00:00'), $this->reloaded($notification)->readAt);
+        self::assertSame([], $this->notificationUpdates());
+    }
+
+    public function testALoggedOutAdminOpensTheNotificationOfTheEmailAfterTheLogin(): void
+    {
+        $notification = $this->notify($this->equipment(ProcessingMode::Individual, 'Minibus'), 'Voyant moteur allumé');
+
+        $this->client->request('GET', '/club-de-voile/notifications/'.$notification->id);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        $this->client->submitForm('Se connecter', ['_username' => 'jeanne@example.com', '_password' => UserFactory::DEFAULT_PASSWORD]);
+
+        self::assertResponseRedirects('/club-de-voile/notifications/'.$notification->id);
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/club-de-voile/signalements/'.$notification->actionParams['id'], 303);
+        self::assertSame(0, $this->unread());
+    }
+
+    public function testOpeningANotificationWhosePageIsGoneMarksItAsRead(): void
+    {
+        $report = DefectReportFactory::createOne(['equipment' => $this->equipment(ProcessingMode::Individual, 'Minibus')]);
+        $notification = NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($report)]);
+        $this->em->remove($report);
+        $this->em->flush();
+        $this->client->loginUser($this->admin);
+
+        $this->client->request('GET', '/club-de-voile/notifications/'.$notification->id);
+
+        self::assertResponseRedirects('/club-de-voile/signalements/'.$report->id, 303);
+        self::assertSame(0, $this->unread());
+        $this->client->followRedirect();
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testTheSidebarShowsTheUnreadCountToTheAdminsOnEveryPage(): void
@@ -145,15 +211,8 @@ final class NotificationTest extends WebTestCase
         $this->client->request('GET', '/club-de-voile/notifications');
         $this->client->submitForm('Tout marquer comme lu');
 
-        $topic = 'http://localhost/associations/'.$this->association->id.'/notifications';
-        $updates = array_values(array_filter(
-            TestHub::in(self::getContainer())->updates(),
-            static fn (Update $update): bool => [$topic] === $update->getTopics(),
-        ));
-        self::assertSame(
-            ['notification.created', 'notification.read', 'notification.all_read'],
-            array_map(static fn (Update $update): mixed => ((array) json_decode($update->getData(), true, flags: \JSON_THROW_ON_ERROR))['type'] ?? null, $updates),
-        );
+        $updates = $this->notificationUpdates();
+        self::assertSame(['notification.created', 'notification.read', 'notification.all_read'], $this->types($updates));
         self::assertSame([true, true, true], array_map(static fn (Update $update): bool => $update->isPrivate(), $updates));
     }
 
@@ -172,6 +231,7 @@ final class NotificationTest extends WebTestCase
     #[TestWith(['GET', '/club-de-voile/notifications'])]
     #[TestWith(['POST', '/club-de-voile/notifications/tout-lire'])]
     #[TestWith(['POST', '/club-de-voile/notifications/{id}/lue'])]
+    #[TestWith(['GET', '/club-de-voile/notifications/{id}'])]
     public function testAMemberWhoIsNotAnAdminIsDenied(string $method, string $path): void
     {
         $notification = $this->notify($this->equipment(ProcessingMode::Individual, 'Minibus'), 'Voyant moteur allumé');
@@ -203,6 +263,17 @@ final class NotificationTest extends WebTestCase
         $this->client->request('POST', '/club-de-voile/notifications/'.$other->id.'/lue', [
             '_token' => $crawler->filter('tr.notification--unread input[name=_token]')->attr('value'),
         ]);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertFalse($this->reloaded($other)->isRead());
+    }
+
+    public function testOpeningANotificationOfAnotherAssociationIsNotFound(): void
+    {
+        $other = NotificationFactory::createOne();
+        $this->client->loginUser($this->admin);
+
+        $this->client->request('GET', '/club-de-voile/notifications/'.$other->id);
 
         self::assertResponseStatusCodeSame(404);
         self::assertFalse($this->reloaded($other)->isRead());
@@ -252,10 +323,8 @@ final class NotificationTest extends WebTestCase
         $this->client->loginUser($this->admin);
         $crawler = $this->client->request('GET', '/club-de-voile/notifications');
         self::assertStringContainsString('Nouvelle fiche d’inventaire en brouillon', $crawler->filter('tbody tr')->text());
-        self::assertSame(
-            '/club-de-voile/materiel/'.$equipment->id.'/inventaires/'.$inventory->id,
-            $crawler->filter('.notification__title')->attr('href'),
-        );
+        $this->client->click($crawler->filter('.notification__title')->link());
+        self::assertResponseRedirects('/club-de-voile/materiel/'.$equipment->id.'/inventaires/'.$inventory->id, 303);
     }
 
     /**
@@ -278,6 +347,29 @@ final class NotificationTest extends WebTestCase
     private function unread(): int
     {
         return self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id);
+    }
+
+    /**
+     * @return list<Update> the updates published on the notification topic of the association
+     */
+    private function notificationUpdates(): array
+    {
+        $topic = 'http://localhost/associations/'.$this->association->id.'/notifications';
+
+        return array_values(array_filter(
+            TestHub::in(self::getContainer())->updates(),
+            static fn (Update $update): bool => [$topic] === $update->getTopics(),
+        ));
+    }
+
+    /**
+     * @param list<Update> $updates
+     *
+     * @return list<mixed>
+     */
+    private function types(array $updates): array
+    {
+        return array_map(static fn (Update $update): mixed => ((array) json_decode($update->getData(), true, flags: \JSON_THROW_ON_ERROR))['type'] ?? null, $updates);
     }
 
     private function reloaded(Notification $notification): Notification

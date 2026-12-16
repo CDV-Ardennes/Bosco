@@ -76,6 +76,10 @@ flush and can't save anything.
 - The email is sent synchronously: no Messenger routing sends
   `SendEmailMessage` to the async transport. The global `From` header of the
   Mailer comes from `MAILER_FROM`.
+- The button of the email links to `GET /{slug}/notifications/{id}`, like the
+  list (see Access). A logged-out admin goes through the login first, then the
+  firewall goes back to the link. A mail client that checks the links is
+  anonymous, so it gets the login page and marks nothing as read.
 
 ### Access
 
@@ -86,6 +90,12 @@ flush and can't save anything.
   page, the most recent first (ADR 0019). `POST /{slug}/notifications/{id}/lue`
   marks one notification as read, `POST /{slug}/notifications/tout-lire` marks
   every unread notification of the association as read in one query.
+- The title of a notification in the list links to `GET /{slug}/notifications/{id}`
+  (`notification_open`). This route marks the notification as read, then
+  redirects with a 303 to the page of the notification. It is a GET with a side
+  effect, so that the link works in a new tab and from the email. It has no CSRF
+  token: marking as read is idempotent and changes no equipment. A notification
+  that is already read is not saved again and publishes no update.
 - The dashboard shows a link with the unread count to the admins only. The
   sidebar shows the link with the unread count to the admins too, on every page:
   it runs one more query on each page of an admin. The hub keeps both counts up
@@ -97,7 +107,8 @@ flush and can't save anything.
   see the links.
 - A failed email is only in the logs: nobody is told in the application.
 - The link of a notification can lead to a page that no longer exists, for
-  example when the equipment is deleted. The draft notification leads to the
+  example when the equipment is deleted. Opening it still marks the
+  notification as read, then the page gives a 404. The draft notification leads to the
   inventory session, not to the sheet, because the sheet can be validated or
   deleted first.
 - Marking all as read updates the rows without loading the entities. A loaded

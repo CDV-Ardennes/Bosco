@@ -5,6 +5,6 @@
 
 {{ notification.description|trans(notification.parameters) }}
 
-{{ 'notification.email.action'|trans }} : {{ url(notification.actionRoute, notification.actionParams|merge({slug: association.slug.value})) }}
+{{ 'notification.email.action'|trans }} : {{ url('notification_open', {slug: association.slug.value, id: notification.id}) }}
 
 {{ 'notification.email.footer'|trans({'%association%': association.name}) }}
