@@ -26,6 +26,8 @@ use Symfony\Component\Clock\Clock;
 #[Index(name: 'maintenance_operation_association_date', columns: ['association_id', 'date'])]
 class MaintenanceOperation
 {
+    use Timestamps;
+
     public const int NAME_MAX_LENGTH = 100;
 
     #[Id]
@@ -65,15 +67,9 @@ class MaintenanceOperation
     #[Column(nullable: true)]
     public private(set) ?int $cost = null;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
     private function __construct(Equipment $equipment, ?EquipmentUnit $unit, string $name, \DateTimeImmutable $date, ?string $remark)
     {
-        if (null !== $unit && (ProcessingMode::Pooled !== $equipment->category->processingMode || !$unit->equipment->id->value->equals($equipment->id->value))) {
+        if (null !== $unit && !$equipment->hasUnit($unit)) {
             throw MaintenanceException::unitNotAllowed();
         }
 
@@ -145,13 +141,13 @@ class MaintenanceOperation
      */
     public function hasTargetOf(Maintenance $maintenance): bool
     {
-        if (!$this->equipment->id->value->equals($maintenance->equipment->id->value)) {
+        if (!$this->equipment->id->equals($maintenance->equipment->id)) {
             return false;
         }
 
         return null === $this->unit
             ? null === $maintenance->unit
-            : null !== $maintenance->unit && $this->unit->id->value->equals($maintenance->unit->id->value);
+            : null !== $maintenance->unit && $this->unit->id->equals($maintenance->unit->id);
     }
 
     /**
@@ -232,10 +228,5 @@ class MaintenanceOperation
         }
 
         return $cost;
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 }

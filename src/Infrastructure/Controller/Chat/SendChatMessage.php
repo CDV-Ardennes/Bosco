@@ -3,16 +3,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Chat;
 
-use App\Application\Chat\ChatUnavailable;
 use App\Application\Chat\CsvFile;
 use App\Application\Chat\SendChatMessage as SendChatMessageUseCase;
-use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\ChatException;
 use App\Domain\Model\Association;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\Id\ConversationId;
 use App\Infrastructure\Form\ChatMessageData;
 use App\Infrastructure\Form\ChatMessageType;
+use App\Infrastructure\Form\UploadedPhoto;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -57,10 +56,7 @@ final readonly class SendChatMessage
         }
 
         $attachment = $data->attachment;
-        $photo = null === $attachment || $data->isCsv() ? null : new PhotoUpload(
-            fopen($attachment->getPathname(), 'r') ?: throw new \RuntimeException('The uploaded photo cannot be read.'),
-            $attachment->guessExtension() ?? $attachment->getClientOriginalExtension(),
-        );
+        $photo = $data->isCsv() ? null : UploadedPhoto::from($attachment);
 
         try {
             $file = null === $attachment || !$data->isCsv() ? null : CsvFile::read(
@@ -74,7 +70,7 @@ final readonly class SendChatMessage
                 $photo,
                 $file,
             );
-        } catch (ChatException|ChatUnavailable $e) {
+        } catch (ChatException $e) {
             return $this->chatErrorResponder->respond($e);
         }
 

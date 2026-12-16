@@ -33,6 +33,8 @@ final class UserTest extends TestCase
         self::assertSame(Role::User, $user->role);
         self::assertSame(['ROLE_USER'], $user->getRoles());
         self::assertFalse($user->isSuperAdmin());
+        self::assertTrue($user->isMemberOf($association));
+        self::assertFalse($user->isMemberOf($this->association()));
     }
 
     public function testAMemberCanBeAnAssociationAdmin(): void
@@ -57,6 +59,7 @@ final class UserTest extends TestCase
         self::assertNull($user->association);
         self::assertSame(['ROLE_SUPER_ADMIN'], $user->getRoles());
         self::assertTrue($user->isSuperAdmin());
+        self::assertFalse($user->isMemberOf($this->association()));
     }
 
     public function testItIsIdentifiedByItsEmailForSecurity(): void

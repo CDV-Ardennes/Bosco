@@ -8,13 +8,13 @@ use App\Domain\Exception\AssociationException;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\ChatUsageRepository;
 use App\Domain\ValueObject\Id\AssociationId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\ChatQuotaData;
 use App\Infrastructure\Form\ChatQuotaType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -35,6 +35,7 @@ use Twig\Environment;
 final readonly class EditChatQuota
 {
     public function __construct(
+        private Flash $flash,
         private AssociationRepository $associationRepository,
         private ChatUsageRepository $chatUsageRepository,
         private ChangeChatQuota $changeChatQuota,
@@ -59,9 +60,7 @@ final readonly class EditChatQuota
         if ($form->isSubmitted() && $form->isValid()) {
             ($this->changeChatQuota)($association->id, (int) $data->quota);
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'admin.association.chat_quota.flash.changed');
+            $this->flash->success('admin.association.chat_quota.flash.changed');
 
             return new RedirectResponse($this->urls->generate('admin_association_index'), Response::HTTP_SEE_OTHER);
         }

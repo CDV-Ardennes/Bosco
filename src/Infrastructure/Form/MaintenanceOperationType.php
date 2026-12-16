@@ -5,7 +5,6 @@ namespace App\Infrastructure\Form;
 
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
-use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -30,10 +29,6 @@ final class MaintenanceOperationType extends AbstractType
         return [
             'label' => 'maintenance.field.cost',
             'required' => false,
-            'divisor' => 100,
-            'input' => 'integer',
-            // The label says the currency, as in the equipment forms.
-            'currency' => false,
         ];
     }
 
@@ -49,7 +44,7 @@ final class MaintenanceOperationType extends AbstractType
                 'label' => 'maintenance.field.remark',
                 'required' => false,
             ])
-            ->add('cost', MoneyType::class, self::costOptions());
+            ->add('cost', CentsType::class, self::costOptions());
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -5,11 +5,10 @@ namespace App\Infrastructure\Controller\Notification;
 
 use App\Application\Notification\MarkAllNotificationsAsRead as MarkAllNotificationsAsReadUseCase;
 use App\Domain\Model\Association;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -27,18 +26,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class MarkAllNotificationsAsRead
 {
     public function __construct(
+        private Flash $flash,
         private MarkAllNotificationsAsReadUseCase $markAllNotificationsAsRead,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, Request $request): Response
+    public function __invoke(Association $association): Response
     {
         ($this->markAllNotificationsAsRead)($association->id);
 
-        $session = $request->getSession();
-        \assert($session instanceof FlashBagAwareSessionInterface);
-        $session->getFlashBag()->add('success', 'notification.flash.all_read');
+        $this->flash->success('notification.flash.all_read');
 
         return new RedirectResponse(
             $this->urls->generate('notification_index', ['slug' => $association->slug->value]),

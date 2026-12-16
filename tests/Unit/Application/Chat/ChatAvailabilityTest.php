@@ -5,8 +5,8 @@ namespace App\Tests\Unit\Application\Chat;
 
 use App\Application\Chat\ChatAgent;
 use App\Application\Chat\ChatAvailability;
-use App\Application\Chat\ChatUnavailable;
 use App\Application\Chat\ChatUnavailableReason;
+use App\Domain\Exception\ChatException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\ChatUsageRepository;
 use App\Domain\Service\SlugGenerator;
@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ChatAvailability::class)]
-#[CoversClass(ChatUnavailable::class)]
 final class ChatAvailabilityTest extends TestCase
 {
     public function testWithNoKeyTheChatbotIsOffForEveryone(): void
@@ -38,8 +37,8 @@ final class ChatAvailabilityTest extends TestCase
         try {
             self::availability(true, 1_000_000)->assertAvailable($association);
             self::fail('The chatbot accepted a message over the quota.');
-        } catch (ChatUnavailable $e) {
-            self::assertSame(ChatUnavailableReason::QuotaReached, $e->reason);
+        } catch (ChatException $e) {
+            self::assertSame(ChatException::QUOTA_REACHED, $e->getCode());
         }
     }
 

@@ -3,12 +3,11 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Form;
 
-use App\Domain\Model\EquipmentState;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -70,13 +69,9 @@ final class InventorySheetType extends AbstractType
             ]);
         }
         if (ProcessingMode::Individual === $processingMode) {
-            $builder->add('state', EnumType::class, [
-                'class' => EquipmentState::class,
+            $builder->add('state', EquipmentStateType::class, [
                 'choices' => $options['states'],
                 'label' => 'inventory.sheet.field.state',
-                'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
-                'expanded' => true,
-                'block_prefix' => 'equipment_state',
             ]);
         }
 
@@ -89,7 +84,7 @@ final class InventorySheetType extends AbstractType
                 'label' => 'inventory.sheet.field.photo',
                 'help' => 'inventory.sheet.field.photo_help',
                 'required' => false,
-                'attr' => ['accept' => 'image/jpeg,image/png,image/webp,image/heic', 'capture' => 'environment'],
+                'attr' => ['accept' => implode(',', Photo::MIME_TYPES), 'capture' => 'environment'],
             ]);
         }
 

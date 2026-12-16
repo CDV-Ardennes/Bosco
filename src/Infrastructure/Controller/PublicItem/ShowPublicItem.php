@@ -6,10 +6,7 @@ namespace App\Infrastructure\Controller\PublicItem;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
 use App\Domain\Model\DefectReport;
-use App\Domain\Model\EquipmentState;
-use App\Domain\Model\EquipmentUnit;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,16 +36,14 @@ use Twig\Environment;
 final readonly class ShowPublicItem
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
         private Environment $twig,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, ?string $unitId = null): Response
+    public function __invoke(Association $association, Equipment $equipment, ?string $unitId = null): Response
     {
         try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
             $unit = null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
@@ -64,10 +59,7 @@ final readonly class ShowPublicItem
             'state' => $item->state,
             'status_comment' => $item->statusComment,
             // The page of a pooled equipment lists its units, except the decommissioned ones.
-            'units' => null !== $unit ? [] : array_filter(
-                $equipment->units(),
-                static fn (EquipmentUnit $unit): bool => EquipmentState::Decommissioned !== $unit->state,
-            ),
+            'units' => null !== $unit ? [] : $equipment->activeUnits(),
             'can_report' => DefectReport::canReport($equipment, $unit),
             'is_member' => $this->authorizationChecker->isGranted(AssociationVoter::MEMBER, $association),
         ]));

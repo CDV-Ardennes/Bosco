@@ -5,7 +5,6 @@ namespace App\Domain\Model;
 
 use App\Domain\Exception\AssociationException;
 use App\Domain\Service\SlugGenerator;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Rna;
 use App\Domain\ValueObject\Siret;
@@ -20,8 +19,10 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'association')]
 class Association
 {
+    use Timestamps;
+
     /** The chatbot quota is a number of millions of tokens (ADR 0024). */
-    public const int TOKENS_PER_QUOTA_UNIT = 1_000_000;
+    private const int TOKENS_PER_QUOTA_UNIT = 1_000_000;
 
     #[Id]
     #[Column(type: 'association_id')]
@@ -40,27 +41,17 @@ class Association
     #[Column(type: 'siret', length: 14, unique: true, nullable: true)]
     public private(set) ?Siret $siret;
 
-    #[Column(type: 'host', length: 253, unique: true, nullable: true)]
-    public private(set) ?Host $host;
-
     /** The prepaid tokens of the chatbot, in millions, with no period. 0 turns the chatbot off (ADR 0024). */
     #[Column(options: ['default' => 0])]
     public private(set) int $chatTokenQuota = 0;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
-    private function __construct(string $name, Slug $slug, ?Rna $rna, ?Siret $siret, ?Host $host)
+    private function __construct(string $name, Slug $slug, ?Rna $rna, ?Siret $siret)
     {
         $this->id = AssociationId::create();
         $this->name = $name;
         $this->slug = $slug;
         $this->rna = $rna;
         $this->siret = $siret;
-        $this->host = $host;
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
@@ -69,11 +60,10 @@ class Association
         SlugGenerator $slugGenerator,
         ?Rna $rna = null,
         ?Siret $siret = null,
-        ?Host $host = null,
     ): self {
         $name = self::validName($name);
 
-        return new self($name, $slugGenerator->generate($name), $rna, $siret, $host);
+        return new self($name, $slugGenerator->generate($name), $rna, $siret);
     }
 
     public function rename(string $name): void
@@ -86,12 +76,6 @@ class Association
     {
         $this->rna = $rna;
         $this->siret = $siret;
-        $this->touch();
-    }
-
-    public function changeHost(?Host $host): void
-    {
-        $this->host = $host;
         $this->touch();
     }
 
@@ -111,11 +95,6 @@ class Association
     public function chatTokenLimit(): int
     {
         return $this->chatTokenQuota * self::TOKENS_PER_QUOTA_UNIT;
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 
     private static function validName(string $name): string

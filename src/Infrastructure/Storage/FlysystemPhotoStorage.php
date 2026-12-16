@@ -18,9 +18,9 @@ final readonly class FlysystemPhotoStorage implements PhotoStorage
     ) {
     }
 
-    public function store(string $path, mixed $contents): void
+    public function store(string $path, string $contents): void
     {
-        $this->storage->writeStream($path, $contents);
+        $this->storage->write($path, $contents);
     }
 
     public function read(string $path): mixed

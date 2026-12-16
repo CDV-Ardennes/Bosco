@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\DataFixtures;
 
-use App\Application\Inventory\ApplyEquipmentUnitTransition;
+use App\Application\Inventory\ApplyEquipmentTransition;
 use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
 use App\Application\Notification\NewDefectReportNotification;
@@ -12,7 +12,6 @@ use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
-use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\Email;
@@ -25,7 +24,6 @@ use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
-use Zenstruck\Foundry\Attribute\AsFixture;
 use Zenstruck\Foundry\Story;
 
 /**
@@ -39,9 +37,12 @@ use Zenstruck\Foundry\Story;
  * have a price at arrival and a yearly decrease, for the valuation screen. The motor boats of the sailing club have the
  * maintenance history and the planned operations of the maintenance spreadsheet of the club (ADR 0026).
  */
-#[AsFixture(name: 'main')]
 final class AppStory extends Story
 {
+    /** The reporters of the defect reports. */
+    private const array CAMILLE = ['firstName' => 'Camille', 'lastName' => 'Martin', 'email' => 'camille.martin@example.com'];
+    private const array LOU = ['firstName' => 'Lou', 'lastName' => 'Bernard', 'email' => 'lou.bernard@example.com', 'phone' => '06 12 34 56 78'];
+
     public const string SUPER_ADMIN_EMAIL = 'admin@example.com';
 
     /**
@@ -74,7 +75,7 @@ final class AppStory extends Story
     public function __construct(
         private readonly RecordInventorySheet $recordSheet,
         private readonly CloseInventory $closeInventory,
-        private readonly ApplyEquipmentUnitTransition $applyUnitTransition,
+        private readonly ApplyEquipmentTransition $applyTransition,
     ) {
     }
 
@@ -210,16 +211,12 @@ final class AppStory extends Story
             $this->inventory($vests, $admin, self::LIFE_JACKET_RESULTS);
 
             if ('Tribord BA50N' === $brand && 'M' === $size) {
-                $buckle = DefectReportFactory::createOne([
+                self::defectReport(self::CAMILLE, [
                     'equipment' => $vests,
-                    'unit' => $this->unit($vests, 'M007'),
+                    'unit' => $vests->unitByLabel('M007'),
                     'title' => 'Boucle sous-cutale décousue',
                     'description' => "La couture de la boucle sous-cutale a lâché d’un côté.\nLe gilet est rangé à part, dans le bac du hangar.",
-                    'firstName' => 'Camille',
-                    'lastName' => 'Martin',
-                    'email' => 'camille.martin@example.com',
-                ]);
-                NotificationFactory::new()->read()->create(['payload' => NewDefectReportNotification::fromDefectReport($buckle)]);
+                ], read: true);
             }
         }
 
@@ -235,16 +232,11 @@ final class AppStory extends Story
             'quantity' => 200,
         ]);
 
-        $engine = DefectReportFactory::createOne([
+        self::defectReport(self::LOU, [
             'equipment' => $newmatic,
             'title' => 'Le moteur cale au ralenti',
             'description' => 'Le moteur a calé trois fois au ralenti pendant la sécurité de la régate.',
-            'firstName' => 'Lou',
-            'lastName' => 'Bernard',
-            'email' => 'lou.bernard@example.com',
-            'phone' => '06 12 34 56 78',
-        ]);
-        NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($engine)]);
+        ], read: false);
     }
 
     /**
@@ -301,26 +293,17 @@ final class AppStory extends Story
             'priceAtArrival' => 2_800_000,
         ]);
 
-        $buckle = DefectReportFactory::createOne([
+        self::defectReport(self::CAMILLE, [
             'equipment' => $vests,
-            'unit' => $this->unit($vests, 'M1'),
+            'unit' => $vests->unitByLabel('M1'),
             'title' => 'Boucle cassée',
             'description' => "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.",
-            'firstName' => 'Camille',
-            'lastName' => 'Martin',
-            'email' => 'camille.martin@example.com',
-        ]);
-        NotificationFactory::new()->read()->create(['payload' => NewDefectReportNotification::fromDefectReport($buckle)]);
-        $engine = DefectReportFactory::createOne([
+        ], read: true);
+        self::defectReport(self::LOU, [
             'equipment' => $minibus,
             'title' => 'Voyant moteur allumé',
             'description' => 'Le voyant moteur s’est allumé au retour de la régate.',
-            'firstName' => 'Lou',
-            'lastName' => 'Bernard',
-            'email' => 'lou.bernard@example.com',
-            'phone' => '06 12 34 56 78',
-        ]);
-        NotificationFactory::createOne(['payload' => NewDefectReportNotification::fromDefectReport($engine)]);
+        ], read: false);
     }
 
     /**
@@ -408,18 +391,7 @@ final class AppStory extends Story
 
     private function putOutOfService(Equipment $equipment, string $label, string $statusComment): void
     {
-        ($this->applyUnitTransition)($equipment->association->id, $equipment->id, $this->unit($equipment, $label)->id, EquipmentState::PUT_OUT_OF_SERVICE, $statusComment);
-    }
-
-    private function unit(Equipment $equipment, string $label): EquipmentUnit
-    {
-        foreach ($equipment->units() as $unit) {
-            if ($label === $unit->label) {
-                return $unit;
-            }
-        }
-
-        throw new \LogicException(\sprintf('The equipment "%s" has no unit "%s".', $equipment->name, $label));
+        ($this->applyTransition)($equipment->association->id, $equipment->id, $equipment->unitByLabel($label)->id, EquipmentState::PUT_OUT_OF_SERVICE, $statusComment);
     }
 
     /**
@@ -443,5 +415,17 @@ final class AppStory extends Story
             ($this->recordSheet)($associationId, $inventory->id, $unit->id, null, $state, $comment, null, true, $user);
         }
         ($this->closeInventory)($associationId, $inventory->id, $user);
+    }
+
+    /**
+     * Submits a defect report, with the notification of the admins.
+     *
+     * @param array<string, string> $reporter
+     * @param array<string, mixed>  $report
+     */
+    private static function defectReport(array $reporter, array $report, bool $read): void
+    {
+        $defectReport = DefectReportFactory::createOne($report + $reporter);
+        ($read ? NotificationFactory::new()->read() : NotificationFactory::new())->create(['payload' => NewDefectReportNotification::fromDefectReport($defectReport)]);
     }
 }

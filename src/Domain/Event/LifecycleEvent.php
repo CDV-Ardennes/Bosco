@@ -32,9 +32,15 @@ abstract readonly class LifecycleEvent
     }
 
     /**
-     * Dotted snake_case identifier, such as "equipment_unit.changed".
+     * Dotted snake_case identifier, such as "equipment_unit.changed", built from the name of the class,
+     * EquipmentUnitChanged.
      */
-    abstract public function action(): string;
+    public function action(): string
+    {
+        preg_match('/^(.+)(Created|Changed|Deleted)$/', new \ReflectionClass($this)->getShortName(), $parts);
+
+        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $parts[1] ?? '')).'.'.strtolower($parts[2] ?? '');
+    }
 
     /**
      * Snake_case name of the entity, such as "equipment_unit".

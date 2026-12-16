@@ -4,18 +4,15 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\DefectReport;
 
 use App\Application\DefectReport\SubmitDefectReport;
-use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\DefectReportException;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
 use App\Domain\Model\DefectReport;
 use App\Domain\Model\Equipment;
-use App\Domain\Model\EquipmentUnit;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Infrastructure\Form\DefectReportData;
 use App\Infrastructure\Form\DefectReportType;
+use App\Infrastructure\Form\UploadedPhoto;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -50,7 +47,6 @@ use Twig\Environment;
 final readonly class ReportDefect
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
         private SubmitDefectReport $submitDefectReport,
         #[Target('defect_report')]
         private RateLimiterFactoryInterface $rateLimiterFactory,
@@ -61,9 +57,13 @@ final readonly class ReportDefect
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request, ?string $unitId = null): Response
+    public function __invoke(Association $association, Equipment $equipment, Request $request, ?string $unitId = null): Response
     {
-        [$equipment, $unit] = $this->load($association, $id, $unitId);
+        try {
+            $unit = null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId));
+        } catch (EquipmentException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        }
         $context = ['association' => $association, 'equipment' => $equipment, 'unit' => $unit];
 
         if (!DefectReport::canReport($equipment, $unit)) {
@@ -79,17 +79,14 @@ final readonly class ReportDefect
 
         $data = new DefectReportData();
         $data->unit = $unit;
-        $units = null === $unit ? DefectReport::reportableUnits($equipment) : [];
+        $units = null === $unit ? $equipment->activeUnits() : [];
         $form = $this->formFactory->create(DefectReportType::class, $data, [
             'units' => [] === $units ? null : $units,
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->title && null !== $data->description);
-            $photo = null === $data->photo ? null : new PhotoUpload(
-                fopen($data->photo->getPathname(), 'r') ?: throw new \RuntimeException('The uploaded photo cannot be read.'),
-                $data->photo->guessExtension() ?? $data->photo->getClientOriginalExtension(),
-            );
+            $photo = UploadedPhoto::from($data->photo);
 
             try {
                 ($this->submitDefectReport)($association->id, $equipment->id, $data->unit?->id, $data->title, $data->description, $data->reporter(), $photo);
@@ -100,10 +97,6 @@ final readonly class ReportDefect
                 ]), Response::HTTP_SEE_OTHER);
             } catch (DefectReportException|EquipmentException) {
                 $form->addError(new FormError($this->translator->trans('defect_report.public.refused')));
-            } finally {
-                if (null !== $photo) {
-                    fclose($photo->contents);
-                }
             }
         }
 
@@ -111,19 +104,5 @@ final readonly class ReportDefect
             $this->twig->render('defect_report/public/new.html.twig', $context + ['form' => $form->createView()]),
             $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
         );
-    }
-
-    /**
-     * @return array{Equipment, ?EquipmentUnit}
-     */
-    private function load(Association $association, string $id, ?string $unitId): array
-    {
-        try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
-
-            return [$equipment, null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId))];
-        } catch (EquipmentException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
     }
 }

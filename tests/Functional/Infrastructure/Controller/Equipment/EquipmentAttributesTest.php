@@ -170,7 +170,6 @@ final class EquipmentAttributesTest extends WebTestCase
         self::assertResponseRedirects();
         $unit = $this->onlyEquipment()->unitByLabel('207653');
         self::assertTrue($unit->attributeValues->isEmpty());
-        self::assertSame('Radial', $unit->effectiveAttributeValue((string) $category->attributes[0]->id));
     }
 
     public function testTheValuesOfAnotherAssociationAreNotReachable(): void

@@ -46,7 +46,6 @@ final class CategoryType extends AbstractType
                 'entry_options' => ['label' => false],
                 'allow_add' => true,
                 'allow_delete' => true,
-                'prototype' => true,
             ])
             // Set by the controller after it showed how many values the change drops (ADR 0027).
             ->add('confirmedDrops', HiddenType::class, ['empty_data' => '0']);

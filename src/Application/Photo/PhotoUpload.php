@@ -9,11 +9,11 @@ namespace App\Application\Photo;
 final readonly class PhotoUpload
 {
     /**
-     * @param resource $contents
-     * @param string   $extension of the file, such as "jpg"
+     * @param string $contents  the bytes of the photo, 10 MB at most
+     * @param string $extension of the file, such as "jpg"
      */
     public function __construct(
-        public mixed $contents,
+        public string $contents,
         public string $extension,
     ) {
     }

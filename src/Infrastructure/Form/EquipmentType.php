@@ -8,9 +8,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\ValueObject\AttributeDefinition;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\MoneyType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -54,13 +52,9 @@ final class EquipmentType extends AbstractType
             ]);
         }
         if ($options['is_new'] && ProcessingMode::Pooled !== $processingMode) {
-            $builder->add('state', EnumType::class, [
-                'class' => EquipmentState::class,
+            $builder->add('state', EquipmentStateType::class, [
                 'choices' => EquipmentState::initialStates(),
                 'label' => 'equipment.field.initial_state',
-                'choice_label' => static fn (EquipmentState $state): string => 'equipment_state.'.$state->value,
-                'expanded' => true,
-                'block_prefix' => 'equipment_state',
             ]);
             $builder->add('statusComment', TextareaType::class, [
                 'label' => 'equipment.field.status_comment',
@@ -75,14 +69,10 @@ final class EquipmentType extends AbstractType
                 'required' => false,
                 'attr' => ['inputmode' => 'numeric', 'maxlength' => 4],
             ])
-            ->add('priceAtArrival', MoneyType::class, [
+            ->add('priceAtArrival', CentsType::class, [
                 'label' => 'equipment.field.price_at_arrival',
                 'help' => 'equipment.field.price_help',
                 'required' => false,
-                'divisor' => 100,
-                'input' => 'integer',
-                // The label says the currency: the symbol of the widget would sit under the input.
-                'currency' => false,
             ])
             // A text field: NumberType would round a third decimal instead of refusing it.
             ->add('yearlyDecrease', TextType::class, [
@@ -91,13 +81,10 @@ final class EquipmentType extends AbstractType
                 'required' => false,
                 'attr' => ['inputmode' => 'decimal', 'maxlength' => 6],
             ])
-            ->add('estimatedReplacementPrice', MoneyType::class, [
+            ->add('estimatedReplacementPrice', CentsType::class, [
                 'label' => 'equipment.field.estimated_replacement_price',
                 'help' => 'equipment.field.price_help',
                 'required' => false,
-                'divisor' => 100,
-                'input' => 'integer',
-                'currency' => false,
             ])
             ->add('location', TextType::class, [
                 'label' => 'equipment.field.location',

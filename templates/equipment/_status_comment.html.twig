@@ -1,0 +1,4 @@
+{# The status comment of a piece of equipment or a unit, under its state tag (ADR 0012). Nothing when it has none. #}
+{% if comment %}
+    <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ comment }}</p>
+{% endif %}

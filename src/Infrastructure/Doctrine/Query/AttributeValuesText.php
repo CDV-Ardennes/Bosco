@@ -16,8 +16,6 @@ use Doctrine\ORM\Query\TokenType;
  */
 final class AttributeValuesText extends FunctionNode
 {
-    public const string NAME = 'ATTRIBUTE_VALUES_TEXT';
-
     public Node $field;
 
     public function getSql(SqlWalker $sqlWalker): string

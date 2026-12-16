@@ -8,8 +8,4 @@ namespace App\Domain\Event;
  */
 final readonly class AssociationDeleted extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'association.deleted';
-    }
 }

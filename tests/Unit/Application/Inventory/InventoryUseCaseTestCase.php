@@ -42,12 +42,9 @@ abstract class InventoryUseCaseTestCase extends EquipmentUseCaseTestCase
         };
     }
 
-    /**
-     * @return resource
-     */
-    protected static function photo(): mixed
+    protected static function photo(): string
     {
-        return fopen('php://memory', 'r') ?: throw new \RuntimeException('No memory stream.');
+        return 'the bytes of a photo';
     }
 
     protected static function inventoryOf(Equipment $equipment): Inventory

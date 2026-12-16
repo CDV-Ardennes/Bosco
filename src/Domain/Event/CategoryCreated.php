@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class CategoryCreated extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'category.created';
-    }
 }

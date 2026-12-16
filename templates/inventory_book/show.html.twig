@@ -6,8 +6,7 @@
  # (issue #75). The totals are those of the valuation screen (ADR 0012): planned items are in the book, but not in the
  # totals. The current value is computed on the day of the request.
  #}
-{% macro euros(cents) %}{{ (cents / 100)|format_currency('EUR', locale: 'fr') }}{% endmacro %}
-{% macro price(cents) %}{{ cents is null ? 'inventory_book.equipment.not_set'|trans : _self.euros(cents) }}{% endmacro %}
+{% macro price(cents) %}{{ cents is null ? 'inventory_book.equipment.not_set'|trans : cents|euros }}{% endmacro %}
 
 {% block title %}{{ 'inventory_book.title'|trans }} | {{ association.name }}{% endblock %}
 
@@ -42,9 +41,9 @@
                 <dt>{{ 'inventory_book.cover.item_count'|trans }}</dt>
                 <dd>{{ book.itemCount }}</dd>
                 <dt>{{ 'inventory_book.total_price_at_arrival'|trans }}</dt>
-                <dd>{{ _self.euros(book.valuation.totalPriceAtArrival) }}</dd>
+                <dd>{{ book.valuation.totalPriceAtArrival|euros }}</dd>
                 <dt>{{ 'inventory_book.total_current_value'|trans }}</dt>
-                <dd>{{ _self.euros(book.valuation.totalCurrentValue) }}</dd>
+                <dd>{{ book.valuation.totalCurrentValue|euros }}</dd>
             </dl>
             {% if book.valuation.incompleteCount > 0 %}
                 <p class="inventory-book__note" role="note">{{ 'equipment.valuation.incomplete'|trans({'%count%': book.valuation.incompleteCount}) }}</p>
@@ -78,9 +77,9 @@
                         <p>{{ ('processing_mode.' ~ category.processingMode.value)|trans }}</p>
                         <dl class="inventory-book__totals">
                             <dt>{{ 'inventory_book.total_price_at_arrival'|trans }}</dt>
-                            <dd>{{ _self.euros(section.valuation.totalPriceAtArrival ?? 0) }}</dd>
+                            <dd>{{ (section.valuation.totalPriceAtArrival ?? 0)|euros }}</dd>
                             <dt>{{ 'inventory_book.total_current_value'|trans }}</dt>
-                            <dd>{{ _self.euros(section.valuation.totalCurrentValue ?? 0) }}</dd>
+                            <dd>{{ (section.valuation.totalCurrentValue ?? 0)|euros }}</dd>
                         </dl>
                     </header>
 
@@ -92,9 +91,7 @@
                                 <h3 id="{{ title_id }}">{{ equipment.name }}</h3>
                                 {% if not pooled %}
                                     <p>{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</p>
-                                    {% if equipment.statusComment %}
-                                        <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ equipment.statusComment }}</p>
-                                    {% endif %}
+                                    {{ include('equipment/_status_comment.html.twig', {comment: equipment.statusComment}) }}
                                 {% endif %}
 
                                 <dl class="inventory-book__fields">
@@ -144,9 +141,9 @@
                                     <dd>{{ _self.price(equipment.estimatedReplacementPrice) }}</dd>
                                     {% if category.processingMode.value != 'individual' %}
                                         <dt>{{ 'inventory_book.total_price_at_arrival'|trans }}</dt>
-                                        <dd>{{ _self.euros(entry.valuation.totalPriceAtArrival ?? 0) }}</dd>
+                                        <dd>{{ (entry.valuation.totalPriceAtArrival ?? 0)|euros }}</dd>
                                         <dt>{{ 'inventory_book.total_current_value'|trans }}</dt>
-                                        <dd>{{ _self.euros(entry.valuation.totalCurrentValue ?? 0) }}</dd>
+                                        <dd>{{ (entry.valuation.totalCurrentValue ?? 0)|euros }}</dd>
                                     {% endif %}
                                 </dl>
                                 {% if entry.valuation and not entry.valuation.complete %}
@@ -180,9 +177,7 @@
                                                         <td data-label="{{ 'equipment.unit.field.label'|trans }}">{{ unit.label }}</td>
                                                         <td data-label="{{ 'equipment.field.state'|trans }}">
                                                             {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
-                                                            {% if unit.statusComment %}
-                                                                <p class="status-comment"><span class="visually-hidden">{{ 'equipment.field.status_comment'|trans }} : </span>{{ unit.statusComment }}</p>
-                                                            {% endif %}
+                                                            {{ include('equipment/_status_comment.html.twig', {comment: unit.statusComment}) }}
                                                         </td>
                                                         {% if category.attributes is not empty %}
                                                             {# The values that replace the ones of the equipment for this unit. #}
@@ -234,13 +229,13 @@
                                                             {% for operation in maintenance.operations %}
                                                                 <li>
                                                                     <span class="maintenances__operation">{{ operation.name }}</span>
-                                                                    {%- if operation.cost is not null %} · <span class="nowrap">{{ _self.euros(operation.cost) }}</span>{% endif -%}
+                                                                    {%- if operation.cost is not null %} · <span class="nowrap">{{ operation.cost|euros }}</span>{% endif -%}
                                                                     {%- if operation.remark %}<span class="maintenances__remark">{{ operation.remark }}</span>{% endif -%}
                                                                 </li>
                                                             {% endfor %}
                                                         </ul>
                                                     </td>
-                                                    <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ _self.euros(maintenance.totalCost) }}</td>
+                                                    <td class="nowrap" data-label="{{ 'maintenance.field.total_cost'|trans }}">{{ maintenance.totalCost|euros }}</td>
                                                 </tr>
                                             {% endfor %}
                                         </tbody>

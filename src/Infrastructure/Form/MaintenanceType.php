@@ -63,7 +63,6 @@ final class MaintenanceType extends AbstractType
             'entry_options' => ['label' => false],
             'allow_add' => true,
             'allow_delete' => true,
-            'prototype' => true,
             'delete_empty' => static fn (?MaintenanceOperationData $row): bool => null === $row || $row->isEmpty(),
         ]);
     }

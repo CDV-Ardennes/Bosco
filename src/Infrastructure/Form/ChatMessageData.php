@@ -5,6 +5,7 @@ namespace App\Infrastructure\Form;
 
 use App\Application\Chat\CsvFile;
 use App\Domain\Model\Conversation;
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -15,7 +16,6 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  */
 final class ChatMessageData
 {
-    public const array PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
     public const array CSV_TYPES = ['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'];
 
     #[Assert\Uuid]
@@ -26,7 +26,7 @@ final class ChatMessageData
 
     #[Assert\File(
         maxSize: '10M',
-        mimeTypes: [...self::PHOTO_TYPES, ...self::CSV_TYPES],
+        mimeTypes: [...Photo::MIME_TYPES, ...self::CSV_TYPES],
         mimeTypesMessage: 'Send a JPEG, PNG, WebP or HEIC photo, or a CSV file.',
     )]
     public ?UploadedFile $attachment = null;

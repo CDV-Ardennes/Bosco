@@ -63,7 +63,7 @@
         <dl class="plate maintenance-costs">
             {% for year, cost in maintenance.costs %}
                 <dt>{{ year }}</dt>
-                <dd>{{ (cost / 100)|format_currency('EUR', locale: 'fr') }}</dd>
+                <dd>{{ cost|euros }}</dd>
             {% endfor %}
         </dl>
     {% endif %}

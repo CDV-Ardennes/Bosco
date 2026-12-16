@@ -6,17 +6,16 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Application\Inventory\UpdateEquipmentUnit;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentUnitEditData;
-use App\Infrastructure\Form\EquipmentUnitEditType;
+use App\Infrastructure\Form\EquipmentUnitType;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -37,7 +36,7 @@ use Twig\Environment;
 final readonly class EditEquipmentUnit
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
+        private Flash $flash,
         private UpdateEquipmentUnit $updateEquipmentUnit,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
@@ -45,17 +44,17 @@ final readonly class EditEquipmentUnit
     ) {
     }
 
-    public function __invoke(Association $association, string $id, string $unitId, Request $request): Response
+    public function __invoke(Association $association, Equipment $equipment, string $unitId, Request $request): Response
     {
         try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
             $unit = $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
         $data = EquipmentUnitEditData::fromUnit($unit);
-        $form = $this->formFactory->create(EquipmentUnitEditType::class, $data, [
+        $form = $this->formFactory->createNamed('equipment_unit_edit', EquipmentUnitType::class, $data, [
+            'is_new' => false,
             'attributes' => $equipment->category->attributes,
             'inherited_attribute_values' => $equipment->attributeValues,
         ])->handleRequest($request);
@@ -63,9 +62,7 @@ final readonly class EditEquipmentUnit
         if ($form->isSubmitted() && $form->isValid()) {
             ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes, $data->attributeValues);
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'equipment.flash.unit_updated');
+            $this->flash->success('equipment.flash.unit_updated');
 
             return new RedirectResponse(
                 $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $equipment->id]),

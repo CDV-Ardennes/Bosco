@@ -25,6 +25,8 @@ use Symfony\Component\Clock\Clock;
 #[UniqueConstraint(name: 'inventory_sheet_unit', columns: ['inventory_id', 'equipment_unit_id'])]
 class InventorySheet
 {
+    use Timestamps;
+
     #[Id]
     #[Column(type: 'inventory_sheet_id')]
     public private(set) InventorySheetId $id;
@@ -63,12 +65,6 @@ class InventorySheet
 
     #[Column(type: 'datetime_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $validatedAt = null;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     /**
      * @internal use Inventory::recordSheet()
@@ -167,10 +163,5 @@ class InventorySheet
         $comment = trim($comment ?? '');
 
         return '' === $comment ? null : $comment;
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 }

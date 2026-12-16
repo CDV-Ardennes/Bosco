@@ -7,10 +7,10 @@ use App\Application\Maintenance\PlanMaintenanceOperation as PlanMaintenanceOpera
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\MaintenanceException;
 use App\Domain\Model\Association;
-use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Model\Equipment;
 use App\Domain\Repository\MaintenanceOperationRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\PlannedOperationData;
 use App\Infrastructure\Form\PlannedOperationType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -18,7 +18,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -45,7 +44,7 @@ use Twig\Environment;
 final readonly class PlanMaintenanceOperation
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
+        private Flash $flash,
         private MaintenanceOperationRepository $maintenanceOperationRepository,
         private PlanMaintenanceOperationUseCase $planOperation,
         private FormFactoryInterface $formFactory,
@@ -54,10 +53,9 @@ final readonly class PlanMaintenanceOperation
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request, ?string $unitId = null): Response
+    public function __invoke(Association $association, Equipment $equipment, Request $request, ?string $unitId = null): Response
     {
         try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
             $unit = null === $unitId ? null : $equipment->unit(new EquipmentUnitId($unitId));
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
@@ -74,12 +72,10 @@ final readonly class PlanMaintenanceOperation
                 throw new NotFoundHttpException($e->getMessage(), $e);
             }
 
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('success', 'maintenance.flash.operation_planned');
+            $this->flash->success('maintenance.flash.operation_planned');
 
             return new RedirectResponse(
-                $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => $id, '_fragment' => 'maintenance-title']),
+                $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => (string) $equipment->id, '_fragment' => 'maintenance-title']),
                 Response::HTTP_SEE_OTHER,
             );
         }

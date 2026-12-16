@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Form;
 
 use App\Domain\Model\EquipmentUnit;
+use App\Infrastructure\Validator\Photo;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -47,7 +48,7 @@ final class DefectReportType extends AbstractType
                 'label' => 'defect_report.field.photo',
                 'help' => 'defect_report.field.photo_help',
                 'required' => false,
-                'attr' => ['accept' => 'image/jpeg,image/png,image/webp,image/heic', 'capture' => 'environment'],
+                'attr' => ['accept' => implode(',', Photo::MIME_TYPES), 'capture' => 'environment'],
             ])
             ->add('firstName', TextType::class, [
                 'label' => 'defect_report.field.first_name',

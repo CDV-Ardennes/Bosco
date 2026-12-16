@@ -29,14 +29,16 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'conversation')]
 class Conversation
 {
+    use Timestamps;
+
     public const int MESSAGE_MAX_LENGTH = 4000;
     public const int TITLE_MAX_LENGTH = 100;
-    public const int FILE_NAME_MAX_LENGTH = 255;
+    private const int FILE_NAME_MAX_LENGTH = 255;
 
     /** The tool result that the model reads while a write waits for the user. */
     public const string PENDING_ACTION_RESULT = 'Action en attente de la confirmation de l’utilisateur. Elle n’a pas encore été exécutée.';
     public const string CANCELLED_ACTION_RESULT = 'L’utilisateur a annulé cette action. Elle n’a pas été exécutée.';
-    public const string CONFIRMED_ACTION_RESULT = 'L’utilisateur a confirmé l’action. Réponse de l’outil : %s';
+    private const string CONFIRMED_ACTION_RESULT = 'L’utilisateur a confirmé l’action. Réponse de l’outil : %s';
 
     #[Id]
     #[Column(type: 'conversation_id')]
@@ -66,12 +68,6 @@ class Conversation
     #[OrderBy(['createdAt' => 'ASC', 'id' => 'ASC'])]
     private Collection $messages;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
     private function __construct(Association $association, User $user)
     {
         $this->id = ConversationId::create();
@@ -88,11 +84,6 @@ class Conversation
         }
 
         return new self($user->association, $user);
-    }
-
-    public function isOwnedBy(User $user): bool
-    {
-        return (string) $this->user->id === (string) $user->id;
     }
 
     /**
@@ -218,6 +209,20 @@ class Conversation
     /**
      * Gives a confirmed write the result of its tool call.
      */
+    /**
+     * The confirmed action of this id that is still to run, or null. A message that the worker receives twice finds the
+     * result of the action already saved, so that the write doesn't run again.
+     */
+    public function confirmedActionToRun(ConversationMessageId $actionId): ?ConversationMessage
+    {
+        $action = $this->messages->findFirst(static fn (int $key, ConversationMessage $message): bool => $message->id->equals($actionId));
+
+        return null !== $action
+            && ChatActionStatus::Confirmed === $action->actionStatus
+            && self::PENDING_ACTION_RESULT === $action->content
+            && null !== $action->toolName ? $action : null;
+    }
+
     public function completeAction(ConversationMessageId $actionId, string $result): void
     {
         $action = $this->message($actionId);
@@ -256,7 +261,7 @@ class Conversation
 
     private function message(ConversationMessageId $id): ConversationMessage
     {
-        return $this->messages->findFirst(static fn (int $key, ConversationMessage $message): bool => (string) $message->id === (string) $id)
+        return $this->messages->findFirst(static fn (int $key, ConversationMessage $message): bool => $message->id->equals($id))
             ?? throw ChatException::actionNotFound($this->id, $id);
     }
 
@@ -268,10 +273,5 @@ class Conversation
         }
 
         return $action;
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 }

@@ -3,11 +3,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Equipment;
 
-use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
-use App\Domain\Model\DefectReport;
-use App\Domain\Repository\EquipmentRepository;
-use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\Model\Equipment;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -31,20 +28,13 @@ use Twig\Environment;
 final readonly class PrintEquipmentUnitQrCodes
 {
     public function __construct(
-        private EquipmentRepository $equipmentRepository,
         private Environment $twig,
     ) {
     }
 
-    public function __invoke(Association $association, string $id): Response
+    public function __invoke(Association $association, Equipment $equipment): Response
     {
-        try {
-            $equipment = $this->equipmentRepository->get($association->id, new EquipmentId($id));
-        } catch (EquipmentException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
-        $units = DefectReport::reportableUnits($equipment);
+        $units = $equipment->activeUnits();
         if ([] === $units) {
             throw new NotFoundHttpException('The equipment has no unit to label.');
         }

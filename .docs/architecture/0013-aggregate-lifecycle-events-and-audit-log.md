@@ -73,8 +73,8 @@ created, changed or deleted, and what changed.
   every tenant table (ADR 0003). `actor_id` has a foreign key with
   `ON DELETE SET NULL`. `target_id` has no foreign key, because the target can
   be deleted.
-- `AuditLogRepository::listByAssociation()` reads the entries of one
-  association. There is no page for the audit log yet.
+- There is no page for the audit log yet, so `AuditLogRepository` only adds
+  entries. The page adds the method that reads them.
 
 ## Consequences
 

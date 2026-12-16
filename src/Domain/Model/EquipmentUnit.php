@@ -29,6 +29,8 @@ use Symfony\Component\Clock\Clock;
 #[UniqueConstraint(name: 'equipment_unit_short_code', columns: ['short_code'])]
 class EquipmentUnit
 {
+    use Timestamps;
+
     public const int LABEL_MAX_LENGTH = 50;
 
     #[Id]
@@ -64,12 +66,6 @@ class EquipmentUnit
     /** The values that replace the ones of the equipment for this unit (ADR 0027). */
     #[Column(type: 'attribute_values', options: ['jsonb' => true])]
     public private(set) AttributeValues $attributeValues;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     /**
      * @internal use Equipment::addUnit()
@@ -111,7 +107,7 @@ class EquipmentUnit
     /**
      * Trims the label, and checks that it is not empty and not too long.
      */
-    public static function validLabel(string $label): string
+    private static function validLabel(string $label): string
     {
         $label = trim($label);
         if ('' === $label) {
@@ -154,15 +150,7 @@ class EquipmentUnit
     {
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->notes = self::validNotes($notes);
-        $this->updatedAt = Clock::get()->now();
-    }
-
-    /**
-     * The value of the unit for an attribute, or the value of its equipment when the unit has none.
-     */
-    public function effectiveAttributeValue(string $attributeId): string|int|float|bool|null
-    {
-        return $this->attributeValues->get($attributeId) ?? $this->equipment->attributeValues->get($attributeId);
+        $this->touch();
     }
 
     /**
@@ -174,7 +162,7 @@ class EquipmentUnit
             return;
         }
         $this->attributeValues = $attributeValues;
-        $this->updatedAt = Clock::get()->now();
+        $this->touch();
     }
 
     /**
@@ -194,7 +182,7 @@ class EquipmentUnit
         }
 
         $this->statusComment = $statusComment;
-        $this->updatedAt = Clock::get()->now();
+        $this->touch();
     }
 
     /**
@@ -204,7 +192,7 @@ class EquipmentUnit
     {
         \assert($this->state->acceptsStatusComment());
         $this->statusComment = $statusComment;
-        $this->updatedAt = Clock::get()->now();
+        $this->touch();
     }
 
     /**

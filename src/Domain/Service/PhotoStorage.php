@@ -10,10 +10,7 @@ namespace App\Domain\Service;
  */
 interface PhotoStorage
 {
-    /**
-     * @param resource $contents
-     */
-    public function store(string $path, mixed $contents): void;
+    public function store(string $path, string $contents): void;
 
     /**
      * @return resource

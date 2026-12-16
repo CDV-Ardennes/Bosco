@@ -6,7 +6,6 @@ namespace App\Infrastructure\Repository;
 use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\AssociationRepository;
-use App\Domain\ValueObject\Host;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Slug;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,11 +27,6 @@ final readonly class DoctrineAssociationRepository implements AssociationReposit
     {
         return $this->em->getRepository(Association::class)->findOneBy(['slug' => $slug])
             ?? throw AssociationException::notFoundBySlug($slug);
-    }
-
-    public function findByHost(Host $host): ?Association
-    {
-        return $this->em->getRepository(Association::class)->findOneBy(['host' => $host]);
     }
 
     public function listAll(): array

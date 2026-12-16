@@ -7,6 +7,7 @@ use App\Domain\Model\Equipment;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\Id\EquipmentUnitId;
 use Finite\StateMachine;
 
 final readonly class ApplyEquipmentTransition
@@ -17,10 +18,17 @@ final readonly class ApplyEquipmentTransition
     ) {
     }
 
-    public function __invoke(AssociationId $associationId, EquipmentId $id, string $transition, ?string $statusComment = null): Equipment
+    /**
+     * Applies the transition to a unit of a pooled equipment, or to the equipment when $unitId is null.
+     */
+    public function __invoke(AssociationId $associationId, EquipmentId $id, ?EquipmentUnitId $unitId, string $transition, ?string $statusComment = null): Equipment
     {
         $equipment = $this->equipmentRepository->get($associationId, $id);
-        $equipment->applyTransition($this->stateMachine, $transition, $statusComment);
+        if (null === $unitId) {
+            $equipment->applyTransition($this->stateMachine, $transition, $statusComment);
+        } else {
+            $equipment->applyUnitTransition($this->stateMachine, $unitId, $transition, $statusComment);
+        }
         $this->equipmentRepository->save($equipment);
 
         return $equipment;

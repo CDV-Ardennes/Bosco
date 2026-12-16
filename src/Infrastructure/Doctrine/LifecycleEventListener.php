@@ -3,40 +3,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Doctrine;
 
-use App\Domain\Event\AssociationChanged;
-use App\Domain\Event\AssociationCreated;
-use App\Domain\Event\AssociationDeleted;
-use App\Domain\Event\CategoryChanged;
-use App\Domain\Event\CategoryCreated;
-use App\Domain\Event\CategoryDeleted;
-use App\Domain\Event\DefectReportChanged;
-use App\Domain\Event\DefectReportCreated;
-use App\Domain\Event\DefectReportDeleted;
-use App\Domain\Event\EquipmentChanged;
-use App\Domain\Event\EquipmentCreated;
-use App\Domain\Event\EquipmentDeleted;
-use App\Domain\Event\EquipmentUnitChanged;
-use App\Domain\Event\EquipmentUnitCreated;
-use App\Domain\Event\EquipmentUnitDeleted;
-use App\Domain\Event\InventoryChanged;
-use App\Domain\Event\InventoryCreated;
-use App\Domain\Event\InventoryDeleted;
-use App\Domain\Event\InventorySheetChanged;
-use App\Domain\Event\InventorySheetCreated;
-use App\Domain\Event\InventorySheetDeleted;
 use App\Domain\Event\LifecycleEvent;
-use App\Domain\Event\MaintenanceChanged;
-use App\Domain\Event\MaintenanceCreated;
-use App\Domain\Event\MaintenanceDeleted;
-use App\Domain\Event\MaintenanceOperationChanged;
-use App\Domain\Event\MaintenanceOperationCreated;
-use App\Domain\Event\MaintenanceOperationDeleted;
-use App\Domain\Event\PersonalAccessTokenChanged;
-use App\Domain\Event\PersonalAccessTokenCreated;
-use App\Domain\Event\PersonalAccessTokenDeleted;
-use App\Domain\Event\UserChanged;
-use App\Domain\Event\UserCreated;
-use App\Domain\Event\UserDeleted;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
 use App\Domain\Model\DefectReport;
@@ -84,101 +51,55 @@ final readonly class LifecycleEventListener
         $uow = $em->getUnitOfWork();
         $actor = $this->actor($em);
         $occurredAt = Clock::get()->now();
-        $dispatch = function (object $entity, string $lifecycle, array $changes) use ($actor, $occurredAt): void {
+        $dispatch = function (object $entity, string $lifecycle, callable $changes) use ($actor, $occurredAt): void {
             $target = self::target($entity);
-            if (null !== $target && [] !== $changes) {
-                [$classes, $association, $id, $parentId] = $target;
-                $this->dispatcher->dispatch(new ($classes[$lifecycle])($association, $id, $changes, $actor, $occurredAt, $parentId));
+            if (null === $target) {
+                return;
             }
+            $changes = $changes();
+            if ([] === $changes) {
+                return;
+            }
+
+            [$association, $id, $parentId] = $target;
+            $class = 'App\\Domain\\Event\\'.new \ReflectionClass($entity)->getShortName().$lifecycle;
+            \assert(is_subclass_of($class, LifecycleEvent::class));
+            $this->dispatcher->dispatch(new $class($association, $id, $changes, $actor, $occurredAt, $parentId));
         };
 
         // The UnitOfWork returns copies of its lists: the entities that the listeners persist are not visited.
         foreach ($uow->getScheduledEntityInsertions() as $entity) {
-            $dispatch($entity, 'created', $this->changes($em, $entity, static fn (array $change): mixed => $change[1]));
+            $dispatch($entity, 'Created', fn (): array => $this->changes($em, $entity, static fn (array $change): mixed => $change[1]));
         }
         foreach ($uow->getScheduledEntityUpdates() as $entity) {
-            $dispatch($entity, 'changed', $this->changes($em, $entity, static fn (array $change): array => $change));
+            $dispatch($entity, 'Changed', fn (): array => $this->changes($em, $entity, static fn (array $change): array => $change));
         }
         foreach ($uow->getScheduledEntityDeletions() as $entity) {
-            $dispatch($entity, 'deleted', ['label' => self::label($entity)]);
+            $dispatch($entity, 'Deleted', static fn (): array => ['label' => self::label($entity)]);
         }
     }
 
     /**
-     * The event classes, the association, the id and the id of the parent of an entity, or null for an entity that is not
-     * followed.
+     * The association, the id and the id of the parent of an entity, or null for an entity that is not followed. Each
+     * followed entity has an event class per lifecycle in Domain/Event, named after it: EquipmentUnitCreated,
+     * EquipmentUnitChanged, EquipmentUnitDeleted.
      *
-     * @return array{array{created: class-string<LifecycleEvent>, changed: class-string<LifecycleEvent>, deleted: class-string<LifecycleEvent>}, ?Association, string, ?string}|null
+     * @return array{?Association, string, ?string}|null
      */
     private static function target(object $entity): ?array
     {
         return match (true) {
-            $entity instanceof Association => [
-                ['created' => AssociationCreated::class, 'changed' => AssociationChanged::class, 'deleted' => AssociationDeleted::class],
-                $entity,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof User => [
-                ['created' => UserCreated::class, 'changed' => UserChanged::class, 'deleted' => UserDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof Category => [
-                ['created' => CategoryCreated::class, 'changed' => CategoryChanged::class, 'deleted' => CategoryDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof Equipment => [
-                ['created' => EquipmentCreated::class, 'changed' => EquipmentChanged::class, 'deleted' => EquipmentDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof EquipmentUnit => [
-                ['created' => EquipmentUnitCreated::class, 'changed' => EquipmentUnitChanged::class, 'deleted' => EquipmentUnitDeleted::class],
-                $entity->equipment->association,
-                (string) $entity->id,
-                (string) $entity->equipment->id,
-            ],
-            $entity instanceof Inventory => [
-                ['created' => InventoryCreated::class, 'changed' => InventoryChanged::class, 'deleted' => InventoryDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof InventorySheet => [
-                ['created' => InventorySheetCreated::class, 'changed' => InventorySheetChanged::class, 'deleted' => InventorySheetDeleted::class],
-                $entity->inventory->association,
-                (string) $entity->id,
-                (string) $entity->inventory->id,
-            ],
-            $entity instanceof DefectReport => [
-                ['created' => DefectReportCreated::class, 'changed' => DefectReportChanged::class, 'deleted' => DefectReportDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof Maintenance => [
-                ['created' => MaintenanceCreated::class, 'changed' => MaintenanceChanged::class, 'deleted' => MaintenanceDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
-            $entity instanceof MaintenanceOperation => [
-                ['created' => MaintenanceOperationCreated::class, 'changed' => MaintenanceOperationChanged::class, 'deleted' => MaintenanceOperationDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null === $entity->maintenance ? null : (string) $entity->maintenance->id,
-            ],
-            $entity instanceof PersonalAccessToken => [
-                ['created' => PersonalAccessTokenCreated::class, 'changed' => PersonalAccessTokenChanged::class, 'deleted' => PersonalAccessTokenDeleted::class],
-                $entity->association,
-                (string) $entity->id,
-                null,
-            ],
+            $entity instanceof Association => [$entity, (string) $entity->id, null],
+            $entity instanceof User,
+            $entity instanceof Category,
+            $entity instanceof Equipment,
+            $entity instanceof Inventory,
+            $entity instanceof DefectReport,
+            $entity instanceof Maintenance,
+            $entity instanceof PersonalAccessToken => [$entity->association, (string) $entity->id, null],
+            $entity instanceof EquipmentUnit => [$entity->equipment->association, (string) $entity->id, (string) $entity->equipment->id],
+            $entity instanceof InventorySheet => [$entity->inventory->association, (string) $entity->id, (string) $entity->inventory->id],
+            $entity instanceof MaintenanceOperation => [$entity->association, (string) $entity->id, null === $entity->maintenance ? null : (string) $entity->maintenance->id],
             default => null,
         };
     }
@@ -209,10 +130,6 @@ final readonly class LifecycleEventListener
      */
     private function changes(EntityManagerInterface $em, object $entity, callable $pick): array
     {
-        if (null === self::target($entity)) {
-            return [];
-        }
-
         $metadata = $em->getClassMetadata($entity::class);
         $changes = [];
         foreach ($em->getUnitOfWork()->getEntityChangeSet($entity) as $field => $change) {
@@ -236,7 +153,7 @@ final readonly class LifecycleEventListener
     {
         return match (true) {
             null === $value, \is_scalar($value) => $value,
-            $metadata->hasAssociation($field) && \is_object($value) => self::target($value)[2] ?? throw new \LogicException(\sprintf('The field "%s" of %s references an entity that the audit log doesn\'t follow.', $field, $metadata->getName())),
+            $metadata->hasAssociation($field) && \is_object($value) => self::target($value)[1] ?? throw new \LogicException(\sprintf('The field "%s" of %s references an entity that the audit log doesn\'t follow.', $field, $metadata->getName())),
             $value instanceof \BackedEnum => $value->value,
             $value instanceof \DateTimeInterface => $value->format('date_immutable' === $metadata->getTypeOfField($field) ? 'Y-m-d' : 'Y-m-d H:i:s'),
             $value instanceof \Stringable => (string) $value,

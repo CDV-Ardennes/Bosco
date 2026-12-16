@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Chat;
 
-use App\Application\Chat\ChatUnavailable;
 use App\Application\Chat\ConfirmChatAction as ConfirmChatActionUseCase;
 use App\Domain\Exception\ChatException;
 use App\Domain\Model\Association;
@@ -49,7 +48,7 @@ final readonly class ConfirmChatAction
         $conversationId = new ConversationId($id);
         try {
             ($this->confirmChatAction)($user, $conversationId, new ConversationMessageId($actionId));
-        } catch (ChatException|ChatUnavailable $e) {
+        } catch (ChatException $e) {
             return $this->chatErrorResponder->respond($e);
         }
 

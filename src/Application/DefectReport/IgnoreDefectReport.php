@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Application\DefectReport;
 
-use App\Domain\Model\DefectReport;
 use App\Domain\Model\User;
 use App\Domain\Repository\DefectReportRepository;
 use App\Domain\ValueObject\Id\AssociationId;
@@ -15,12 +14,10 @@ final readonly class IgnoreDefectReport
     {
     }
 
-    public function __invoke(AssociationId $associationId, DefectReportId $id, User $member): DefectReport
+    public function __invoke(AssociationId $associationId, DefectReportId $id, User $member): void
     {
         $report = $this->defectReportRepository->get($associationId, $id);
         $report->ignore($member);
         $this->defectReportRepository->save($report);
-
-        return $report;
     }
 }

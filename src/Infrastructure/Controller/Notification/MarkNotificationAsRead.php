@@ -7,11 +7,10 @@ use App\Application\Notification\MarkNotificationAsRead as MarkNotificationAsRea
 use App\Domain\Exception\NotificationException;
 use App\Domain\Model\Association;
 use App\Domain\ValueObject\Id\NotificationId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,12 +33,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class MarkNotificationAsRead
 {
     public function __construct(
+        private Flash $flash,
         private MarkNotificationAsReadUseCase $markNotificationAsRead,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request, #[MapQueryParameter] int $page = 1): Response
+    public function __invoke(Association $association, string $id, #[MapQueryParameter] int $page = 1): Response
     {
         try {
             ($this->markNotificationAsRead)($association->id, new NotificationId($id));
@@ -47,9 +47,7 @@ final readonly class MarkNotificationAsRead
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $session = $request->getSession();
-        \assert($session instanceof FlashBagAwareSessionInterface);
-        $session->getFlashBag()->add('success', 'notification.flash.read');
+        $this->flash->success('notification.flash.read');
 
         return new RedirectResponse(
             $this->urls->generate('notification_index', ['slug' => $association->slug->value] + (1 === $page ? [] : ['page' => $page])),

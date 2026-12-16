@@ -21,6 +21,8 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'notification')]
 class Notification
 {
+    use Timestamps;
+
     #[Id]
     #[Column(type: 'notification_id')]
     public private(set) NotificationId $id;
@@ -50,12 +52,6 @@ class Notification
 
     #[Column(type: 'datetime_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $readAt = null;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     private function __construct(AssociationNotificationPayload $payload)
     {

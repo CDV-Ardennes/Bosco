@@ -27,7 +27,7 @@ final class PersonalAccessTokenVoter extends Voter
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
-        if (!$user instanceof User || null === $user->association || (string) $user->association->id !== (string) $subject->association->id) {
+        if (!$user instanceof User || !$user->isMemberOf($subject->association)) {
             return false;
         }
 

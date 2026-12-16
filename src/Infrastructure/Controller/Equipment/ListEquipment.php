@@ -7,6 +7,7 @@ use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\EquipmentSearch;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,7 +51,7 @@ final readonly class ListEquipment
         return new Response($this->twig->render('equipment/index.html.twig', [
             'association' => $association,
             'category' => $category,
-            'pager' => $this->equipmentRepository->paginateByAssociation($association->id, $category?->id, $page, self::MAX_PER_PAGE),
+            'pager' => $this->equipmentRepository->search($association->id, new EquipmentSearch($category?->id), $page, self::MAX_PER_PAGE),
         ]));
     }
 }

@@ -4,16 +4,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Inventory;
 
 use App\Application\Inventory\UpdateInventorySheet;
-use App\Application\Photo\PhotoUpload;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\InventoryException;
 use App\Domain\Model\Association;
+use App\Domain\Model\Inventory;
 use App\Domain\Model\User;
-use App\Domain\Repository\InventoryRepository;
-use App\Domain\ValueObject\Id\InventoryId;
 use App\Domain\ValueObject\Id\InventorySheetId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\InventorySheetData;
 use App\Infrastructure\Form\InventorySheetType;
+use App\Infrastructure\Form\UploadedPhoto;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormError;
@@ -21,7 +21,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -44,7 +43,7 @@ use Twig\Environment;
 final readonly class EditInventorySheet
 {
     public function __construct(
-        private InventoryRepository $inventoryRepository,
+        private Flash $flash,
         private UpdateInventorySheet $updateSheet,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
@@ -53,18 +52,13 @@ final readonly class EditInventorySheet
     ) {
     }
 
-    public function __invoke(Association $association, string $id, string $inventoryId, string $sheetId, Request $request, #[CurrentUser] User $user): Response
+    public function __invoke(Association $association, string $id, Inventory $inventory, string $sheetId, Request $request, #[CurrentUser] User $user): Response
     {
         try {
-            $inventory = $this->inventoryRepository->get($association->id, new InventoryId($inventoryId));
             $sheet = $inventory->sheet(new InventorySheetId($sheetId));
         } catch (InventoryException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
-        if ((string) $inventory->equipment->id !== $id) {
-            throw new NotFoundHttpException('The inventory belongs to another equipment.');
-        }
-
         $form = null;
         if ($inventory->isInProgress() && $sheet->isDraft()) {
             $data = InventorySheetData::fromSheet($sheet);
@@ -78,10 +72,7 @@ final readonly class EditInventorySheet
                 $validateButton = $form->get('validate');
                 \assert($validateButton instanceof ClickableInterface);
                 $validate = $validateButton->isClicked();
-                $photo = null === $data->photo ? null : new PhotoUpload(
-                    fopen($data->photo->getPathname(), 'r') ?: throw new \RuntimeException('The uploaded photo cannot be read.'),
-                    $data->photo->guessExtension() ?? $data->photo->getClientOriginalExtension(),
-                );
+                $photo = UploadedPhoto::from($data->photo);
 
                 try {
                     ($this->updateSheet)(
@@ -95,9 +86,7 @@ final readonly class EditInventorySheet
                         $validate,
                         $user,
                     );
-                    $session = $request->getSession();
-                    \assert($session instanceof FlashBagAwareSessionInterface);
-                    $session->getFlashBag()->add('success', $validate ? 'inventory.flash.sheet_validated' : 'inventory.flash.sheet_saved');
+                    $this->flash->success($validate ? 'inventory.flash.sheet_validated' : 'inventory.flash.sheet_saved');
 
                     return new RedirectResponse($this->urls->generate('inventory_show', [
                         'slug' => $association->slug->value,
@@ -106,10 +95,6 @@ final readonly class EditInventorySheet
                     ]), Response::HTTP_SEE_OTHER);
                 } catch (EquipmentException|InventoryException) {
                     $form->addError(new FormError($this->translator->trans('inventory.flash.sheet_refused')));
-                } finally {
-                    if (null !== $photo) {
-                        fclose($photo->contents);
-                    }
                 }
             }
         }

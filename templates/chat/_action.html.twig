@@ -84,7 +84,7 @@
                 <dd>
                     {{- operation.name -}}
                     {%- if operation.remark is not empty %} · {{ operation.remark }}{% endif -%}
-                    {%- if operation.cost is not null %} · {{ (operation.cost / 100)|format_currency('EUR', locale: 'fr') }}{% endif -%}
+                    {%- if operation.cost is not null %} · {{ operation.cost|euros }}{% endif -%}
                 </dd>
             {% endfor %}
         {% endif %}

@@ -5,7 +5,6 @@ namespace App\Infrastructure\Repository;
 
 use App\Domain\Model\AuditLog;
 use App\Domain\Repository\AuditLogRepository;
-use App\Domain\ValueObject\Id\AssociationId;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -26,14 +25,5 @@ final readonly class DoctrineAuditLogRepository implements AuditLogRepository
     {
         $this->em->persist($entry);
         $this->em->getUnitOfWork()->computeChangeSet($this->em->getClassMetadata(AuditLog::class), $entry);
-    }
-
-    public function listByAssociation(AssociationId $associationId, int $limit = 50): array
-    {
-        return $this->em->getRepository(AuditLog::class)->findBy(
-            ['association' => $associationId],
-            ['occurredAt' => 'DESC', 'id' => 'DESC'],
-            $limit,
-        );
     }
 }

@@ -69,7 +69,6 @@ RUN set -eux; \
     composer dump-autoload --optimize --no-dev --classmap-authoritative; \
     php bin/console asset-map:compile; \
     php bin/console cache:clear; \
-    php bin/console cache:warmup -eprod; \
     chmod +x bin/console; \
     sync
 

@@ -9,11 +9,10 @@ use App\Domain\Exception\InventoryException;
 use App\Domain\Model\Association;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -36,21 +35,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class StartInventory
 {
     public function __construct(
+        private Flash $flash,
         private StartInventoryUseCase $startInventory,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request, #[CurrentUser] User $user): Response
+    public function __invoke(Association $association, string $id, #[CurrentUser] User $user): Response
     {
         try {
             $inventory = ($this->startInventory)($association->id, new EquipmentId($id), $user);
         } catch (EquipmentException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         } catch (InventoryException) {
-            $session = $request->getSession();
-            \assert($session instanceof FlashBagAwareSessionInterface);
-            $session->getFlashBag()->add('error', 'inventory.flash.cannot_start');
+            $this->flash->error('inventory.flash.cannot_start');
 
             return new RedirectResponse(
                 $this->urls->generate('equipment_show', ['slug' => $association->slug->value, 'id' => $id]),

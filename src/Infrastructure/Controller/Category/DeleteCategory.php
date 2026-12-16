@@ -7,11 +7,10 @@ use App\Application\Inventory\DeleteCategory as DeleteCategoryUseCase;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Model\Association;
 use App\Domain\ValueObject\Id\CategoryId;
+use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -31,12 +30,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final readonly class DeleteCategory
 {
     public function __construct(
+        private Flash $flash,
         private DeleteCategoryUseCase $deleteCategory,
         private UrlGeneratorInterface $urls,
     ) {
     }
 
-    public function __invoke(Association $association, string $id, Request $request): Response
+    public function __invoke(Association $association, string $id): Response
     {
         try {
             ($this->deleteCategory)($association->id, new CategoryId($id));
@@ -44,9 +44,7 @@ final readonly class DeleteCategory
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 
-        $session = $request->getSession();
-        \assert($session instanceof FlashBagAwareSessionInterface);
-        $session->getFlashBag()->add('success', 'category.flash.deleted');
+        $this->flash->success('category.flash.deleted');
 
         return new RedirectResponse(
             $this->urls->generate('category_index', ['slug' => $association->slug->value]),

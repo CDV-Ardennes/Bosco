@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class UserCreated extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'user.created';
-    }
 }

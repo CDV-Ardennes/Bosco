@@ -5,8 +5,4 @@ namespace App\Domain\Event;
 
 final readonly class DefectReportCreated extends LifecycleEvent
 {
-    public function action(): string
-    {
-        return 'defect_report.created';
-    }
 }

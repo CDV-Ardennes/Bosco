@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Controller\Chat;
 
-use App\Application\Chat\ChatUnavailable;
-use App\Application\Chat\ChatUnavailableReason;
 use App\Domain\Exception\ChatException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -19,18 +17,11 @@ final readonly class ChatErrorResponder
     {
     }
 
-    public function respond(ChatException|ChatUnavailable $e): JsonResponse
+    public function respond(ChatException $e): JsonResponse
     {
-        if ($e instanceof ChatUnavailable) {
-            if (ChatUnavailableReason::QuotaReached !== $e->reason) {
-                throw new NotFoundHttpException('The chatbot is off for this association.', $e);
-            }
-
-            return $this->error('chat.error.quota_reached', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
         return match ($e->getCode()) {
-            ChatException::NOT_FOUND => throw new NotFoundHttpException($e->getMessage(), $e),
+            ChatException::NOT_FOUND, ChatException::OFF => throw new NotFoundHttpException($e->getMessage(), $e),
+            ChatException::QUOTA_REACHED => $this->error('chat.error.quota_reached', JsonResponse::HTTP_UNPROCESSABLE_ENTITY),
             ChatException::TURN_IN_PROGRESS => $this->error('chat.error.turn_in_progress', JsonResponse::HTTP_CONFLICT),
             ChatException::FILE_FOR_ADMINS_ONLY => $this->error('chat.error.file_for_admins_only', JsonResponse::HTTP_FORBIDDEN),
             ChatException::FILE_TOO_LARGE => $this->error('chat.error.file_too_large', JsonResponse::HTTP_UNPROCESSABLE_ENTITY),

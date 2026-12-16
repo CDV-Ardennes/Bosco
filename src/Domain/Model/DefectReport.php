@@ -26,6 +26,8 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'defect_report')]
 class DefectReport
 {
+    use Timestamps;
+
     public const int TITLE_MAX_LENGTH = 150;
 
     #[Id]
@@ -78,12 +80,6 @@ class DefectReport
     #[Column(type: 'datetime_immutable', nullable: true)]
     public private(set) ?\DateTimeImmutable $processedAt = null;
 
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
-
     private function __construct(Equipment $equipment, ?EquipmentUnit $unit, string $title, string $description, Reporter $reporter)
     {
         $this->id = DefectReportId::create();
@@ -125,23 +121,6 @@ class DefectReport
         }
 
         return true;
-    }
-
-    /**
-     * The units that a reporter can choose for a pooled equipment: the units that are not decommissioned.
-     *
-     * @return list<EquipmentUnit> sorted by label
-     */
-    public static function reportableUnits(Equipment $equipment): array
-    {
-        if (ProcessingMode::Pooled !== $equipment->category->processingMode) {
-            return [];
-        }
-
-        return array_values(array_filter(
-            $equipment->units(),
-            static fn (EquipmentUnit $unit): bool => EquipmentState::Decommissioned !== $unit->state,
-        ));
     }
 
     public function isPending(): bool
@@ -213,7 +192,7 @@ class DefectReport
     private static function assertReportable(Equipment $equipment, ?EquipmentUnit $unit): void
     {
         if (null !== $unit) {
-            if (ProcessingMode::Pooled !== $equipment->category->processingMode || !$unit->equipment->id->value->equals($equipment->id->value)) {
+            if (!$equipment->hasUnit($unit)) {
                 throw DefectReportException::unitNotAllowed();
             }
             if (EquipmentState::Decommissioned === $unit->state) {
@@ -239,10 +218,5 @@ class DefectReport
         }
 
         return $value;
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 }

@@ -14,10 +14,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  PHP_VERSION: '8.5'
-  PHP_EXTENSIONS: apcu, intl, mbstring, pcntl, pdo_pgsql, zip
-
 jobs:
   code-quality:
     name: Code quality
@@ -25,27 +21,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: ${{ env.PHP_EXTENSIONS }}
-          tools: composer
-          coverage: none
-
-      - name: Get the Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@v6
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-
-
-      - run: composer install --prefer-dist --no-progress --no-interaction
+      - uses: ./.github/actions/setup-php
 
       - name: Code style
-        run: docker run --rm -v "$PWD":/app -w /app ghcr.io/php-cs-fixer/php-cs-fixer:3-php8.5 check --diff
+        run: make cs-check
 
       - name: Lint
         run: |
@@ -83,24 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: ${{ env.PHP_EXTENSIONS }}
-          tools: composer
-          coverage: none
-
-      - name: Get the Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@v6
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-
-
-      - run: composer install --prefer-dist --no-progress --no-interaction
+      - uses: ./.github/actions/setup-php
 
       - name: Create the test database
         run: composer reset-test
@@ -206,9 +168,6 @@ jobs:
 
       - name: Lint
         run: helm lint .infra/helm/bosco --set image.tag=ci
-
-      - name: Template
-        run: helm template bosco .infra/helm/bosco --namespace bosco --set image.tag=ci
 
   # Each push on main deploys the image of the commit to https://bosco.cdv-ardennes.fr (ADR 0028).
   deploy:

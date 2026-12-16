@@ -30,9 +30,7 @@ final class AssociationVoter extends Voter
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
-        $member = $user instanceof User
-            && null !== $user->association
-            && (string) $user->association->id === (string) $subject->id;
+        $member = $user instanceof User && $user->isMemberOf($subject);
 
         return self::ADMIN === $attribute ? $member && Role::AssociationAdmin === $user->role : $member;
     }

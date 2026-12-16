@@ -29,6 +29,8 @@ use Symfony\Component\Clock\Clock;
 #[Table(name: 'category')]
 class Category
 {
+    use Timestamps;
+
     public const int NAME_MAX_LENGTH = 100;
 
     #[Id]
@@ -51,12 +53,6 @@ class Category
     /** @var list<AttributeDefinition> in the order of the forms and the equipment page */
     #[Column(type: 'attribute_definitions', options: ['jsonb' => true])]
     public private(set) array $attributes = [];
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $createdAt;
-
-    #[Column(type: 'datetime_immutable')]
-    public private(set) \DateTimeImmutable $updatedAt;
 
     public function __construct(
         Association $association,
@@ -150,11 +146,6 @@ class Category
         }
 
         throw CategoryException::attributeNotFound(trim($name), array_map(static fn (AttributeDefinition $attribute): string => $attribute->name, $this->attributes));
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = Clock::get()->now();
     }
 
     private static function validName(string $name): string

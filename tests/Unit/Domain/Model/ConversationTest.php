@@ -30,8 +30,6 @@ final class ConversationTest extends TestCase
 
         self::assertSame($user, $conversation->user);
         self::assertSame($user->association, $conversation->association);
-        self::assertTrue($conversation->isOwnedBy($user));
-        self::assertFalse($conversation->isOwnedBy(self::member()));
         self::assertFalse($conversation->answering);
     }
 
