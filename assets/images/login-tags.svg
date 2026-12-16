@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-96 94 626 848">
+<!-- Two equipment tags with a punched hole, in the gradients of the CDV Voile Ardennes logo. The purple is where they overlap. -->
+<defs>
+<radialGradient id="blue" cx="0.1" cy="1" r="1.2"><stop offset="0" stop-color="#34448C"/><stop offset="0.18" stop-color="#2D5698"/><stop offset="0.6" stop-color="#237CB4"/><stop offset="1" stop-color="#229DCB"/></radialGradient>
+<linearGradient id="red" x1="0.8" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#F25655"/><stop offset="0.45" stop-color="#ED1C24"/><stop offset="1" stop-color="#910F14"/></linearGradient>
+<linearGradient id="purple" x2="0" y2="1"><stop offset="0" stop-color="#301D63"/><stop offset="1" stop-color="#3D1758"/></linearGradient>
+<path id="big" fill-rule="evenodd" clip-rule="evenodd" transform="translate(150 560) rotate(-16)" d="M-81.3,-328.7Q-70,-340 -54,-340L54,-340Q70,-340 81.3,-328.7L178.7,-231.3Q190,-220 190,-204L190,324Q190,340 174,340L-174,340Q-190,340 -190,324L-190,-204Q-190,-220 -178.7,-231.3ZM-26,-232a26,26 0 1,0 52,0a26,26 0 1,0 -52,0Z"/>
+<path id="small" fill-rule="evenodd" transform="translate(360 330) rotate(14)" d="M-48.5,-201.5Q-40,-210 -28,-210L28,-210Q40,-210 48.5,-201.5L111.5,-138.5Q120,-130 120,-118L120,198Q120,210 108,210L-108,210Q-120,210 -120,198L-120,-118Q-120,-130 -111.5,-138.5ZM-18,-138a18,18 0 1,0 36,0a18,18 0 1,0 -36,0Z"/>
+<clipPath id="overlap"><use href="#big"/></clipPath>
+</defs>
+<use href="#big" fill="url(#blue)"/>
+<use href="#small" fill="url(#red)"/>
+<use href="#small" fill="url(#purple)" clip-path="url(#overlap)"/>
+</svg>

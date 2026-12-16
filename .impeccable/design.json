@@ -620,9 +620,9 @@
         "light": "assets/images/cdv-voile-ardennes-light.svg",
         "use": "Light variant only, in the \"Proposé par\" credit on navy: login page, foot of the expanded rail and of the phone drawer."
       },
-      "sails": {
-        "file": "assets/images/login-sails.svg",
-        "use": "Login page only; the only gradient of Bosco. #ED1C24 and the sail gradients never appear in text."
+      "tags": {
+        "file": "assets/images/login-tags.svg",
+        "use": "Login page only; the only gradient of Bosco. #ED1C24 and the logo gradients never appear in text."
       },
       "icons": {
         "favicon": "navy square #104273, white B, light red dot #f25655",
@@ -777,14 +777,14 @@
   ],
   "narrative": {
     "northStar": "The Race Bib",
-    "overview": "Every piece of equipment wears its number like a race bib or a sail number: big, dark, unmissable, with a coloured band on top that says its state. The bib is the one of a CDV Voile Ardennes regatta. A flat navy rail runs on the left, the ground is a cool blue-grey, and white plates are pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.\n\nBosco is developed and distributed by CDV Voile Ardennes, so the whole world uses the colours of the committee: the navy of its logo carries the rail and every action, and the red sail of its logo is Bosco's mark, the full stop of \"Bosco.\". The logo itself and its sails appear in two places only: the credit \"Proposé par CDV Voile Ardennes\" and the login page.\n\nThe system refuses the category default of a SaaS admin: grey KPI tiles, a decorative blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state. Navy is for actions, and red is for Bosco's mark and for what needs attention.\n\nLight and dark follow the device setting (`prefers-color-scheme`) by default, through `light-dark()` in every colour token. The theme selector of the rail footer lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become deep navy greys, ink becomes off-white, the navy of the actions becomes a light sky blue (#8cc4ec), and the rail becomes a deeper navy (#0a2a4a), set off from the page by a 1px rail line.",
+    "overview": "Every piece of equipment wears its number like a race bib or a sail number: big, dark, unmissable, with a coloured band on top that says its state. The bib is the one of a CDV Voile Ardennes regatta. A flat navy rail runs on the left, the ground is a cool blue-grey, and white plates are pinned on it. The number or the name on the plate is the first thing a volunteer reads, and the band colour is the second.\n\nBosco is developed and distributed by CDV Voile Ardennes, so the whole world uses the colours of the committee: the navy of its logo carries the rail and every action, and the red sail of its logo is Bosco's mark, the full stop of \"Bosco.\". The logo itself appears in the credit \"Proposé par CDV Voile Ardennes\" only, and the gradients of its sails only on the login tags.\n\nThe system refuses the category default of a SaaS admin: grey KPI tiles, a decorative blue accent, gradient cards and icon-led navigation. Colour is not decoration. A colour on a plate is a state. Navy is for actions, and red is for Bosco's mark and for what needs attention.\n\nLight and dark follow the device setting (`prefers-color-scheme`) by default, through `light-dark()` in every colour token. The theme selector of the rail footer lets a person force light or dark; the browser keeps the choice. In dark mode the ground and plates become deep navy greys, ink becomes off-white, the navy of the actions becomes a light sky blue (#8cc4ec), and the rail becomes a deeper navy (#0a2a4a), set off from the page by a 1px rail line.",
     "keyCharacteristics": [
       "White bib plates with two pin holes and a 10px top band that carries the state; the number is the focal element.",
       "Archivo for text, Archivo Narrow for numbers only.",
       "CDV navy for the rail and every action, red for Bosco's mark and for what needs attention.",
-      "The CDV Voile Ardennes logo only in the credit, and its sails only on the login page.",
+      "The CDV Voile Ardennes logo only in the credit, and the gradients of its sails only on the login tags.",
       "One motion duration and one easing.",
-      "Flat, with one soft plate shadow; the login sails are the only gradient."
+      "Flat, with one soft plate shadow; the login tags are the only gradient."
     ],
     "rules": [
       {
@@ -808,8 +808,8 @@
         "section": "colors"
       },
       {
-        "name": "The Sail Rule",
-        "body": "The logo sails (`login-sails.svg`) decorate the login page only, and they are the only gradient of Bosco. #ED1C24 and the sail gradients live only in the logo and this motif, never in text, buttons or states. The hard-stop `linear-gradient()` fills of the bib band, the state tag and the rail column are flat colour, not gradients.",
+        "name": "The Tag Rule",
+        "body": "The login tags (`login-tags.svg`) decorate the login page only, and they are the only gradient of Bosco. #ED1C24 and the logo gradients live only in the logo and this motif, never in text, buttons or states. The hard-stop `linear-gradient()` fills of the bib band, the state tag and the rail column are flat colour, not gradients.",
         "section": "colors"
       },
       {
@@ -848,8 +848,8 @@
       "Don't use green, purple or red for decoration, links, charts or headings; they are equipment states.",
       "Don't use blue or navy as an equipment state; navy is the brand and carries the actions.",
       "Don't use red for a positive or primary action.",
-      "Don't put #ED1C24 or the sail gradients in text, buttons or states; they live only in the logo and the login sails.",
-      "Don't add a gradient outside the login sails, a second accent colour or a grey KPI tile.",
+      "Don't put #ED1C24 or the logo gradients in text, buttons or states; they live only in the logo and the login tags.",
+      "Don't add a gradient outside the login tags, a second accent colour or a grey KPI tile.",
       "Don't add a label or eyebrow above the `h1`; the section label style belongs to `h2` only.",
       "Don't use icon fonts or glyph icons. The navigation and the icon buttons use the Lucide SVG icons of `assets/icons` (`ux_icon()`); the small marks (chevrons, pin holes) stay CSS borders.",
       "Don't show a club colour or theme: club identity is the logo only.",
