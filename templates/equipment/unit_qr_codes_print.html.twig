@@ -10,20 +10,17 @@
         <div>
             <h1>{{ 'defect_report.qr_code.sheet_title'|trans({'%name%': equipment.name}) }}</h1>
             <p class="page-header__context">{{ 'defect_report.qr_code.sheet_hint'|trans }}</p>
+            <p class="page-header__context">{{ 'defect_report.qr_code.headers_footers_hint'|trans }}</p>
         </div>
     </header>
 
-    {# 28 stickers fill a printed A4 page: see the @page rule of the sticker sheet in app.css. #}
+    {# One grid of stickers: the browser makes the pages, 28 stickers on an A4 page at 100 % (see app.css). #}
     <div class="sticker-sheet">
-        {% for page in units|batch(28) %}
-            <section class="sticker-sheet__page">
-                {% for unit in page %}
-                    <figure class="sticker">
-                        <img src="{{ path('equipment_unit_qr_code', params|merge({unitId: unit.id})) }}" alt="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">
-                        <figcaption class="sticker__label">{{ unit.label }}</figcaption>
-                    </figure>
-                {% endfor %}
-            </section>
+        {% for unit in units %}
+            <figure class="sticker">
+                <img src="{{ path('equipment_unit_qr_code', params|merge({unitId: unit.id})) }}" alt="{{ 'defect_report.qr_code.unit_label'|trans({'%label%': unit.label}) }}">
+                <figcaption class="sticker__label">{{ unit.label }}</figcaption>
+            </figure>
         {% endfor %}
     </div>
 {% endblock %}

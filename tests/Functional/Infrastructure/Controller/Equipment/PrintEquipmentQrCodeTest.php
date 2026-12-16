@@ -68,6 +68,18 @@ final class PrintEquipmentQrCodeTest extends WebTestCase
         self::assertSame($unitUrl.'/qr-code', $crawler->filter('.qr-print img')->attr('src'));
     }
 
+    public function testThePageSaysHowToPrintWithoutTheHeadersAndFootersOfTheBrowser(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Individual, ['name' => 'Laser 12']);
+
+        $this->client->request('GET', '/club-de-voile/materiel/'.$equipment->id.'/qr-code/imprimer');
+
+        self::assertAnySelectorTextSame(
+            '.page-header__context',
+            "Pour une impression sans en-têtes ni pieds de page, décochez l’option «\u{a0}En-têtes et pieds de page\u{a0}» dans la fenêtre d’impression.",
+        );
+    }
+
     public function testTheEquipmentPageLinksToThePrintPage(): void
     {
         $equipment = $this->equipment(ProcessingMode::Individual);

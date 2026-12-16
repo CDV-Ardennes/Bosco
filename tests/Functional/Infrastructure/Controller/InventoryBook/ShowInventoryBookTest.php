@@ -298,6 +298,41 @@ final class ShowInventoryBookTest extends WebTestCase
         );
     }
 
+    /**
+     * On paper, an equipment breaks across two pages between its parts only, and a heading stays with its content
+     * (issue #75). The tables have a header row, which the browsers repeat on each page.
+     */
+    public function testAnEquipmentIsMadeOfPartsThatKeepTheirHeadingWithTheirContent(): void
+    {
+        $this->logInAdmin();
+        $this->equipment($this->category('Bateaux', ProcessingMode::Individual), 'Newmatic');
+        $this->equipment($this->category('Gilets', ProcessingMode::Pooled), 'Gilets', ['unitLabels' => ['M1', 'M2']]);
+
+        $crawler = $this->client->request('GET', $this->url());
+
+        $headings = static fn (Crawler $block): array => $block->filter(':scope > .inventory-book__part')->each(
+            static fn (Crawler $part): string => $part->filter(':scope > :is(h3, h4)')->text(),
+        );
+        self::assertSame(['Newmatic', 'Valeurs', 'Dernières maintenances', 'Opérations planifiées'], $headings($this->block($crawler, 'Newmatic')));
+        self::assertSame(['Gilets', 'Valeurs', 'Unités', 'Dernières maintenances', 'Opérations planifiées'], $headings($this->block($crawler, 'Gilets')));
+        self::assertCount(0, $crawler->filter('.inventory-book__equipment > :not(.inventory-book__part)'));
+        foreach ($crawler->filter('.inventory-book table') as $table) {
+            self::assertCount(1, (new Crawler($table))->filter(':scope > thead'));
+        }
+    }
+
+    public function testTheBookSaysHowToPrintWithoutTheHeadersAndFootersOfTheBrowser(): void
+    {
+        $this->logInAdmin();
+
+        $this->client->request('GET', $this->url());
+
+        self::assertAnySelectorTextSame(
+            '.page-header__context',
+            "Pour un livret sans en-têtes ni pieds de page, décochez l’option «\u{a0}En-têtes et pieds de page\u{a0}» dans la fenêtre d’impression.",
+        );
+    }
+
     public function testItShowsTheEquipmentOfTheAssociationOnly(): void
     {
         $this->logInAdmin();

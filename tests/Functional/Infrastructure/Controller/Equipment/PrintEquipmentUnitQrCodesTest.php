@@ -62,13 +62,30 @@ final class PrintEquipmentUnitQrCodesTest extends WebTestCase
         self::assertSame($equipmentUrl, $crawler->filter('.back-link')->attr('href'));
     }
 
-    public function testTheStickersFillPagesOf28(): void
+    /**
+     * The stickers flow in one grid, and the browser makes the pages: 28 stickers on an A4 page at 100 %, fewer per row
+     * at a higher scale (issue #75).
+     */
+    public function testTheStickersFlowInOneGrid(): void
     {
         $equipment = $this->pooledEquipment(array_map(static fn (int $number): string => 'M'.$number, range(1, 29)));
 
-        $crawler = $this->client->request('GET', '/club-de-voile/materiel/'.$equipment->id.'/units/qr-codes/imprimer');
+        $this->client->request('GET', '/club-de-voile/materiel/'.$equipment->id.'/units/qr-codes/imprimer');
 
-        self::assertSame([28, 1], $crawler->filter('.sticker-sheet__page')->each(static fn (Crawler $page): int => $page->filter('.sticker')->count()));
+        self::assertSelectorCount(29, '.sticker-sheet > .sticker');
+        self::assertSelectorNotExists('.sticker-sheet__page');
+    }
+
+    public function testTheSheetSaysHowToPrintWithoutTheHeadersAndFootersOfTheBrowser(): void
+    {
+        $equipment = $this->pooledEquipment(['M1']);
+
+        $this->client->request('GET', '/club-de-voile/materiel/'.$equipment->id.'/units/qr-codes/imprimer');
+
+        self::assertAnySelectorTextSame(
+            '.page-header__context',
+            "Pour une impression sans en-têtes ni pieds de page, décochez l’option «\u{a0}En-têtes et pieds de page\u{a0}» dans la fenêtre d’impression.",
+        );
     }
 
     public function testTheEquipmentPageLinksToTheSheet(): void
