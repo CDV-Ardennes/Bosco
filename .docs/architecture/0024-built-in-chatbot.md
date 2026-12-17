@@ -4,6 +4,7 @@
 - Date: 2026-12-14
 - Amended: 2026-12-15 (CSV files and the import of equipment, issue #47)
 - Amended: 2026-12-15 (attributes in the CSV import, issue #54)
+- Amended: 2026-12-17 (Mistral 5 Flash as the default model)
 
 ## Context
 
@@ -28,10 +29,19 @@ visitors: they write the defect reports (ADR 0017).
   comes with the Mistral bridge, and is not configured.
 - `config/packages/ai.yaml` declares the Mistral platform and the agent
   `assistant`. `MISTRAL_API_KEY` and `AI_MODEL` come from the environment. The
-  default model is `mistral-large-4` (Mistral Large 4). The catalog of the
-  bridge gives it the `input-image` capability. The name is pinned, not
-  `mistral-large-latest`, so that a new model doesn't change the price of the
-  quota without a change of configuration.
+  default model is `mistral-5-0-flash` (Mistral 5 Flash). It replaced
+  `mistral-large-4` (Mistral Large 4) on 2026-12-17: it has a higher
+  Intelligence Index and costs less per token. The API of Mistral gives it function
+  calling, vision and reasoning. Mistral labels it « Public Preview »: if it
+  changes or goes away, `AI_MODEL=mistral-large-4` brings back the previous
+  model without a change of code. The name is pinned, not `-latest`, so that a
+  new model doesn't change the price of the quota without a change of
+  configuration.
+- The catalog of the bridge (0.15) doesn't list Mistral 5 Flash. `ai.yaml`
+  declares it under `ai.model.mistral`, with the capabilities of
+  `mistral-large-4`: the messages, the images, the text, the streaming, the
+  structured output, the tool calls and the reasoning. The entry goes away when
+  the catalog lists the model.
 - One key serves the whole instance. An empty key turns the chatbot off for
   everyone. Another provider needs its bridge and a change of `ai.yaml`: the
   environment chooses the model and the key, not the provider.
@@ -222,7 +232,7 @@ attaches the file in the chat, checks how the chatbot reads it, and imports it.
 - The quota counts tokens, not money. The price per token depends on the model
   that `AI_MODEL` chooses.
 - A super admin has no association, so they have no chatbot.
-- A model without the `input-image` capability in the catalog of the bridge
-  refuses a message with a photo.
+- A model without the `input-image` capability, in the catalog of the bridge or
+  in `ai.model` of `ai.yaml`, refuses a message with a photo.
 - The text of a chat update is readable by the hub of the instance, like the
   rest of the data of the instance.
