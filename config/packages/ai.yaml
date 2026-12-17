@@ -5,6 +5,20 @@ ai:
         mistral:
             api_key: '%env(MISTRAL_API_KEY)%'
 
+    # The catalog of the Mistral bridge (0.15) doesn't list Mistral 5 Flash yet. Remove this entry when it does.
+    model:
+        mistral:
+            mistral-5-0-flash:
+                class: Symfony\AI\Platform\Bridge\Mistral\Mistral
+                capabilities:
+                    - input-messages
+                    - input-image
+                    - output-text
+                    - output-streaming
+                    - output-structured
+                    - tool-calling
+                    - thinking
+
     agent:
         assistant:
             platform: 'ai.platform.mistral'
