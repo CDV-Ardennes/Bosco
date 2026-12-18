@@ -19,6 +19,7 @@ use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use App\Tests\Support\FakeOidcProvider;
 use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -153,12 +154,12 @@ final class NotificationTest extends WebTestCase
 
     public function testALoggedOutAdminOpensTheNotificationOfTheEmailAfterTheLogin(): void
     {
+        $coupee = FakeOidcProvider::replace(self::getContainer());
         $notification = $this->notify($this->equipment(ProcessingMode::Individual, 'Minibus'), 'Voyant moteur allumé');
 
         $this->client->request('GET', '/club-de-voile/notifications/'.$notification->id);
         self::assertResponseRedirects('/login');
-        $this->client->followRedirect();
-        $this->client->submitForm('Se connecter', ['_username' => 'jeanne@example.com', '_password' => UserFactory::DEFAULT_PASSWORD]);
+        $coupee->logIn($this->client, 'jeanne@example.com');
 
         self::assertResponseRedirects('/club-de-voile/notifications/'.$notification->id);
         $this->client->followRedirect();

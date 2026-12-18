@@ -63,14 +63,4 @@ final class UserProviderTest extends TestCase
 
         $this->provider->refreshUser(new InMemoryUser('admin@example.com', 'hash'));
     }
-
-    public function testItUpgradesAPassword(): void
-    {
-        $userRepository = $this->createMock(UserRepository::class);
-        $userRepository->expects($this->once())->method('save')->with($this->admin);
-
-        new UserProvider($userRepository)->upgradePassword($this->admin, 'new-hash');
-
-        self::assertSame('new-hash', $this->admin->getPassword());
-    }
 }

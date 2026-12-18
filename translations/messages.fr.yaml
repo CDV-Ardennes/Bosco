@@ -488,13 +488,16 @@ publisher:
     provided_by: Proposé par
 
 login:
-    title: Connexion
-    email: Adresse e-mail
-    password: Mot de passe
-    submit: Se connecter
     tagline: Gestion du matériel des associations.
     no_account: Pas encore de compte ?
     contact: Contactez l’équipe de Bosco.
+
+login_failed:
+    title: Connexion impossible
+    no_account: Aucun compte Bosco n’est lié à cette adresse e-mail.
+    email_not_verified: Votre adresse e-mail n’est pas encore vérifiée dans Coupée. Vérifiez-la, puis réessayez.
+    generic: La connexion avec Coupée n’a pas abouti. Réessayez.
+    retry: Réessayer
 
 footer:
     label: Liens du site

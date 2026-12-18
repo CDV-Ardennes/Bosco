@@ -1,0 +1,33 @@
+{# The page after a failed login with Coupée (ADR 0034), in the world of the former login page. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'login_failed.title'|trans }} | Bosco{% endblock %}
+
+{% block body %}
+    <div class="login">
+        <header class="login__hero">
+            <p class="login__brand">Bosco<span class="brand-dot">.</span></p>
+            <p class="login__tagline">{{ 'login.tagline'|trans }}</p>
+        </header>
+
+        <main class="login__main" id="content" tabindex="-1">
+            <div class="bib login__form">
+                <h1 class="login__title">{{ 'login_failed.title'|trans }}</h1>
+
+                <p class="flash flash-error" role="alert">{{ reason|trans }}</p>
+
+                {# A form, not a link: a link in a bib covers the whole plate. #}
+                <form method="get" action="{{ path('login') }}">
+                    <button class="button" type="submit">{{ 'login_failed.retry'|trans }}</button>
+                </form>
+            </div>
+
+            {# Out of the bib, for the same reason. #}
+            <p class="login__contact">{{ 'login.no_account'|trans }} <a href="{{ path('contact', {sujet: 'inscription'}) }}">{{ 'login.contact'|trans }}</a></p>
+        </main>
+
+        <footer class="login__footer public-footer">
+            {{ include('public/_footer.html.twig') }}
+        </footer>
+    </div>
+{% endblock %}

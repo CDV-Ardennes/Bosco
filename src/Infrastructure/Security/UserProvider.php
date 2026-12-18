@@ -9,8 +9,6 @@ use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Email;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
-use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
@@ -20,7 +18,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  *
  * @implements UserProviderInterface<User>
  */
-final readonly class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
+final readonly class UserProvider implements UserProviderInterface
 {
     public function __construct(private UserRepository $userRepository)
     {
@@ -56,15 +54,5 @@ final readonly class UserProvider implements UserProviderInterface, PasswordUpgr
     public function supportsClass(string $class): bool
     {
         return User::class === $class || is_subclass_of($class, User::class);
-    }
-
-    public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
-    {
-        if (!$user instanceof User) {
-            throw new UnsupportedUserException(\sprintf('Instances of "%s" are not supported.', $user::class));
-        }
-
-        $user->changePassword($newHashedPassword);
-        $this->userRepository->save($user);
     }
 }

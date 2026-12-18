@@ -50,7 +50,7 @@ final class ManifestTest extends WebTestCase
     {
         $client = self::createClient();
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/connexion/echec');
 
         self::assertSame('/manifest.webmanifest', $crawler->filter('link[rel="manifest"]')->attr('href'));
         self::assertStringStartsWith('/assets/images/apple-touch-icon', (string) $crawler->filter('link[rel="apple-touch-icon"]')->attr('href'));

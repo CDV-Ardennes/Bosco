@@ -18,11 +18,7 @@ test('a member sends a message and sees the answer arrive in a stream', async ({
             document.head.append(style);
         });
     });
-    await page.goto('/login');
-    await page.getByLabel('Adresse e-mail').fill('membre-cvvfcm@example.com');
-    await page.getByLabel('Mot de passe').fill('!ChangeMe!');
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
+    await logIn(page, MEMBER);
 
     await page.getByRole('button', { name: 'Assistant' }).click();
     const panel = page.getByRole('region', { name: 'Assistant' });

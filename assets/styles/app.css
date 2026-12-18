@@ -52,18 +52,10 @@
     padding: calc(var(--band) + var(--space-5)) var(--space-5) var(--space-5);
 }
 
-/* The title of the form is the h1 of the page. */
+/* The title of the plate is the h1 of the page. */
 .login__title {
     margin-bottom: var(--space-3);
     font-size: var(--text-xl);
-}
-
-.login__form input {
-    max-width: none;
-}
-
-.login__form label:not(:first-of-type) {
-    margin-top: var(--space-3);
 }
 
 .login__form .button {

@@ -35,8 +35,23 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 
 ### Se connecter
 
-`make reset` charge des comptes de démonstration. Leur mot de passe est
-`!ChangeMe!`.
+Les utilisateurs se connectent avec Coupée, le SSO du CDV Ardennes
+([ADR 0034](.docs/architecture/0034-single-sign-on-with-openid-connect.md)) :
+l'adresse e-mail du compte Coupée doit être celle d'un utilisateur de Bosco.
+Pour se connecter avec Coupée en local, mettez le secret du client `bosco` dans
+`.env.dev.local` :
+
+```sh
+OIDC_CLIENT_SECRET=...
+```
+
+Le client `bosco` du realm `coupee` doit accepter l'URL de retour
+`https://localhost/oidc/check` et l'URL de déconnexion `https://localhost/`
+(avec le port, si vous en changez).
+
+`make reset` charge des comptes de démonstration. Sans Coupée, l'environnement
+de développement connecte un compte par son adresse :
+https://localhost/_dev/connexion/cvvfcm@example.com.
 
 | Compte                            | Rôle                                                                                 |
 |-----------------------------------|--------------------------------------------------------------------------------------|
@@ -49,8 +64,7 @@ make up HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443 DATABASE_PORT=5433
 Le Ski club de Lanildut est aussi la démo publique : le bouton « Essayer la
 démo » de la page d'accueil connecte à son compte administrateur
 ([ADR 0033](.docs/architecture/0033-public-site-and-demo.md)).
-`bin/console app:demo:reset` le remet à zéro, avec un mot de passe aléatoire :
-`make reset` redonne le mot de passe `!ChangeMe!`.
+`bin/console app:demo:reset` le remet à zéro.
 
 ### Commandes utiles
 
@@ -94,10 +108,17 @@ Les choix de déploiement sont dans
 - Vérifier l'expéditeur `bosco@cdv-ardennes.fr` dans Brevo.
 - Créer l'environnement GitHub `prod`, déployable depuis la branche `main`
   seulement, et ses secrets : `APP_SECRET`, `MERCURE_JWT_SECRET`,
-  `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`. `MISTRAL_API_KEY`,
-  `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET` et les accès au
-  cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des secrets de l'organisation. Un secret de l'environnement remplace le secret
-  de l'organisation du même nom.
+  `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`.
+  `OIDC_CLIENT_SECRET` (le secret du client `bosco` de Coupée) est un secret du
+  dépôt. `MISTRAL_API_KEY`, `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`,
+  `HCAPTCHA_SECRET` et les accès au cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des
+  secrets de l'organisation. Un secret de l'environnement remplace le secret du
+  dépôt ou de l'organisation du même nom, et un secret du dépôt remplace celui
+  de l'organisation.
+- Dans Coupée (realm `coupee`, client `bosco`), accepter l'URL de retour
+  `https://bosco.cdv-ardennes.fr/oidc/check` et l'URL de déconnexion
+  `https://bosco.cdv-ardennes.fr/`. Le realm doit vérifier les adresses e-mail :
+  Bosco refuse une adresse que Coupée n'a pas vérifiée.
 - Après le premier déploiement, créer la démo :
   `kubectl exec -n bosco deploy/web -- bin/console app:demo:reset --create`.
 

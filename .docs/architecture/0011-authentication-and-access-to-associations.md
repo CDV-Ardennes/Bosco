@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Amended: 2026-12-18 (ADR 0034 replaces the login section)
 
 ## Context
 
@@ -17,6 +18,10 @@ admin.
 ## Decision
 
 ### Login
+
+ADR 0034 replaces this section: the users log in with Coupée, the SSO of the
+CDV Ardennes, and the login form is gone. The rules below were the first
+version.
 
 - The `main` firewall uses `form_login` on `/login`, and `logout` on `/logout`.
   The login page is global, not under `/{slug}`: the email is unique on the

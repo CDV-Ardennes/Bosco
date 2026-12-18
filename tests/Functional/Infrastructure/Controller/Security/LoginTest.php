@@ -7,6 +7,7 @@ use App\Domain\Model\Association;
 use App\Domain\Model\User;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
+use App\Tests\Support\FakeOidcProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,6 +17,7 @@ final class LoginTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Association $association;
+    private FakeOidcProvider $coupee;
 
     protected function setUp(): void
     {
@@ -25,6 +27,7 @@ final class LoginTest extends WebTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
         $this->association = AssociationFactory::createOne(['name' => 'Club de voile']);
+        $this->coupee = FakeOidcProvider::replace(self::getContainer());
     }
 
     protected function tearDown(): void
@@ -33,33 +36,27 @@ final class LoginTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testItShowsTheLoginFormInFrench(): void
+    public function testTheLoginPageSendsTheVisitorToCoupee(): void
     {
         $this->client->request('GET', '/login');
+        self::assertResponseRedirects('/oidc/start');
+        $this->client->followRedirect();
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Connexion');
-        self::assertSelectorTextSame('a.skip-link[href="#content"]', 'Aller au contenu');
-        self::assertSelectorExists('main#content');
-        self::assertSelectorTextSame('label[for="username"]', 'Adresse e-mail');
-        self::assertSelectorTextSame('label[for="password"]', 'Mot de passe');
-        self::assertSelectorTextSame('button[type="submit"]', 'Se connecter');
-    }
-
-    public function testItLinksToTheContactForm(): void
-    {
-        $crawler = $this->client->request('GET', '/login');
-
-        self::assertSame('/contact?sujet=inscription', $crawler->filter('main')->selectLink('Contactez l’équipe de Bosco.')->attr('href'));
-        self::assertSame('/contact', $crawler->filter('footer')->selectLink('Contact')->attr('href'));
-        self::assertSelectorExists('footer a[href="https://github.com/CDV-Ardennes/Bosco"]');
+        $query = $this->coupee->authorizationQuery($this->client);
+        self::assertSame('code', $query['response_type']);
+        self::assertSame('bosco', $query['client_id']);
+        self::assertSame('http://localhost/oidc/check', $query['redirect_uri']);
+        self::assertSame('openid email profile', $query['scope']);
+        self::assertSame('S256', $query['code_challenge_method']);
+        self::assertNotEmpty($query['state']);
+        self::assertNotEmpty($query['nonce']);
     }
 
     public function testAMemberLandsOnTheDashboardOfTheirAssociation(): void
     {
         $member = $this->member();
 
-        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
+        $this->coupee->logIn($this->client, $member->email->value);
 
         self::assertResponseRedirects('/tableau-de-bord');
         $this->client->followRedirect();
@@ -73,48 +70,12 @@ final class LoginTest extends WebTestCase
     {
         $superAdmin = UserFactory::new()->superAdmin()->create();
 
-        $this->logIn($superAdmin->email->value, UserFactory::DEFAULT_PASSWORD);
+        $this->coupee->logIn($this->client, $superAdmin->email->value);
         $this->client->followRedirect();
 
         self::assertResponseRedirects('/admin');
         $this->client->followRedirect();
         self::assertSelectorTextSame('h1', 'Administration de la plateforme');
-    }
-
-    public function testItRejectsAWrongPasswordAndKeepsTheEmail(): void
-    {
-        $member = $this->member();
-
-        $this->logIn($member->email->value, 'wrong password');
-
-        self::assertResponseRedirects('/login');
-        $this->client->followRedirect();
-        self::assertSelectorTextSame('[role="alert"]', 'Identifiants invalides.');
-        self::assertInputValueSame('_username', $member->email->value);
-        self::assertNull($this->authenticatedUser());
-    }
-
-    public function testItRejectsAnUnknownEmail(): void
-    {
-        $this->logIn('nobody@example.com', 'password');
-        $this->client->followRedirect();
-
-        self::assertSelectorTextSame('[role="alert"]', 'Identifiants invalides.');
-        self::assertNull($this->authenticatedUser());
-    }
-
-    public function testItThrottlesTheLoginAttemptsOfAnEmail(): void
-    {
-        $member = $this->member();
-
-        for ($attempt = 1; $attempt <= 5; ++$attempt) {
-            $this->logIn($member->email->value, 'wrong password');
-        }
-        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
-        $this->client->followRedirect();
-
-        self::assertSelectorTextContains('[role="alert"]', 'Plusieurs tentatives de connexion ont échoué');
-        self::assertNull($this->authenticatedUser());
     }
 
     public function testAnAnonymousVisitorIsRedirectedToTheLoginPageThenBackToThePageAfterLogin(): void
@@ -124,10 +85,60 @@ final class LoginTest extends WebTestCase
         $this->client->request('GET', '/club-de-voile/categories');
         self::assertResponseRedirects('/login');
 
-        $this->logIn($member->email->value, UserFactory::DEFAULT_PASSWORD);
+        $this->coupee->logIn($this->client, $member->email->value);
         self::assertResponseRedirects('http://localhost/club-de-voile/categories');
         $this->client->followRedirect();
         self::assertSelectorTextSame('h1', 'Catégories de matériel');
+    }
+
+    public function testItTellsAPersonWithoutABoscoAccount(): void
+    {
+        $this->coupee->logIn($this->client, 'nobody@example.com');
+
+        $this->assertLoginFailed('Aucun compte Bosco n’est lié à cette adresse e-mail.');
+    }
+
+    public function testItRefusesAnEmailThatCoupeeHasNotVerified(): void
+    {
+        $member = $this->member();
+
+        $this->coupee->logIn($this->client, $member->email->value, ['email_verified' => false]);
+
+        $this->assertLoginFailed('Votre adresse e-mail n’est pas encore vérifiée dans Coupée. Vérifiez-la, puis réessayez.');
+    }
+
+    public function testItRefusesACallbackWithAnotherState(): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->followRedirect();
+
+        $this->client->request('GET', '/oidc/check', ['state' => 'another', 'code' => 'code']);
+
+        $this->assertLoginFailed('La connexion avec Coupée n’a pas abouti. Réessayez.');
+    }
+
+    public function testItShowsAGenericMessageWhenCoupeeReturnsAnError(): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->followRedirect();
+        $state = $this->coupee->authorizationQuery($this->client)['state'];
+
+        $this->client->request('GET', '/oidc/check', ['state' => $state, 'error' => 'access_denied', 'error_description' => 'Refused']);
+
+        $this->assertLoginFailed('La connexion avec Coupée n’a pas abouti. Réessayez.');
+    }
+
+    public function testTheFailurePageLinksToALoginAndToTheContactForm(): void
+    {
+        $crawler = $this->client->request('GET', '/connexion/echec');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Connexion impossible');
+        self::assertSelectorTextSame('a.skip-link[href="#content"]', 'Aller au contenu');
+        self::assertSelectorExists('main#content');
+        self::assertSame('/login', $crawler->filter('main')->selectButton('Réessayer')->form()->getFormNode()->getAttribute('action'));
+        self::assertSame('/contact?sujet=inscription', $crawler->filter('main')->selectLink('Contactez l’équipe de Bosco.')->attr('href'));
+        self::assertSame('/contact', $crawler->filter('footer')->selectLink('Contact')->attr('href'));
     }
 
     public function testALoggedInUserIsSentToTheirDashboardFromTheLoginPage(): void
@@ -139,28 +150,41 @@ final class LoginTest extends WebTestCase
         self::assertResponseRedirects('/tableau-de-bord');
     }
 
-    public function testAUserLogsOutFromTheSidebar(): void
+    public function testAUserLogsOutOfBoscoAndOfCoupee(): void
     {
-        $this->client->loginUser($this->member());
+        $this->coupee->logIn($this->client, $this->member()->email->value);
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
         $this->client->submitForm('Se déconnecter');
 
-        self::assertResponseRedirects('/login');
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith(FakeOidcProvider::ISSUER.'/protocol/openid-connect/logout?', $location);
+        parse_str((string) parse_url($location, \PHP_URL_QUERY), $query);
+        self::assertSame('http://localhost/', $query['post_logout_redirect_uri']);
+        self::assertNotEmpty($query['id_token_hint']);
         self::assertNull($this->authenticatedUser());
         $this->client->request('GET', '/club-de-voile/tableau-de-bord');
         self::assertResponseRedirects('/login');
     }
 
+    public function testTheDevLoginDoesNotExistInTests(): void
+    {
+        $this->client->request('GET', '/_dev/connexion/'.$this->member()->email->value);
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    private function assertLoginFailed(string $message): void
+    {
+        self::assertResponseRedirects('/connexion/echec');
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('[role="alert"]', $message);
+        self::assertNull($this->authenticatedUser());
+    }
+
     private function member(): User
     {
         return UserFactory::createOne(['association' => $this->association]);
-    }
-
-    private function logIn(string $email, string $password): void
-    {
-        $this->client->request('GET', '/login');
-        $this->client->submitForm('Se connecter', ['_username' => $email, '_password' => $password]);
     }
 
     private function authenticatedUser(): ?User

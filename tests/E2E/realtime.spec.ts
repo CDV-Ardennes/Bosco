@@ -6,17 +6,14 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  */
 
 const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres';
-const PASSWORD = '!ChangeMe!';
 
 async function logIn(browser: Browser, email: string, association: string = ASSOCIATION): Promise<Page> {
     const page = await (await browser.newContext()).newPage();
-    await page.goto('/login');
-    await page.getByLabel('Adresse e-mail').fill(email);
-    await page.getByLabel('Mot de passe').fill(PASSWORD);
     // The dashboard opens its stream when Stimulus connects, after the URL changed. A test that counts the streams
     // must start after this one, or it counts it.
     const dashboardStream = page.waitForRequest((request) => request.url().includes('/.well-known/mercure'));
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    // The route of the dev environment logs a user of the fixtures in without Coupée (ADR 0034).
+    await page.goto(`/_dev/connexion/${email}`);
     await expect(page).toHaveURL(`${association}/tableau-de-bord`);
     await dashboardStream;
 
@@ -155,10 +152,7 @@ test('a page opens one connection to the hub, and none without a topic', async (
             superAdminStreams.push(request.url());
         }
     });
-    await superAdmin.goto('/login');
-    await superAdmin.getByLabel('Adresse e-mail').fill('admin@example.com');
-    await superAdmin.getByLabel('Mot de passe').fill(PASSWORD);
-    await superAdmin.getByRole('button', { name: 'Se connecter' }).click();
+    await superAdmin.goto('/_dev/connexion/admin@example.com');
     await expect(superAdmin).toHaveURL('/admin');
     await superAdmin.goto('/admin/associations');
     await superAdmin.waitForLoadState('networkidle');
