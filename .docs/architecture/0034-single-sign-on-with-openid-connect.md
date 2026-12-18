@@ -47,6 +47,14 @@ association of each user, which have no meaning in Coupée.
   layout of the former login page. It shows the reason of Bosco (no account,
   unverified email), or a generic message for an error of the flow, then
   « Réessayer » and the link to the contact form (ADR 0031).
+- After a refusal of Bosco (no account, unverified email), the person is still
+  logged in to Coupée, which would log the same account in again at each
+  attempt. `CoupeePassportListener` keeps the ID token of the attempt in the
+  session, and the failure page offers « Se connecter avec un autre compte »:
+  `POST /connexion/autre-compte` (route `login_switch_account`, CSRF token
+  `submit`) sends the browser to the end-session endpoint of Coupée with this
+  token, and Coupée comes back to `/login`. The URL of `/login` of each host
+  must be registered as a post-logout redirect URI too.
 - The logout ends the session of Coupée too (`enable_end_session`): Bosco
   redirects to the end-session endpoint with the ID token, and Coupée comes
   back to `/`. The root URL of each host must be registered as a post-logout
