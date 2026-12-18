@@ -46,7 +46,8 @@ OIDC_CLIENT_SECRET=...
 ```
 
 Le client `bosco` du realm `coupee` doit accepter l'URL de retour
-`https://localhost/oidc/check` et l'URL de déconnexion `https://localhost/`
+`https://localhost/oidc/check` et les URL de déconnexion `https://localhost/` et
+`https://localhost/login`
 (avec le port, si vous en changez).
 
 `make reset` charge des comptes de démonstration. Sans Coupée, l'environnement
@@ -116,8 +117,8 @@ Les choix de déploiement sont dans
   dépôt ou de l'organisation du même nom, et un secret du dépôt remplace celui
   de l'organisation.
 - Dans Coupée (realm `coupee`, client `bosco`), accepter l'URL de retour
-  `https://bosco.cdv-ardennes.fr/oidc/check` et l'URL de déconnexion
-  `https://bosco.cdv-ardennes.fr/`. Le realm doit vérifier les adresses e-mail :
+  `https://bosco.cdv-ardennes.fr/oidc/check` et les URL de déconnexion
+  `https://bosco.cdv-ardennes.fr/` et `https://bosco.cdv-ardennes.fr/login`. Le realm doit vérifier les adresses e-mail :
   Bosco refuse une adresse que Coupée n'a pas vérifiée.
 - Après le premier déploiement, créer la démo :
   `kubectl exec -n bosco deploy/web -- bin/console app:demo:reset --create`.

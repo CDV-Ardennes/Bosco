@@ -98,6 +98,35 @@ final class LoginTest extends WebTestCase
         $this->assertLoginFailed('Aucun compte Bosco n’est lié à cette adresse e-mail.');
     }
 
+    public function testAPersonWithoutABoscoAccountLogsOutOfCoupeeToUseAnotherAccount(): void
+    {
+        $this->coupee->logIn($this->client, 'nobody@example.com');
+        $this->client->followRedirect();
+
+        $this->client->submitForm('Se connecter avec un autre compte');
+
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith(FakeOidcProvider::ISSUER.'/protocol/openid-connect/logout?', $location);
+        parse_str((string) parse_url($location, \PHP_URL_QUERY), $query);
+        self::assertSame('http://localhost/login', $query['post_logout_redirect_uri']);
+        self::assertNotEmpty($query['id_token_hint']);
+
+        // The ID token is used once: the page of a later failure doesn't offer to log out of Coupée again.
+        $this->client->request('GET', '/connexion/echec');
+        self::assertSelectorNotExists('form[action="/connexion/autre-compte"]');
+    }
+
+    public function testAnErrorOfTheFlowDoesNotOfferAnotherAccount(): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->followRedirect();
+        $this->client->request('GET', '/oidc/check', ['state' => 'another', 'code' => 'code']);
+        $this->client->followRedirect();
+
+        self::assertSelectorNotExists('form[action="/connexion/autre-compte"]');
+        self::assertSelectorExists('form[action="/login"] button:contains("Réessayer")');
+    }
+
     public function testItRefusesAnEmailThatCoupeeHasNotVerified(): void
     {
         $member = $this->member();
