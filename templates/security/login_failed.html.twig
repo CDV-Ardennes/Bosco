@@ -16,10 +16,18 @@
 
                 <p class="flash flash-error" role="alert">{{ reason|trans }}</p>
 
-                {# A form, not a link: a link in a bib covers the whole plate. #}
-                <form method="get" action="{{ path('login') }}">
-                    <button class="button" type="submit">{{ 'login_failed.retry'|trans }}</button>
-                </form>
+                {# Forms, not links: a link in a bib covers the whole plate. #}
+                <div class="login__actions">
+                    {% if can_switch_account %}
+                        <form method="post" action="{{ path('login_switch_account') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                            <button class="button" type="submit">{{ 'login_failed.switch_account'|trans }}</button>
+                        </form>
+                    {% endif %}
+                    <form method="get" action="{{ path('login') }}">
+                        <button class="button{{ can_switch_account ? ' button--secondary' }}" type="submit">{{ 'login_failed.retry'|trans }}</button>
+                    </form>
+                </div>
             </div>
 
             {# Out of the bib, for the same reason. #}

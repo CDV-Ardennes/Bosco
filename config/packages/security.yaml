@@ -62,7 +62,7 @@ security:
     # and the login to the demo (ADR 0033).
     access_control:
         # The login with Coupée and its failure page (ADR 0034). The route of the dev login exists in dev only.
-        - { path: ^/(login|connexion/echec|oidc/(start|check))$, roles: PUBLIC_ACCESS }
+        - { path: ^/(login|connexion/(echec|autre-compte)|oidc/(start|check))$, roles: PUBLIC_ACCESS }
         - { path: ^/_dev/connexion/, roles: PUBLIC_ACCESS }
         - { path: ^/(fonctionnalites|tarifs|demo)?$, roles: PUBLIC_ACCESS }
         - { path: ^/contact(/merci)?$, roles: PUBLIC_ACCESS }

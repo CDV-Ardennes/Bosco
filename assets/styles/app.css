@@ -58,7 +58,11 @@
     font-size: var(--text-xl);
 }
 
-.login__form .button {
+/* The actions of the page of a failed login: side by side, or one under the other on a phone. */
+.login__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
     margin-top: var(--space-4);
 }
 

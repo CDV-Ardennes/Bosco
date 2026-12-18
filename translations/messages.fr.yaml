@@ -498,6 +498,7 @@ login_failed:
     email_not_verified: Votre adresse e-mail n’est pas encore vérifiée dans Coupée. Vérifiez-la, puis réessayez.
     generic: La connexion avec Coupée n’a pas abouti. Réessayez.
     retry: Réessayer
+    switch_account: Se connecter avec un autre compte
 
 footer:
     label: Liens du site
