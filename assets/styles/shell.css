@@ -163,6 +163,45 @@ html:has(> body > .app) {
     border-radius: var(--radius-plate);
 }
 
+/* For the admins, the club block is a button that opens the menu of the association, below it (_sidebar.html.twig). */
+
+.sidebar__club--menu {
+    width: 100%;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--duration) var(--ease);
+}
+
+/* A chevron that points down, to the menu. */
+.sidebar__club--menu::after {
+    content: "";
+    flex: none;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline-start: auto;
+    margin-top: -0.2rem;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(45deg);
+}
+
+.sidebar__club--menu:hover,
+.sidebar__club--menu:has(+ :popover-open) {
+    background-color: var(--color-rail-hover);
+}
+
+.sidebar__club--menu[aria-current="page"] {
+    border-color: var(--color-rail-current);
+}
+
+/* The badge shows the current state on the collapsed rail too, where the border is gone. */
+.sidebar__club--menu[aria-current="page"] .club-badge {
+    box-shadow: 0 0 0 2px var(--color-rail), 0 0 0 4px var(--color-rail-current);
+}
+
 .sidebar__club-name {
     display: -webkit-box;
     overflow: hidden;
@@ -342,6 +381,12 @@ html:has(> body > .app) {
     .menu.menu--rail {
         position-area: block-start span-inline-end;
         position-try-fallbacks: flip-block;
+    }
+}
+
+@supports (position-anchor: --menu) {
+    .menu.menu--club {
+        position-area: block-end span-inline-end;
     }
 }
 
@@ -575,7 +620,7 @@ html:has(> body > .app) {
     }
 
     :root[data-rail="collapsed"] :is(.sidebar__brand, .sidebar__publisher, .sidebar__collapse-icon),
-    :root[data-rail="collapsed"] .sidebar__user::after {
+    :root[data-rail="collapsed"] :is(.sidebar__user, .sidebar__club--menu)::after {
         display: none;
     }
 

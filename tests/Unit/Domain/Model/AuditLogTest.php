@@ -24,7 +24,7 @@ final class AuditLogTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club'));
         $association = Association::register('Club', $slugGenerator);
-        $actor = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $actor = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $occurredAt = new \DateTimeImmutable('2026-12-13 10:00:00');
 
         $entry = AuditLog::record(new CategoryChanged($association, self::TARGET_ID, ['name' => ['Bateaux', 'Voiliers']], $actor, $occurredAt));

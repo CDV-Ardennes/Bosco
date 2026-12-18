@@ -611,6 +611,7 @@ site:
 demo:
     banner: Vous êtes dans la démo de Bosco. Les données sont remises à zéro chaque nuit.
     access_token: La démo ne crée pas de jeton d’accès.
+    members: La démo n’ajoute, ne modifie et ne retire aucun membre.
 
 contact:
     title: Contacter l’équipe de Bosco
@@ -656,6 +657,7 @@ navigation:
     inventory_book: Livret d’inventaire
     maintenance: Maintenance
     notifications: Notifications
+    members: Membres
     access_tokens: Jetons d’accès
     platform: Plateforme
     associations: Associations
@@ -792,6 +794,51 @@ access_token:
     flash:
         revoked: Le jeton d’accès a été révoqué.
         already_revoked: Ce jeton d’accès était déjà révoqué.
+
+member:
+    index:
+        title: Membres
+        intro: Les membres se connectent à Bosco avec leur compte Coupée. Leur nom vient de Coupée, à leur première connexion.
+    new:
+        title: Ajouter un membre
+        intro: Saisissez l’adresse e-mail du compte Coupée de la personne. Bosco lui envoie un e-mail de bienvenue.
+    edit:
+        self: Vous ne pouvez pas changer votre propre rôle, ni vous retirer de l’association.
+        role_title: Rôle
+        remove_help: Le membre ne pourra plus se connecter à Bosco. Ses maintenances, inventaires et signalements traités restent, sans son nom.
+    remove:
+        title: Retirer %name% de l’association ?
+        text: Ses jetons d’accès et ses conversations avec l’assistant sont supprimés. Cette action est définitive.
+    field:
+        name: Nom
+        email: Adresse e-mail
+        email_help: L’adresse du compte Coupée de la personne.
+        role: Rôle
+        last_login_at: Dernière connexion
+        created_at: Ajouté le
+    role:
+        ROLE_USER: Membre
+        ROLE_ASSOCIATION_ADMIN: Administrateur
+    never_logged_in: Jamais connecté
+    action:
+        add: Ajouter un membre
+        back: Retour aux membres
+        change_role: Changer le rôle
+        remove: Retirer de l’association
+    flash:
+        added: Le membre est ajouté. Il a reçu un e-mail de bienvenue.
+        role_changed: Le rôle est changé.
+        removed: Le membre est retiré de l’association.
+        own_role: Vous ne pouvez pas changer votre propre rôle.
+        remove_self: Vous ne pouvez pas vous retirer de l’association.
+        last_admin: L’association doit garder au moins un administrateur.
+    email:
+        subject: Bienvenue dans Bosco, %association%
+        title: Bienvenue dans Bosco
+        access: Vous avez accès à Bosco pour %association%. Connectez-vous avec votre compte Coupée.
+        action: Se connecter
+        no_account: Vous n’avez pas encore de compte Coupée ? Créez-le avec l’adresse %email%, puis connectez-vous.
+        footer: Vous recevez cet e-mail car un administrateur de %association% vous a ajouté dans Bosco.
 
 chat:
     launcher: Assistant

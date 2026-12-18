@@ -37,7 +37,7 @@ final class ConversationTest extends TestCase
     {
         $this->expectException(ChatException::class);
 
-        Conversation::start(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin', 'hash'));
+        Conversation::start(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin'));
     }
 
     public function testAMessageStartsATurnAndNamesTheConversation(): void
@@ -203,6 +203,6 @@ final class ConversationTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
 
-        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash', $role);
+        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', $role);
     }
 }

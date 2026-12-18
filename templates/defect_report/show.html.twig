@@ -74,7 +74,7 @@
             {% set status = ('defect_report_status.' ~ report.status.value)|trans %}
             <p>
                 {% if report.processedBy %}
-                    {{ 'defect_report.show.processed_by'|trans({'%status%': status, '%date%': report.processedAt|date('d/m/Y H:i'), '%name%': report.processedBy.firstName ~ ' ' ~ report.processedBy.lastName}) }}
+                    {{ 'defect_report.show.processed_by'|trans({'%status%': status, '%date%': report.processedAt|date('d/m/Y H:i'), '%name%': report.processedBy.displayName}) }}
                 {% else %}
                     {{ 'defect_report.show.processed_by_deleted'|trans({'%status%': status, '%date%': report.processedAt|date('d/m/Y H:i')}) }}
                 {% endif %}

@@ -55,6 +55,7 @@ final class DemoTest extends WebTestCase
 
         self::assertResponseRedirects('/ski-club-de-lanildut/tableau-de-bord', 303);
         self::assertSame($this->demoAdmin->email->value, $this->authenticatedUser()?->getUserIdentifier());
+        self::assertNull($this->demoAdmin->lastLoginAt, 'Only a login with Coupée is recorded.');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('.demo-banner', 'Vous êtes dans la démo de Bosco. Les données sont remises à zéro chaque nuit.');

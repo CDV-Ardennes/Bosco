@@ -5,15 +5,19 @@ namespace App\Tests\Functional\Infrastructure\Controller\Security;
 
 use App\Domain\Model\Association;
 use App\Domain\Model\User;
+use App\Domain\Repository\UserRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use App\Tests\Support\FakeOidcProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class LoginTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Association $association;
@@ -64,6 +68,28 @@ final class LoginTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextSame('h1', 'Club de voile');
         self::assertSame($member->email->value, $this->authenticatedUser()?->getUserIdentifier());
+    }
+
+    public function testALoginCopiesTheNamesOfTheCoupeeAccountAndRecordsTheDate(): void
+    {
+        $clock = self::mockTime('2026-12-18 09:30:00');
+        $member = UserFactory::createOne(['association' => $this->association, 'firstName' => null, 'lastName' => null]);
+
+        $this->coupee->logIn($this->client, $member->email->value, ['given_name' => 'Jeanne', 'family_name' => 'Martin']);
+
+        self::assertResponseRedirects('/tableau-de-bord');
+        $loaded = $this->reload($member);
+        self::assertSame('Jeanne', $loaded->firstName);
+        self::assertSame('Martin', $loaded->lastName);
+        self::assertEquals(new \DateTimeImmutable('2026-12-18 09:30:00'), $loaded->lastLoginAt);
+
+        $clock->sleep(3600);
+        $this->client->restart();
+        $this->coupee->logIn($this->client, $member->email->value);
+
+        $loaded = $this->reload($member);
+        self::assertSame('Jeanne', $loaded->firstName, 'A login without the claims keeps the names.');
+        self::assertEquals(new \DateTimeImmutable('2026-12-18 10:30:00'), $loaded->lastLoginAt);
     }
 
     public function testASuperAdminLandsOnThePlatformDashboard(): void
@@ -214,6 +240,15 @@ final class LoginTest extends WebTestCase
     private function member(): User
     {
         return UserFactory::createOne(['association' => $this->association]);
+    }
+
+    private function reload(User $user): User
+    {
+        $this->em->clear();
+        $loaded = self::getContainer()->get(UserRepository::class)->findByEmail($user->email);
+        \assert(null !== $loaded);
+
+        return $loaded;
     }
 
     private function authenticatedUser(): ?User

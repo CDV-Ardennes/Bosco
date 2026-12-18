@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Amended: 2026-12-18 (no password, ADR 0034, issue #91)
 
 ## Context
 
@@ -50,15 +51,15 @@ ADR 0001 doesn't say how to do these things.
 
 ### Symfony Security
 
-- `App\Domain\Model\User` implements `UserInterface` and
-  `PasswordAuthenticatedUserInterface`. These interfaces are metadata for the
-  security layer, like the Doctrine mapping attributes. This is a second
-  pragmatic exception to the layer rule of ADR 0001.
+- `App\Domain\Model\User` implements `UserInterface`. Since issue #91, it no
+  longer implements `PasswordAuthenticatedUserInterface`: Coupée authenticates
+  the users (ADR 0034). This interface is metadata for the security layer, like
+  the Doctrine mapping attributes. This is a second pragmatic exception to the
+  layer rule of ADR 0001.
 - The user provider (`Infrastructure/Security/UserProvider`) loads users through
   `UserRepository`. The `entity` provider of Symfony can't be used, because it
   queries the `email` column with a string, and the column expects an `Email`.
-- The domain stores the hashed password only. Hashing happens outside the
-  domain.
+- The domain stored the hashed password only, until issue #91 dropped it.
 
 ### Fixtures
 

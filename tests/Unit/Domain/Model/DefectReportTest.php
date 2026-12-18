@@ -36,7 +36,7 @@ final class DefectReportTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
         $this->association = Association::register('Club de voile', $slugGenerator);
-        $this->member = User::forAssociation($this->association, new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        $this->member = User::forAssociation($this->association, new Email('jane@example.com'), 'Jane', 'Doe');
     }
 
     public function testAReportIsPendingOnTheEquipmentOfItsAssociation(): void

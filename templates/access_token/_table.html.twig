@@ -16,7 +16,7 @@
     <tbody>
         {% for token in tokens %}
             <tr>
-                {% if show_owner %}<td data-label="{{ 'access_token.field.owner'|trans }}">{{ token.user.firstName }} {{ token.user.lastName }}</td>{% endif %}
+                {% if show_owner %}<td data-label="{{ 'access_token.field.owner'|trans }}">{{ token.user.displayName }}</td>{% endif %}
                 <td data-label="{{ 'access_token.field.label'|trans }}">{{ token.label }}</td>
                 <td class="nowrap" data-label="{{ 'access_token.field.created_at'|trans }}">{{ token.createdAt|date('d/m/Y') }}</td>
                 <td class="nowrap" data-label="{{ 'access_token.field.last_used_at'|trans }}">{{ token.lastUsedAt ? token.lastUsedAt|date('d/m/Y H:i') : 'access_token.never_used'|trans }}</td>

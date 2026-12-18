@@ -69,9 +69,24 @@ for (const theme of ['light', 'dark']) {
         await logIn(page, ADMIN);
         await check(page, phone);
 
-        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique']) {
+        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique', '/membres', '/membres/new']) {
             await page.goto(`${ASSOCIATION}${path}`);
             await check(page, phone);
+        }
+
+        // The page of a member, with the dialog that confirms the removal, then the menu of the club block (ADR 0025).
+        await page.goto(`${ASSOCIATION}/membres`);
+        await page.locator('main tbody a').first().click();
+        await check(page, phone);
+        await page.getByRole('button', { name: 'Retirer de l’association' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(page, phone);
+        await page.keyboard.press('Escape');
+        if (!phone) {
+            await page.locator('.sidebar__club').click();
+            await expect(page.locator('#club-menu')).toBeVisible();
+            await check(page, phone);
+            await page.keyboard.press('Escape');
         }
 
         // A defect report, an equipment with its closed inventory and a sheet of that inventory.

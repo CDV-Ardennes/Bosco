@@ -29,11 +29,10 @@ use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
-use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Zenstruck\Foundry\Story;
 
 /**
- * Every user has the password UserFactory::DEFAULT_PASSWORD and an email on example.com.
+ * Every user has an email on example.com.
  *
  * The sailing club has its real fleet and its real life jackets. Each life jacket equipment has a closed inventory
  * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The sailing club has
@@ -87,7 +86,6 @@ final class AppStory extends Story
         private readonly CreateSkiClub $createSkiClub,
         private readonly ConversationRepository $conversationRepository,
         private readonly ChatUsageRepository $chatUsageRepository,
-        private readonly PasswordHasherFactoryInterface $hashers,
     ) {
     }
 
@@ -103,7 +101,7 @@ final class AppStory extends Story
         $this->sailingClub($sailingClub);
         $this->conversation($sailingClubAdmin);
 
-        ($this->createSkiClub)($this->hashers->getPasswordHasher(User::class)->hash(UserFactory::DEFAULT_PASSWORD));
+        ($this->createSkiClub)();
     }
 
     /**

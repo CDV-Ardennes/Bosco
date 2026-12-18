@@ -30,12 +30,12 @@
             <h2 id="session-title">{{ 'inventory.show.session'|trans }}</h2>
             <dl class="plate">
                 <dt>{{ 'inventory.field.started_at'|trans }}</dt>
-                <dd>{{ inventory.startedAt|date('d/m/Y H:i') }}{% if inventory.startedBy %} · {{ inventory.startedBy.firstName }} {{ inventory.startedBy.lastName }}{% endif %}</dd>
+                <dd>{{ inventory.startedAt|date('d/m/Y H:i') }}{% if inventory.startedBy %} · {{ inventory.startedBy.displayName }}{% endif %}</dd>
                 <dt>{{ 'inventory.field.status'|trans }}</dt>
                 <dd>{{ ('inventory_status.' ~ inventory.status.value)|trans }}</dd>
                 {% if inventory.closedAt %}
                     <dt>{{ 'inventory.field.closed_at'|trans }}</dt>
-                    <dd>{{ inventory.closedAt|date('d/m/Y H:i') }}{% if inventory.closedBy %} · {{ inventory.closedBy.firstName }} {{ inventory.closedBy.lastName }}{% endif %}</dd>
+                    <dd>{{ inventory.closedAt|date('d/m/Y H:i') }}{% if inventory.closedBy %} · {{ inventory.closedBy.displayName }}{% endif %}</dd>
                 {% endif %}
             </dl>
         </section>

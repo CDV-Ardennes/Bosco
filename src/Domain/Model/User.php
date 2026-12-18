@@ -13,17 +13,21 @@ use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\Table;
 use Symfony\Component\Clock\Clock;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * A member of an association, or a super admin of the platform when it has no association.
+ *
+ * Coupée gives the first name and the last name at each login (ADR 0034). A user added by an admin has no name until
+ * their first login.
  */
 #[Entity]
 #[Table(name: 'app_user')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface
 {
     use Timestamps;
+
+    public const int NAME_MAX_LENGTH = 100;
 
     #[Id]
     #[Column(type: 'user_id')]
@@ -32,14 +36,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Column(type: 'email', length: 180, unique: true)]
     public private(set) Email $email;
 
-    #[Column(length: 255)]
-    public private(set) string $password;
+    #[Column(length: self::NAME_MAX_LENGTH, nullable: true)]
+    public private(set) ?string $firstName;
 
-    #[Column(length: 100)]
-    public private(set) string $firstName;
-
-    #[Column(length: 100)]
-    public private(set) string $lastName;
+    #[Column(length: self::NAME_MAX_LENGTH, nullable: true)]
+    public private(set) ?string $lastName;
 
     #[Column(length: 32, enumType: Role::class)]
     public private(set) Role $role;
@@ -48,18 +49,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[JoinColumn(name: 'association_id', nullable: true, onDelete: 'CASCADE')]
     public private(set) ?Association $association;
 
+    /** The date of the last login with Coupée. Null until the first one. */
+    #[Column(type: 'datetime_immutable', nullable: true)]
+    public private(set) ?\DateTimeImmutable $lastLoginAt = null;
+
     private function __construct(
         Email $email,
-        string $firstName,
-        string $lastName,
-        string $hashedPassword,
+        ?string $firstName,
+        ?string $lastName,
         Role $role,
         ?Association $association,
     ) {
         $this->id = UserId::create();
         $this->email = $email;
-        [$this->firstName, $this->lastName] = self::validName($firstName, $lastName);
-        $this->password = $hashedPassword;
+        $this->firstName = self::name($firstName);
+        $this->lastName = self::name($lastName);
         $this->role = $role;
         $this->association = $association;
         $this->createdAt = $this->updatedAt = Clock::get()->now();
@@ -68,27 +72,56 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public static function forAssociation(
         Association $association,
         Email $email,
-        string $firstName,
-        string $lastName,
-        string $hashedPassword,
+        ?string $firstName = null,
+        ?string $lastName = null,
         Role $role = Role::User,
     ): self {
         if (Role::SuperAdmin === $role) {
             throw UserException::superAdminCannotBelongToAssociation();
         }
 
-        return new self($email, $firstName, $lastName, $hashedPassword, $role, $association);
+        return new self($email, $firstName, $lastName, $role, $association);
     }
 
-    public static function superAdmin(Email $email, string $firstName, string $lastName, string $hashedPassword): self
+    public static function superAdmin(Email $email, ?string $firstName = null, ?string $lastName = null): self
     {
-        return new self($email, $firstName, $lastName, $hashedPassword, Role::SuperAdmin, null);
+        return new self($email, $firstName, $lastName, Role::SuperAdmin, null);
     }
 
-    public function rename(string $firstName, string $lastName): void
+    /**
+     * A blank name becomes null.
+     */
+    public function rename(?string $firstName, ?string $lastName): void
     {
-        [$this->firstName, $this->lastName] = self::validName($firstName, $lastName);
+        $this->firstName = self::name($firstName);
+        $this->lastName = self::name($lastName);
         $this->touch();
+    }
+
+    /**
+     * Records a login with Coupée, with the given_name and family_name claims. A missing or blank claim keeps the name
+     * that the user already has.
+     */
+    public function recordLogin(?string $givenName, ?string $familyName, \DateTimeImmutable $at): void
+    {
+        $firstName = self::name($givenName) ?? $this->firstName;
+        $lastName = self::name($familyName) ?? $this->lastName;
+        if ($firstName !== $this->firstName || $lastName !== $this->lastName) {
+            $this->firstName = $firstName;
+            $this->lastName = $lastName;
+            $this->touch();
+        }
+        $this->lastLoginAt = $at;
+    }
+
+    /**
+     * The full name, or the email when the user has no name yet.
+     */
+    public function displayName(): string
+    {
+        $name = trim(($this->firstName ?? '').' '.($this->lastName ?? ''));
+
+        return '' === $name ? $this->email->value : $name;
     }
 
     public function changeEmail(Email $email): void
@@ -97,20 +130,45 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->touch();
     }
 
-    public function changePassword(string $hashedPassword): void
+    /**
+     * Changes the role of a member of an association. A user can't change their own role, and the last admin of the
+     * association can't become a member.
+     *
+     * @param int $adminCount the number of admins of the association, this user included
+     */
+    public function changeRole(Role $role, self $actor, int $adminCount): void
     {
-        $this->password = $hashedPassword;
+        if (null === $this->association) {
+            throw UserException::notAnAssociationMember($this->id);
+        }
+        if (Role::SuperAdmin === $role) {
+            throw UserException::superAdminCannotBelongToAssociation();
+        }
+        if ($this->id->equals($actor->id)) {
+            throw UserException::cannotChangeOwnRole();
+        }
+        if ($this->isLastAdmin($adminCount) && Role::AssociationAdmin !== $role) {
+            throw UserException::lastAdmin();
+        }
+
+        $this->role = $role;
         $this->touch();
     }
 
-    public function grantAssociationAdmin(): void
+    /**
+     * Checks that the actor can remove this user: a user can't remove themself, and the last admin of the association
+     * can't be removed.
+     *
+     * @param int $adminCount the number of admins of the association, this user included
+     */
+    public function assertRemovableBy(self $actor, int $adminCount): void
     {
-        $this->changeAssociationRole(Role::AssociationAdmin);
-    }
-
-    public function revokeAssociationAdmin(): void
-    {
-        $this->changeAssociationRole(Role::User);
+        if ($this->id->equals($actor->id)) {
+            throw UserException::cannotRemoveSelf();
+        }
+        if ($this->isLastAdmin($adminCount)) {
+            throw UserException::lastAdmin();
+        }
     }
 
     public function isSuperAdmin(): bool
@@ -133,32 +191,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email->value;
     }
 
-    public function getPassword(): string
+    private function isLastAdmin(int $adminCount): bool
     {
-        return $this->password;
-    }
-
-    private function changeAssociationRole(Role $role): void
-    {
-        if (null === $this->association) {
-            throw UserException::notAnAssociationMember($this->id);
-        }
-
-        $this->role = $role;
-        $this->touch();
+        return Role::AssociationAdmin === $this->role && $adminCount <= 1;
     }
 
     /**
-     * @return array{string, string}
+     * A name longer than the column is cut: the names come from Coupée, which has no such limit.
      */
-    private static function validName(string $firstName, string $lastName): array
+    private static function name(?string $name): ?string
     {
-        $firstName = trim($firstName);
-        $lastName = trim($lastName);
-        if ('' === $firstName || '' === $lastName) {
-            throw UserException::emptyName();
-        }
+        $name = trim($name ?? '');
 
-        return [$firstName, $lastName];
+        return '' === $name ? null : mb_substr($name, 0, self::NAME_MAX_LENGTH);
     }
 }

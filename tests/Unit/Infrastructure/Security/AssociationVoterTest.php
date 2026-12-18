@@ -31,21 +31,21 @@ final class AssociationVoterTest extends TestCase
 
     public function testItGrantsAccessToAMemberOfTheAssociation(): void
     {
-        $member = User::forAssociation($this->association, new Email('member@example.com'), 'Jeanne', 'Martin', 'hash');
+        $member = User::forAssociation($this->association, new Email('member@example.com'), 'Jeanne', 'Martin');
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($member));
     }
 
     public function testItDeniesAccessToAMemberOfAnotherAssociation(): void
     {
-        $member = User::forAssociation($this->association('usc-sedan'), new Email('member@example.com'), 'Jeanne', 'Martin', 'hash');
+        $member = User::forAssociation($this->association('usc-sedan'), new Email('member@example.com'), 'Jeanne', 'Martin');
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($member));
     }
 
     public function testItDeniesAccessToASuperAdmin(): void
     {
-        $superAdmin = User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin', 'hash');
+        $superAdmin = User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin');
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($superAdmin));
     }
@@ -60,28 +60,28 @@ final class AssociationVoterTest extends TestCase
 
     public function testItGrantsTheAdminPagesToAnAdminOfTheAssociation(): void
     {
-        $admin = User::forAssociation($this->association, new Email('admin@example.com'), 'Jeanne', 'Martin', 'hash', Role::AssociationAdmin);
+        $admin = User::forAssociation($this->association, new Email('admin@example.com'), 'Jeanne', 'Martin', Role::AssociationAdmin);
 
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($admin, AssociationVoter::ADMIN));
     }
 
     public function testItDeniesTheAdminPagesToAMemberWhoIsNotAnAdmin(): void
     {
-        $member = User::forAssociation($this->association, new Email('member@example.com'), 'Jeanne', 'Martin', 'hash');
+        $member = User::forAssociation($this->association, new Email('member@example.com'), 'Jeanne', 'Martin');
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($member, AssociationVoter::ADMIN));
     }
 
     public function testItDeniesTheAdminPagesToAnAdminOfAnotherAssociation(): void
     {
-        $admin = User::forAssociation($this->association('usc-sedan'), new Email('admin@example.com'), 'Jeanne', 'Martin', 'hash', Role::AssociationAdmin);
+        $admin = User::forAssociation($this->association('usc-sedan'), new Email('admin@example.com'), 'Jeanne', 'Martin', Role::AssociationAdmin);
 
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($admin, AssociationVoter::ADMIN));
     }
 
     public function testItAbstainsOnAnotherAttributeOrSubject(): void
     {
-        $token = $this->token(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin', 'hash'));
+        $token = $this->token(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin'));
 
         self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->voter->vote($token, $this->association, ['ROLE_USER']));
         self::assertSame(VoterInterface::ACCESS_ABSTAIN, $this->voter->vote($token, new \stdClass(), [AssociationVoter::MEMBER]));

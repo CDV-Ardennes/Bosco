@@ -40,7 +40,8 @@ final readonly class CreateDefectReportProcessor implements ProcessorInterface
             $unitId,
             $data->title,
             $data->description,
-            new Reporter($user->firstName, $user->lastName, $user->email),
+            // A user gets their names at their first login with Coupée (ADR 0034): the email stands for a missing one.
+            new Reporter($user->firstName ?? $user->email->value, $user->lastName ?? $user->email->value, $user->email),
             $photo,
         );
 

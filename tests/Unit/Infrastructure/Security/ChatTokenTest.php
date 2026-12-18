@@ -61,7 +61,7 @@ final class ChatTokenTest extends TestCase
     {
         $this->expectException(\LogicException::class);
 
-        new ChatToken('secret', new MockClock())->issue(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin', 'hash'));
+        new ChatToken('secret', new MockClock())->issue(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin'));
     }
 
     public function testAnEmptySecretSignsNothing(): void
@@ -76,6 +76,6 @@ final class ChatTokenTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
 
-        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe');
     }
 }

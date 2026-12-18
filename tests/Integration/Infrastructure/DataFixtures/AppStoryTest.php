@@ -9,7 +9,6 @@ use App\Domain\ValueObject\Email;
 use App\Infrastructure\DataFixtures\AppStory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class AppStoryTest extends KernelTestCase
 {
@@ -28,7 +27,7 @@ final class AppStoryTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testItLoadsASuperAdminWhoCanLogIn(): void
+    public function testItLoadsASuperAdmin(): void
     {
         AppStory::load();
 
@@ -37,7 +36,6 @@ final class AppStoryTest extends KernelTestCase
         self::assertNotNull($admin);
         self::assertSame(Role::SuperAdmin, $admin->role);
         self::assertNull($admin->association);
-        self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($admin, '!ChangeMe!'));
     }
 
     public function testItLoadsAssociationsWithTheirMembers(): void

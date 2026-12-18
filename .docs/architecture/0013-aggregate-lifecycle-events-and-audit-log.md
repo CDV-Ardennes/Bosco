@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-13
+- Amended: 2026-12-18 (last login of a user, no password, issue #91)
 
 ## Context
 
@@ -35,9 +36,10 @@ created, changed or deleted, and what changed.
   - creation: the value of each column;
   - change: `[old, new]` for each changed column;
   - deletion: a `label` (a name, an email or a unit label).
-- The changes leave out `id`, `created_at`, `updated_at` and `password`. An
-  update of these columns only dispatches no event, so a change of password
-  writes no entry and the audit log never stores a password hash.
+- The changes leave out `id`, `created_at`, `updated_at` and `last_login_at`.
+  An update of these columns only dispatches no event, so a login writes no
+  entry. A change of the names that Coupée gives at the login is recorded
+  (ADR 0034). The users have no password since issue #91.
 - A unit of a pooled equipment has its own events. A change of state is an
   `EquipmentChanged` or `EquipmentUnitChanged` with the `state` column.
 

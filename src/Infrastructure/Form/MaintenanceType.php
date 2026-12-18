@@ -34,7 +34,7 @@ final class MaintenanceType extends AbstractType
                 'required' => false,
                 'choices' => $options['members'],
                 'choice_value' => static fn (?User $user): ?string => null === $user ? null : (string) $user->id,
-                'choice_label' => static fn (User $user): string => $user->firstName.' '.$user->lastName,
+                'choice_label' => static fn (User $user): string => $user->displayName(),
                 'choice_translation_domain' => false,
                 'placeholder' => 'maintenance.field.performer_member_placeholder',
             ])

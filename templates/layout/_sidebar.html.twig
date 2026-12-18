@@ -72,8 +72,24 @@
         </button>
     </div>
 
-    {% if user.association is not null %}
-        {# The name shows on 2 lines at most: the title gives the full name, also on the collapsed rail. #}
+    {#
+     # The name shows on 2 lines at most: the title gives the full name, also on the collapsed rail.
+     # For the admins, the club block opens the menu of the association, a popover like the user menu: the pages of the
+     # association that are not about the equipment (ADR 0011). The navigation has no room left for them (ADR 0025).
+     #}
+    {% if user.association is not null and is_admin %}
+        {% set club_current = app.current_route starts with 'member_' %}
+        <button class="sidebar__club sidebar__club--menu" type="button" title="{{ user.association.name }}" popovertarget="club-menu" style="anchor-name: --club-menu"{% if club_current %} aria-current="page"{% endif %}>
+            {{ include('layout/_club_badge.html.twig', {association: user.association}) }}
+            <span class="sidebar__club-name">{{ user.association.name }}</span>
+        </button>
+        <div class="menu menu--rail menu--club" id="club-menu" popover style="position-anchor: --club-menu">
+            <a class="menu__item" href="{{ path('member_index', slug) }}"{% if club_current %} aria-current="page"{% endif %}>
+                {{- ux_icon('lucide:users', {class: 'sidebar__icon'}) -}}
+                {{ 'navigation.members'|trans }}
+            </a>
+        </div>
+    {% elseif user.association is not null %}
         <div class="sidebar__club" title="{{ user.association.name }}">
             {{ include('layout/_club_badge.html.twig', {association: user.association}) }}
             <span class="sidebar__club-name">{{ user.association.name }}</span>
@@ -107,8 +123,9 @@
     {% set tokens_current = app.current_route starts with 'access_token_' %}
     <footer class="sidebar__footer">
         <button class="sidebar__user" type="button" popovertarget="user-menu" style="anchor-name: --user-menu"{% if tokens_current %} aria-current="page"{% endif %}>
-            <span class="user-badge" aria-hidden="true">{{ (user.firstName|first ~ user.lastName|first)|upper }}</span>
-            <span class="sidebar__label">{{ user.firstName }} {{ user.lastName }}</span>
+            {# A user without a name yet shows as their email (ADR 0034). #}
+            <span class="user-badge" aria-hidden="true">{{ (user.firstName or user.lastName ? (user.firstName ?? '')|first ~ (user.lastName ?? '')|first : user.email.value|first)|upper }}</span>
+            <span class="sidebar__label">{{ user.displayName }}</span>
         </button>
         <div class="menu menu--rail" id="user-menu" popover style="position-anchor: --user-menu">
             <p class="menu__text">

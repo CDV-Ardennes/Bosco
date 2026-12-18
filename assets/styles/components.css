@@ -162,7 +162,8 @@ a.pager__item:hover {
     white-space: pre-line;
 }
 
-/* A modal dialog, opened by a Stimulus controller with showModal(): the dialog of the status comment. */
+/* A modal dialog: the dialog of the status comment, opened by a Stimulus controller, and the confirmation of the
+   removal of a member, opened by the invoker commands of HTML. */
 
 .dialog {
     width: min(32rem, calc(100vw - 2 * var(--space-4)));

@@ -34,10 +34,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class LifecycleEventListener
 {
     /**
-     * Fields that the changes leave out: the technical ones, and the password and token hashes, which are secrets. An
-     * update of these fields only dispatches no event.
+     * Fields that the changes leave out: the technical ones, the date of the last login of a user, and the token hashes,
+     * which are secrets. An update of these fields only dispatches no event.
      */
-    private const array IGNORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'password', 'tokenHash'];
+    private const array IGNORED_FIELDS = ['id', 'createdAt', 'updatedAt', 'lastLoginAt', 'tokenHash'];
 
     public function __construct(
         private EventDispatcherInterface $dispatcher,
