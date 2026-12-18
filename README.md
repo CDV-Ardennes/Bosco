@@ -108,11 +108,13 @@ Les choix de déploiement sont dans
 - Vérifier l'expéditeur `bosco@cdv-ardennes.fr` dans Brevo.
 - Créer l'environnement GitHub `prod`, déployable depuis la branche `main`
   seulement, et ses secrets : `APP_SECRET`, `MERCURE_JWT_SECRET`,
-  `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` et `OIDC_CLIENT_SECRET`
-  (le secret du client `bosco` de Coupée). `MISTRAL_API_KEY`,
-  `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET` et les accès au
-  cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des secrets de l'organisation. Un secret de l'environnement remplace le secret
-  de l'organisation du même nom.
+  `CHAT_TOKEN_SECRET`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`.
+  `OIDC_CLIENT_SECRET` (le secret du client `bosco` de Coupée) est un secret du
+  dépôt. `MISTRAL_API_KEY`, `MAILER_DSN` (Brevo), `HCAPTCHA_SITE_KEY`,
+  `HCAPTCHA_SECRET` et les accès au cluster (`OKE_KUBECONFIG`, `OCI_*`) sont des
+  secrets de l'organisation. Un secret de l'environnement remplace le secret du
+  dépôt ou de l'organisation du même nom, et un secret du dépôt remplace celui
+  de l'organisation.
 - Dans Coupée (realm `coupee`, client `bosco`), accepter l'URL de retour
   `https://bosco.cdv-ardennes.fr/oidc/check` et l'URL de déconnexion
   `https://bosco.cdv-ardennes.fr/`. Le realm doit vérifier les adresses e-mail :
