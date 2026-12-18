@@ -57,7 +57,7 @@ for (const theme of ['light', 'dark']) {
         await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
 
         // The public pages, without a session.
-        await page.goto('/login');
+        await page.goto('/connexion/echec');
         await check(page, phone);
         await page.goto('/offline');
         await check(page, phone);

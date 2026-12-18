@@ -7,7 +7,6 @@ import { expect, type Page } from '@playwright/test';
 export const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres';
 export const ADMIN = 'cvvfcm@example.com';
 export const MEMBER = 'membre-cvvfcm@example.com';
-const PASSWORD = '!ChangeMe!';
 
 /**
  * The debug toolbar of the dev environment covers the bottom of the page, and is not part of the app: the page hides
@@ -23,12 +22,12 @@ export async function hideDebugToolbar(page: Page): Promise<void> {
     });
 }
 
-export async function logIn(page: Page, email: string): Promise<void> {
-    await page.goto('/login');
-    await page.getByLabel('Adresse e-mail').fill(email);
-    await page.getByLabel('Mot de passe').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
+/**
+ * Logs a user of the fixtures in with the route of the dev environment, without Coupée (ADR 0034).
+ */
+export async function logIn(page: Page, email: string, home: string = `${ASSOCIATION}/tableau-de-bord`): Promise<void> {
+    await page.goto(`/_dev/connexion/${email}`);
+    await expect(page).toHaveURL(home);
 }
 
 /**

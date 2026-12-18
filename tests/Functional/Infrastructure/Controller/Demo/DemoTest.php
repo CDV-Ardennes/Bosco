@@ -129,16 +129,6 @@ final class DemoTest extends WebTestCase
         self::assertResponseRedirects('/');
     }
 
-    public function testTheLogoutOfAnotherAssociationGoesToTheLoginPage(): void
-    {
-        $this->client->loginUser(UserFactory::createOne(['association' => AssociationFactory::createOne(['name' => 'Club de voile'])]));
-        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
-
-        $this->client->submit($crawler->filter('form[action="/logout"]')->form());
-
-        self::assertResponseRedirects('/login');
-    }
-
     private function authenticatedUser(): ?User
     {
         $user = self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUser();

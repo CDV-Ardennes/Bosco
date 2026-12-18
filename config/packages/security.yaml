@@ -31,19 +31,29 @@ security:
             provider: app_users
             access_token:
                 token_handler: App\Infrastructure\Security\McpAccessTokenHandler
+        # The users log in with Coupée, the SSO of the CDV Ardennes (ADR 0034). It authenticates them only: their email
+        # matches a local user, which holds the role and the association.
         main:
             lazy: true
             provider: app_users
             user_checker_on_refresh: true
-            form_login:
-                login_path: login
-                check_path: login
+            entry_point: App\Infrastructure\Security\LoginEntryPoint
+            oidc_login:
+                provider_uri: '%env(OIDC_PROVIDER_URI)%'
+                client_id: '%env(OIDC_CLIENT_ID)%'
+                http_client: oidc.client
+                client_authentication:
+                    client_secret_basic: '%env(OIDC_CLIENT_SECRET)%'
+                scope: [openid, email, profile]
+                user_identifier_claim: email
+                check_path: /oidc/check
                 default_target_path: dashboard
-                enable_csrf: true
+                failure_path: login_failed
+                enable_end_session: true
+                post_logout_redirect_path: landing
             logout:
                 enable_csrf: true
-                target: login
-            login_throttling: ~
+                target: landing
 
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).
@@ -51,7 +61,9 @@ security:
     # URLs of equipment and units (ADR 0029), the contact form of the platform (ADR 0031), and the pages of the public site
     # and the login to the demo (ADR 0033).
     access_control:
-        - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # The login with Coupée and its failure page (ADR 0034). The route of the dev login exists in dev only.
+        - { path: ^/(login|connexion/echec|oidc/(start|check))$, roles: PUBLIC_ACCESS }
+        - { path: ^/_dev/connexion/, roles: PUBLIC_ACCESS }
         - { path: ^/(fonctionnalites|tarifs|demo)?$, roles: PUBLIC_ACCESS }
         - { path: ^/contact(/merci)?$, roles: PUBLIC_ACCESS }
         # The files of the installable app (ADR 0025): the browser fetches them without the session.
@@ -61,6 +73,12 @@ security:
         # Association slugs are lowercase, so "E" and "U" are never slugs.
         - { path: ^/[EU]/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
+
+# Every call to Coupée: discovery, keys, token and UserInfo. The tests replace it with tests/Support/FakeOidcProvider.
+http_client:
+    scoped_clients:
+        oidc.client:
+            base_uri: '%env(OIDC_PROVIDER_URI)%'
 
 when@test:
     security:

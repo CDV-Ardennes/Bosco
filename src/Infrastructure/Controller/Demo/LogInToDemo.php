@@ -46,7 +46,7 @@ final readonly class LogInToDemo
 
         $admin = $this->userRepository->listAdminsByAssociation($association->id)[0]
             ?? throw new NotFoundHttpException('The demo association has no admin.');
-        $this->security->login($admin, 'form_login', 'main');
+        $this->security->login($admin, 'oidc_login', 'main');
 
         return new RedirectResponse($this->urls->generate('association_dashboard', ['slug' => $association->slug->value]), Response::HTTP_SEE_OTHER);
     }

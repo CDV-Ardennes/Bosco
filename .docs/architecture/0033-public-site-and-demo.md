@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-16
+- Amended: 2026-12-18 (login with Coupée, ADR 0034)
 
 ## Context
 
@@ -48,7 +49,8 @@ in the production database, so it must never touch another association.
   association with `Security::login()`, then opens its dashboard. Every visitor
   shares this account, and sees the changes of the others.
 - A page of the demo association shows a banner. The logout of the demo goes
-  back to `/` (`DemoLogoutListener`), not to the login form.
+  back to `/`, like every logout since ADR 0034. The demo session has no ID
+  token, so the logout doesn't go through Coupée.
 
 ### Restrictions of the demo
 
@@ -70,9 +72,9 @@ in the production database, so it must never touch another association.
 - `Application/Demo/CreateSkiClub` creates the ski club and its data with the
   domain constructors, the repositories and the use cases, without Foundry,
   which is installed in dev and test only. `AppStory` calls it too, so that the
-  fixtures and the demo stay the same. Its users get one password hash: the
-  fixtures give the known password of the fixtures, the reset a random one, so
-  that nobody logs in to the demo with the login form.
+  fixtures and the demo stay the same. Since ADR 0034, nobody logs in with a
+  password: the users of the demo have `example.com` addresses, which no
+  account of Coupée can verify.
 - `bin/console app:demo:reset` (`Application/Demo/ResetDemoAssociation`)
   deletes the association, and every row of the association with it, then
   creates it again, in one transaction. Every table of an association has a

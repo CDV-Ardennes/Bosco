@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { logIn, MEMBER } from './support';
 
 /*
  * The dialog of the status comment (ADR 0012), in a browser. The functional tests cover the posted comment and the
@@ -8,11 +9,7 @@ import { expect, test } from '@playwright/test';
 const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres';
 
 test('a member sends a unit to maintenance with a status comment', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Adresse e-mail').fill('membre-cvvfcm@example.com');
-    await page.getByLabel('Mot de passe').fill('!ChangeMe!');
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
+    await logIn(page, MEMBER);
 
     await page.goto(`${ASSOCIATION}/materiel`);
     await page.getByRole('link', { name: /Lasers XD régate/ }).first().click();
