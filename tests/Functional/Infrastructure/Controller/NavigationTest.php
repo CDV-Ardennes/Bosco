@@ -72,6 +72,30 @@ final class NavigationTest extends WebTestCase
         );
     }
 
+    /**
+     * The navigation has no room left on a laptop screen (ADR 0025): the club block opens the menu of the association.
+     */
+    public function testTheClubBlockOpensTheMembersForAnAdmin(): void
+    {
+        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+
+        $crawler = $this->client->request('GET', '/club-de-voile/membres');
+
+        self::assertSame('club-menu', $crawler->filter('.sidebar__club')->attr('popovertarget'));
+        self::assertSame('page', $crawler->filter('.sidebar__club')->attr('aria-current'));
+        self::assertSame('page', $crawler->filter('#club-menu a[href="/club-de-voile/membres"]')->attr('aria-current'));
+    }
+
+    public function testTheClubBlockOpensNothingForAMember(): void
+    {
+        $this->logInMember();
+
+        $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        self::assertSelectorExists('div.sidebar__club');
+        self::assertSelectorNotExists('#club-menu');
+    }
+
     public function testTheValuationIsTheOnlyCurrentPageOnTheValuationScreen(): void
     {
         $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));

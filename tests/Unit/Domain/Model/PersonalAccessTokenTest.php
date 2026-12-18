@@ -39,7 +39,7 @@ final class PersonalAccessTokenTest extends TestCase
     {
         $this->expectException(PersonalAccessTokenException::class);
 
-        PersonalAccessToken::issue(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin', 'hash'), 'Chatbot', 'hash', null);
+        PersonalAccessToken::issue(User::superAdmin(new Email('admin@example.com'), 'Super', 'Admin'), 'Chatbot', 'hash', null);
     }
 
     public function testTheLabelCannotBeEmpty(): void
@@ -111,6 +111,6 @@ final class PersonalAccessTokenTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
 
-        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        return User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe');
     }
 }

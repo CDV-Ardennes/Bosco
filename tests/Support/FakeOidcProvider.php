@@ -11,6 +11,7 @@ use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Psr\Container\ContainerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Clock\Clock;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -118,7 +119,8 @@ final class FakeOidcProvider
 
     private function idToken(): string
     {
-        $now = time();
+        // The clock of Symfony, which the authenticator checks the token with: a test can mock the time.
+        $now = Clock::get()->now()->getTimestamp();
         $payload = json_encode([
             'iss' => self::ISSUER,
             'aud' => self::CLIENT_ID,

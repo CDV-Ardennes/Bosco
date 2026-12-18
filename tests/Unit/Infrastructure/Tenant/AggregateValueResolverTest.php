@@ -15,6 +15,8 @@ use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\PersonalAccessTokenRepository;
+use App\Domain\Repository\UserRepository;
+use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\InventoryId;
@@ -25,12 +27,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 #[CoversClass(AggregateValueResolver::class)]
 final class AggregateValueResolverTest extends InventoryUseCaseTestCase
 {
     private Equipment $equipment;
     private Inventory $inventory;
+    private User $member;
     private AggregateValueResolver $resolver;
 
     protected function setUp(): void
@@ -46,6 +50,9 @@ final class AggregateValueResolverTest extends InventoryUseCaseTestCase
         );
         $inventoryRepository = self::createStub(InventoryRepository::class);
         $inventoryRepository->method('get')->willReturn($this->inventory);
+        $this->member = User::forAssociation($this->equipment->association, new Email('jane@example.com'));
+        $userRepository = self::createStub(UserRepository::class);
+        $userRepository->method('get')->willReturn($this->member);
 
         $this->resolver = new AggregateValueResolver(
             new AssociationValueResolver($associationRepository),
@@ -56,6 +63,7 @@ final class AggregateValueResolverTest extends InventoryUseCaseTestCase
             self::createStub(MaintenanceRepository::class),
             self::createStub(MaintenanceOperationRepository::class),
             self::createStub(PersonalAccessTokenRepository::class),
+            $userRepository,
         );
     }
 
@@ -89,9 +97,23 @@ final class AggregateValueResolverTest extends InventoryUseCaseTestCase
         $this->resolver->resolve($this->request(['id' => (string) EquipmentId::create()]), self::argument('equipment', Equipment::class));
     }
 
+    public function testItResolvesAMemberOfTheAssociation(): void
+    {
+        $resolved = $this->resolver->resolve($this->request(['id' => (string) $this->member->id]), self::argument('member', User::class));
+
+        self::assertSame([$this->member], $resolved);
+    }
+
+    public function testItLeavesTheLoggedInUserToSymfony(): void
+    {
+        $argument = new ArgumentMetadata('user', User::class, false, false, null, attributes: [new CurrentUser()]);
+
+        self::assertSame([], $this->resolver->resolve($this->request(['id' => (string) $this->member->id]), $argument));
+    }
+
     public function testItIgnoresAnArgumentOfAnotherTypeOrARouteWithoutId(): void
     {
-        self::assertSame([], $this->resolver->resolve($this->request(['id' => (string) $this->equipment->id]), self::argument('user', User::class)));
+        self::assertSame([], $this->resolver->resolve($this->request(['id' => (string) $this->equipment->id]), self::argument('date', \DateTimeImmutable::class)));
         self::assertSame([], $this->resolver->resolve($this->request([]), self::argument('equipment', Equipment::class)));
     }
 

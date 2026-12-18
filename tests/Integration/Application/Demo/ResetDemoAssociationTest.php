@@ -48,7 +48,7 @@ final class ResetDemoAssociationTest extends KernelTestCase
 
     public function testItCreatesTheDemoDataAgainAndEmptiesTheChatUsage(): void
     {
-        $old = ($this->reset)(new Slug(self::SLUG), 'hash', create: true);
+        $old = ($this->reset)(new Slug(self::SLUG), create: true);
         $oldId = (string) $old->id;
         $admin = UserFactory::createOne(['association' => $old]);
         $conversation = Conversation::start($admin);
@@ -57,7 +57,7 @@ final class ResetDemoAssociationTest extends KernelTestCase
         $this->photoStorage->store($oldId.'/equipment/photo.png', 'png');
         $this->em->clear();
 
-        $new = ($this->reset)(new Slug(self::SLUG), 'hash');
+        $new = ($this->reset)(new Slug(self::SLUG));
 
         self::assertNotSame($oldId, (string) $new->id);
         self::assertSame(self::SLUG, $new->slug->value);
@@ -77,13 +77,13 @@ final class ResetDemoAssociationTest extends KernelTestCase
 
     public function testItLeavesTheRowsAndThePhotosOfAnotherAssociationUntouched(): void
     {
-        ($this->reset)(new Slug(self::SLUG), 'hash', create: true);
+        ($this->reset)(new Slug(self::SLUG), create: true);
         $other = AssociationFactory::createOne(['name' => 'Club de voile']);
         UserFactory::createOne(['association' => $other]);
         $this->photoStorage->store($other->id.'/equipment/photo.png', 'png');
         $this->em->clear();
 
-        ($this->reset)(new Slug(self::SLUG), 'hash');
+        ($this->reset)(new Slug(self::SLUG));
 
         self::assertSame(['club-de-voile', 'ski-club-de-lanildut'], $this->connection->fetchFirstColumn('SELECT slug FROM association ORDER BY slug'));
         self::assertEquals(1, $this->connection->fetchOne('SELECT COUNT(*) FROM app_user WHERE association_id = ?', [(string) $other->id]));
@@ -95,7 +95,7 @@ final class ResetDemoAssociationTest extends KernelTestCase
         AssociationFactory::createOne(['name' => 'Club de voile']);
 
         try {
-            ($this->reset)(new Slug(self::SLUG), 'hash');
+            ($this->reset)(new Slug(self::SLUG));
             self::fail('The reset of an unknown slug must fail.');
         } catch (AssociationException) {
         }
@@ -108,7 +108,7 @@ final class ResetDemoAssociationTest extends KernelTestCase
         AssociationFactory::createOne(['name' => 'Club de voile']);
 
         try {
-            ($this->reset)(new Slug('club-de-voile'), 'hash');
+            ($this->reset)(new Slug('club-de-voile'));
             self::fail('The reset must refuse a slug that is not the slug of the demo.');
         } catch (\UnexpectedValueException) {
         }

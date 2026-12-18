@@ -1,0 +1,56 @@
+{#
+ # A member of the association. An admin outside the demo changes the role of the other members and removes them
+ # (MemberVoter). The removal asks for a confirmation in a dialog, which the button opens with the invoker commands of
+ # HTML: no JavaScript.
+ #}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ member.displayName }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('member_index', {slug: association.slug.value}) }}">{{ 'member.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <h1>{{ member.displayName }}</h1>
+    </header>
+
+    <dl class="plate">
+        <dt>{{ 'member.field.email'|trans }}</dt>
+        <dd>{{ member.email.value }}</dd>
+        <dt>{{ 'member.field.role'|trans }}</dt>
+        <dd>{{ ('member.role.' ~ member.role.value)|trans }}</dd>
+        <dt>{{ 'member.field.last_login_at'|trans }}</dt>
+        <dd>{{ member.lastLoginAt ? member.lastLoginAt|date('d/m/Y H:i') : 'member.never_logged_in'|trans }}</dd>
+        <dt>{{ 'member.field.created_at'|trans }}</dt>
+        <dd>{{ member.createdAt|date('d/m/Y H:i') }}</dd>
+    </dl>
+
+    {% if member.id.equals(app.user.id) %}
+        <p class="help-text">{{ 'member.edit.self'|trans }}</p>
+    {% elseif is_granted('MEMBER_MANAGE', association) %}
+        <section class="section" aria-labelledby="role-title">
+            <h2 id="role-title">{{ 'member.edit.role_title'|trans }}</h2>
+            {{ form_start(form, {attr: {class: 'plate form'}}) }}
+                {{ form_rest(form) }}
+                {{ include('form/_actions.html.twig', {submit_label: 'member.action.change_role'|trans}) }}
+            {{ form_end(form) }}
+        </section>
+
+        <div class="danger-zone">
+            <p>{{ 'member.edit.remove_help'|trans }}</p>
+            <button class="button button--danger" type="button" commandfor="remove-member" command="show-modal">{{ 'member.action.remove'|trans }}</button>
+        </div>
+
+        <dialog class="dialog" id="remove-member" aria-labelledby="remove-member-title">
+            <h2 class="dialog__title" id="remove-member-title">{{ 'member.remove.title'|trans({'%name%': member.displayName}) }}</h2>
+            <p>{{ 'member.remove.text'|trans }}</p>
+            <form method="post" action="{{ path('member_delete', {slug: association.slug.value, id: member.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <div class="dialog__actions">
+                    <button class="button button--danger" type="submit">{{ 'member.action.remove'|trans }}</button>
+                    <button class="button button--secondary" type="button" commandfor="remove-member" command="close">{{ 'form.cancel'|trans }}</button>
+                </div>
+            </form>
+        </dialog>
+    {% endif %}
+{% endblock %}

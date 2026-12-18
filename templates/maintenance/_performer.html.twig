@@ -1,6 +1,6 @@
 {# The performer of a maintenance: a member, a typed name, or nothing when the member is deleted. #}
 {%- if maintenance.performer -%}
-    {{ maintenance.performer.firstName }} {{ maintenance.performer.lastName }}
+    {{ maintenance.performer.displayName }}
 {%- elseif maintenance.performerName -%}
     {{ maintenance.performerName }}
 {%- else -%}

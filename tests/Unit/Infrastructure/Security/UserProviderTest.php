@@ -22,7 +22,7 @@ final class UserProviderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
+        $this->admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin');
         $userRepository = self::createStub(UserRepository::class);
         $userRepository->method('findByEmail')->willReturnCallback(
             fn (Email $email): ?User => 'admin@example.com' === $email->value ? $this->admin : null,

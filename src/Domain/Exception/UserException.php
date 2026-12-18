@@ -13,9 +13,19 @@ final class UserException extends \DomainException implements Exception
         return new self(\sprintf('User "%s" not found in association "%s".', $id, $associationId));
     }
 
-    public static function emptyName(): self
+    public static function cannotChangeOwnRole(): self
     {
-        return new self('The first name and the last name of a user cannot be empty.');
+        return new self('A user cannot change their own role.');
+    }
+
+    public static function cannotRemoveSelf(): self
+    {
+        return new self('A user cannot remove themself from their association.');
+    }
+
+    public static function lastAdmin(): self
+    {
+        return new self('The last admin of an association cannot be demoted or removed.');
     }
 
     public static function superAdminCannotBelongToAssociation(): self

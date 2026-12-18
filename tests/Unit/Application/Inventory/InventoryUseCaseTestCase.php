@@ -54,7 +54,7 @@ abstract class InventoryUseCaseTestCase extends EquipmentUseCaseTestCase
 
     protected static function user(Equipment $equipment): User
     {
-        return User::forAssociation($equipment->association, new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        return User::forAssociation($equipment->association, new Email('jane@example.com'), 'Jane', 'Doe');
     }
 
     protected static function quantity(int $quantity = 24): Equipment

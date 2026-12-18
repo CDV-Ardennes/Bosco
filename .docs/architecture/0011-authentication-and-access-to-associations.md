@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-10
 - Amended: 2026-12-18 (ADR 0034 replaces the login section)
+- Amended: 2026-12-18 (the association admins manage the members, issue #91)
 
 ## Context
 
@@ -50,6 +51,37 @@ version.
 - The platform controllers have `#[IsGranted('ROLE_SUPER_ADMIN')]` on their
   class. `access_control` doesn't protect `^/admin` by path, because an
   association with the slug `admin` would then be refused to its members.
+
+### Members of an association
+
+Added for issue #91. Until then, only the fixtures created users.
+
+- The admins of an association manage its members at `/{slug}/membres`: the
+  list, `/{slug}/membres/new` to add a member, and `/{slug}/membres/{id}` to
+  change the role of a member or to remove them. The list and the page of a
+  member have `#[IsGranted(AssociationVoter::ADMIN)]`. The link to the list is
+  in the menu of the club block (ADR 0025).
+- The changes need `MemberVoter::MANAGE` (`MEMBER_MANAGE`): an admin of this
+  association, outside the demo (ADR 0033).
+- A new member has an email and a role (member or admin). The association is
+  the one of the admin. The email is unique on the whole platform (ADR 0003):
+  the `#[UniqueEmail]` constraint of the form refuses a used email with the
+  same message, whatever the association of its user, so the message tells
+  nothing about another association (ADR 0009).
+- Bosco sends a welcome email to the new member, with the link to `/login`
+  (ADR 0034). The email is sent synchronously, after the member is saved. When
+  Mailer fails, the error is logged and the member stays.
+- A user can't change their own role, nor remove themself. The last admin of
+  the association can't be demoted nor removed. The `User` entity checks these
+  rules, with the number of admins that the use case gives.
+- A removal asks for a confirmation in a `<dialog>`, which the button opens
+  with the invoker commands of HTML (`commandfor`, `command="show-modal"`),
+  without JavaScript. The removal deletes the user: the database keeps the
+  audit log entries, the maintenances and the inventories without them, and
+  deletes their access tokens and conversations.
+- A person who belongs to two associations still needs two accounts, with two
+  emails. The email of a member can't be changed: the admin removes the member
+  and adds them again.
 
 ### Navigation
 

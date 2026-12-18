@@ -15,11 +15,11 @@ erDiagram
     app_user {
         UUID id PK
         VARCHAR(180) email UK
-        VARCHAR(255) password
-        VARCHAR(100) first_name
-        VARCHAR(100) last_name
+        VARCHAR(100) first_name "nullable"
+        VARCHAR(100) last_name "nullable"
         VARCHAR(32) role
         UUID association_id FK "nullable, ON DELETE CASCADE"
+        TIMESTAMP last_login_at "nullable"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }

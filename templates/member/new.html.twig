@@ -1,0 +1,16 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'member.new.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set index_path = path('member_index', {slug: association.slug.value}) %}
+    <a class="back-link" href="{{ index_path }}">{{ 'member.action.back'|trans }}</a>
+
+    <h1>{{ 'member.new.title'|trans }}</h1>
+    <p class="help-text">{{ 'member.new.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'member.action.add'|trans, cancel_path: index_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

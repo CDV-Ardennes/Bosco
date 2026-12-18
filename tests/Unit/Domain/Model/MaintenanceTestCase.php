@@ -55,6 +55,6 @@ abstract class MaintenanceTestCase extends TestCase
 
     protected function member(?Association $association = null): User
     {
-        return User::forAssociation($association ?? $this->association, new Email('lea@example.com'), 'Léa', 'Martin', 'hash');
+        return User::forAssociation($association ?? $this->association, new Email('lea@example.com'), 'Léa', 'Martin');
     }
 }

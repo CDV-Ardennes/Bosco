@@ -58,7 +58,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         self::assertSame('john@example.com', $loaded->email->value);
         self::assertSame('John', $loaded->firstName);
         self::assertSame('Doe', $loaded->lastName);
-        self::assertSame('hash', $loaded->getPassword());
+        self::assertNull($loaded->lastLoginAt);
         self::assertSame(Role::AssociationAdmin, $loaded->role);
         self::assertSame((string) $association->id, (string) $loaded->association?->id);
         self::assertTrue($this->em->getUnitOfWork()->isUninitializedObject($loaded->association), 'Reading the association id loaded the association.');
@@ -80,7 +80,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     public function testASuperAdminIsNotFoundInAnAssociation(): void
     {
         $association = $this->association('Club de voile');
-        $admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
+        $admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin');
         $this->repository->save($admin);
 
         $this->expectException(UserException::class);
@@ -94,13 +94,15 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         $this->member($association, 'zoe@example.com', 'Zoé', 'Martin');
         $this->member($association, 'alice@example.com', 'Alice', 'Martin');
         $this->member($association, 'bob@example.com', 'Bob', 'Durand');
+        $this->member($association, 'new-b@example.com', null, null);
+        $this->member($association, 'new-a@example.com', null, null);
         $this->member($this->association('Club de tennis'), 'other@example.com');
-        $this->repository->save(User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash'));
+        $this->repository->save(User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin'));
 
         $users = $this->repository->listByAssociation($association->id);
 
         self::assertSame(
-            ['bob@example.com', 'alice@example.com', 'zoe@example.com'],
+            ['bob@example.com', 'alice@example.com', 'zoe@example.com', 'new-a@example.com', 'new-b@example.com'],
             array_map(static fn (User $user): string => $user->email->value, $users),
         );
     }
@@ -123,7 +125,7 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
 
     public function testItFindsAUserByEmailAcrossAssociations(): void
     {
-        $admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash');
+        $admin = User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin');
         $this->repository->save($admin);
         $member = $this->member($this->association('Club de voile'), 'john@example.com');
 
@@ -141,11 +143,42 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         $this->member($this->association('Club de tennis'), 'john@example.com');
     }
 
+    public function testItRoundTripsTheNamesAndTheLastLoginOfCoupee(): void
+    {
+        $user = $this->member($this->association('Club de voile'), 'john@example.com', null, null);
+        $user->recordLogin('Jean', 'Dupont', new \DateTimeImmutable('2026-12-18 09:30:00'));
+        $this->repository->save($user);
+        $this->em->clear();
+
+        $loaded = $this->repository->findByEmail(new Email('john@example.com'));
+
+        self::assertNotNull($loaded);
+        self::assertSame('Jean', $loaded->firstName);
+        self::assertSame('Dupont', $loaded->lastName);
+        self::assertEquals(new \DateTimeImmutable('2026-12-18 09:30:00'), $loaded->lastLoginAt);
+    }
+
+    public function testRemovingAMemberKeepsTheirAuditLogEntriesWithoutThem(): void
+    {
+        $association = $this->association('Club de voile');
+        $user = $this->member($association, 'john@example.com');
+        $connection = $this->em->getConnection();
+        $connection->executeStatement(
+            "INSERT INTO audit_log (id, association_id, actor_id, action, target_type, target_id, changes, occurred_at) VALUES (gen_random_uuid(), ?, ?, 'category.created', 'category', gen_random_uuid(), '{}', NOW())",
+            [(string) $association->id, (string) $user->id],
+        );
+
+        $this->repository->remove($user);
+
+        self::assertNull($this->repository->findByEmail(new Email('john@example.com')));
+        self::assertSame([null], $connection->fetchFirstColumn('SELECT actor_id FROM audit_log WHERE action = ?', ['category.created']));
+    }
+
     public function testDeletingAnAssociationDeletesItsMembers(): void
     {
         $association = $this->association('Club de voile');
         $this->member($association, 'john@example.com');
-        $this->repository->save(User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin', 'hash'));
+        $this->repository->save(User::superAdmin(new Email('admin@example.com'), 'Ada', 'Admin'));
         $connection = $this->em->getConnection();
 
         $connection->executeStatement('DELETE FROM association WHERE id = ?', [(string) $association->id]);
@@ -164,11 +197,11 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
     private function member(
         Association $association,
         string $email,
-        string $firstName = 'John',
-        string $lastName = 'Doe',
+        ?string $firstName = 'John',
+        ?string $lastName = 'Doe',
         Role $role = Role::User,
     ): User {
-        $user = User::forAssociation($association, new Email($email), $firstName, $lastName, 'hash', $role);
+        $user = User::forAssociation($association, new Email($email), $firstName, $lastName, $role);
         $this->repository->save($user);
 
         return $user;

@@ -39,7 +39,7 @@ final class InventoryTest extends TestCase
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
         $this->association = Association::register('Club de voile', $slugGenerator);
-        $this->user = User::forAssociation($this->association, new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        $this->user = User::forAssociation($this->association, new Email('jane@example.com'), 'Jane', 'Doe');
     }
 
     public function testASessionStartsInProgressOnTheEquipment(): void
@@ -210,7 +210,7 @@ final class InventoryTest extends TestCase
     public function testADraftChangesAndIsValidated(): void
     {
         $clock = self::mockTime('2026-12-13 10:00:00');
-        $other = User::forAssociation($this->association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $other = User::forAssociation($this->association, new Email('john@example.com'), 'John', 'Doe');
         $inventory = Inventory::start($this->quantity(), null);
         $sheet = $inventory->recordSheet(null, 22, null, null, $this->user);
         $clock->sleep(60);

@@ -98,7 +98,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
     public function testTheEntryReferencesTheLoggedInUser(): void
     {
         $association = $this->association();
-        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
         $this->logIn($user);
 
@@ -123,17 +123,17 @@ final class LifecycleEventListenerTest extends KernelTestCase
         );
     }
 
-    public function testAChangeOfTheTimestampOrOfThePasswordOnlyWritesNothing(): void
+    public function testAChangeOfTheTimestampOrOfTheLastLoginOnlyWritesNothing(): void
     {
         $category = $this->category($this->association(), ProcessingMode::Individual);
-        $user = User::forAssociation($category->association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($category->association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
         $clock = self::mockTime();
         $clock->sleep(60);
 
         $entries = $this->newEntries(function () use ($category, $user): void {
             $category->rename('Catégorie');
-            $user->changePassword('new-hash');
+            $user->recordLogin('John', 'Doe', new \DateTimeImmutable());
             $this->em->flush();
         });
 
@@ -142,7 +142,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
     public function testAPersonalAccessTokenIsFollowedWithoutItsHashOrItsUses(): void
     {
-        $user = User::forAssociation($this->association(), new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($this->association(), new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
         $repository = self::getContainer()->get(PersonalAccessTokenRepository::class);
         $token = PersonalAccessToken::issue($user, 'Chatbot', PersonalAccessToken::hash('secret'), null);
@@ -217,7 +217,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
         $unit = $equipment->addUnit('M1', EquipmentState::InService);
         $this->equipmentRepository->save($equipment);
-        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
         $inventoryRepository = self::getContainer()->get(InventoryRepository::class);
         $inventory = Inventory::start($equipment, $user);
@@ -253,7 +253,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
         $unit = $equipment->addUnit('M1', EquipmentState::InService);
         $this->equipmentRepository->save($equipment);
-        $member = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $member = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($member);
         $defectReportRepository = self::getContainer()->get(DefectReportRepository::class);
         $report = DefectReport::submit($equipment, $unit, 'Torn strap', 'Torn.', new Reporter('Camille', 'Martin', new Email('camille@example.com')));
@@ -329,7 +329,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $category = $this->category($association, ProcessingMode::Individual);
         $equipment = Equipment::individual($category, new EquipmentDetails('Minibus', new \DateTimeImmutable('2024-03-15')), null, EquipmentState::Planned);
         $this->equipmentRepository->save($equipment);
-        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
 
         $entries = $this->newEntries(function () use ($equipment, $category, $user): void {
@@ -354,7 +354,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $association = $this->association();
         $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
         $unit = $equipment->addUnit('M1', EquipmentState::InService);
-        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe', 'hash');
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
         $this->userRepository->save($user);
         $inventoryRepository = self::getContainer()->get(InventoryRepository::class);
         $inventory = Inventory::start($equipment, $user);

@@ -70,19 +70,16 @@ final readonly class CreateSkiClub
     ) {
     }
 
-    /**
-     * @param string $hashedPassword the password of every user of the club, already hashed
-     */
-    public function __invoke(string $hashedPassword): Association
+    public function __invoke(): Association
     {
         $association = Association::register(self::NAME, $this->slugGenerator);
         $association->changeChatTokenQuota(1);
         $this->associationRepository->save($association);
 
-        $admin = $this->user($association, self::ADMIN_EMAIL, 'Anne', 'Le Bihan', $hashedPassword, Role::AssociationAdmin);
-        $this->user($association, self::MEMBER_EMAIL, 'Yann', 'Kerjean', $hashedPassword);
-        $this->user($association, 'mael.le-goff@example.com', 'Maël', 'Le Goff', $hashedPassword);
-        $this->user($association, 'soizic.tanguy@example.com', 'Soizic', 'Tanguy', $hashedPassword);
+        $admin = $this->user($association, self::ADMIN_EMAIL, 'Anne', 'Le Bihan', Role::AssociationAdmin);
+        $this->user($association, self::MEMBER_EMAIL, 'Yann', 'Kerjean');
+        $this->user($association, 'mael.le-goff@example.com', 'Maël', 'Le Goff');
+        $this->user($association, 'soizic.tanguy@example.com', 'Soizic', 'Tanguy');
 
         $plots = $this->category($association, 'Plots d’entraînement', ProcessingMode::Quantity);
         $lifeJackets = $this->category($association, 'Gilets de sauvetage', ProcessingMode::Pooled, 'Gilets numérotés, toutes tailles.', [
@@ -131,9 +128,9 @@ final readonly class CreateSkiClub
         return $association;
     }
 
-    private function user(Association $association, string $email, string $firstName, string $lastName, string $hashedPassword, Role $role = Role::User): User
+    private function user(Association $association, string $email, string $firstName, string $lastName, Role $role = Role::User): User
     {
-        $user = User::forAssociation($association, new Email($email), $firstName, $lastName, $hashedPassword, $role);
+        $user = User::forAssociation($association, new Email($email), $firstName, $lastName, $role);
         $this->userRepository->save($user);
 
         return $user;

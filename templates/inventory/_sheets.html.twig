@@ -14,7 +14,7 @@
             <tr>
                 <td data-label="{{ 'inventory.sheet.field.item'|trans }}"><a href="{{ path('inventory_sheet_edit', sheet_params) }}">{{ sheet.unit ? sheet.unit.label : equipment.name }}</a></td>
                 <td data-label="{{ 'inventory.sheet.field.result'|trans }}">{{ include('inventory/_result.html.twig') }}</td>
-                <td data-label="{{ 'inventory.sheet.field.actor'|trans }}">{{ sheet.actor ? sheet.actor.firstName ~ ' ' ~ sheet.actor.lastName : '' }}</td>
+                <td data-label="{{ 'inventory.sheet.field.actor'|trans }}">{{ sheet.actor ? sheet.actor.displayName : '' }}</td>
                 <td data-label="{{ 'inventory.sheet.field.photo'|trans }}">{% if sheet.photoPath %}<a href="{{ path('inventory_sheet_photo', sheet_params) }}">{{ 'inventory.sheet.action.photo'|trans }}</a>{% endif %}</td>
             </tr>
         {% endfor %}

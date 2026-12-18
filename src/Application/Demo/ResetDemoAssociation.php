@@ -27,16 +27,15 @@ final readonly class ResetDemoAssociation
     }
 
     /**
-     * @param string $hashedPassword the password of the users of the new association, already hashed
-     * @param bool   $create         whether to create the association when no association has the slug
+     * @param bool $create whether to create the association when no association has the slug
      *
      * @throws AssociationException      when no association has the slug, and $create is false
      * @throws \UnexpectedValueException when the new association gets another slug: nothing changes
      */
-    public function __invoke(Slug $slug, string $hashedPassword, bool $create = false): Association
+    public function __invoke(Slug $slug, bool $create = false): Association
     {
         $oldId = null;
-        $association = $this->transactionRunner->run(function () use ($slug, $hashedPassword, $create, &$oldId): Association {
+        $association = $this->transactionRunner->run(function () use ($slug, $create, &$oldId): Association {
             try {
                 $old = $this->associationRepository->getBySlug($slug);
                 $oldId = $old->id;
@@ -47,7 +46,7 @@ final readonly class ResetDemoAssociation
                 }
             }
 
-            $association = ($this->createSkiClub)($hashedPassword);
+            $association = ($this->createSkiClub)();
             if ($association->slug->value !== $slug->value) {
                 throw new \UnexpectedValueException(\sprintf('The demo association gets the slug "%s", not "%s".', $association->slug->value, $slug->value));
             }

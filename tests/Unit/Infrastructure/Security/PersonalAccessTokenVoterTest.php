@@ -56,7 +56,7 @@ final class PersonalAccessTokenVoterTest extends TestCase
 
     private static function user(Association $association, string $email, Role $role = Role::User): User
     {
-        return User::forAssociation($association, new Email($email), 'Jane', 'Doe', 'hash', $role);
+        return User::forAssociation($association, new Email($email), 'Jane', 'Doe', $role);
     }
 
     private static function association(string $slug): Association

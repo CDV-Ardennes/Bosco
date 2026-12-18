@@ -30,7 +30,7 @@ final readonly class NewDraftInventorySheetNotification implements AssociationNo
     {
         $parameters = [
             '%equipment%' => $inventory->equipment->name,
-            '%author%' => null === $sheet->actor ? '' : $sheet->actor->firstName.' '.$sheet->actor->lastName,
+            '%author%' => null === $sheet->actor ? '' : $sheet->actor->displayName(),
         ];
         if (null !== $sheet->unit) {
             $parameters['%unit%'] = $sheet->unit->label;

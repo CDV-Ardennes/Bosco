@@ -30,7 +30,7 @@ final readonly class DoctrineUserRepository implements UserRepository
     {
         return $this->em->getRepository(User::class)->findBy(
             ['association' => $associationId],
-            ['lastName' => 'ASC', 'firstName' => 'ASC'],
+            ['lastName' => 'ASC', 'firstName' => 'ASC', 'email' => 'ASC'],
         );
     }
 
@@ -50,6 +50,12 @@ final readonly class DoctrineUserRepository implements UserRepository
     public function save(User $user): void
     {
         $this->em->persist($user);
+        $this->em->flush();
+    }
+
+    public function remove(User $user): void
+    {
+        $this->em->remove($user);
         $this->em->flush();
     }
 }

@@ -176,7 +176,7 @@ final class ChatTurnRunnerTest extends TestCase
     {
         $slugGenerator = self::createStub(SlugGenerator::class);
         $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
-        $user = User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe', 'hash');
+        $user = User::forAssociation(Association::register('Club de voile', $slugGenerator), new Email('jane@example.com'), 'Jane', 'Doe');
         $conversation = Conversation::start($user);
         $conversation->ask('Bonjour');
 

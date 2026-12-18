@@ -54,7 +54,7 @@
             <dt>{{ 'inventory.sheet.field.status'|trans }}</dt>
             <dd>{{ ('inventory_sheet_status.' ~ sheet.status.value)|trans }}{% if sheet.validatedAt %} · {{ sheet.validatedAt|date('d/m/Y H:i') }}{% endif %}</dd>
             <dt>{{ 'inventory.sheet.field.actor'|trans }}</dt>
-            <dd>{{ sheet.actor ? sheet.actor.firstName ~ ' ' ~ sheet.actor.lastName : 'equipment.show.none'|trans }}</dd>
+            <dd>{{ sheet.actor ? sheet.actor.displayName : 'equipment.show.none'|trans }}</dd>
             {% if sheet.photoPath %}
                 <dt>{{ 'inventory.sheet.field.photo'|trans }}</dt>
                 <dd><img class="inventory-photo" src="{{ path('inventory_sheet_photo', inventory_params|merge({sheetId: sheet.id})) }}" alt="{{ 'inventory.sheet.photo_alt'|trans({'%item%': item}) }}"></dd>

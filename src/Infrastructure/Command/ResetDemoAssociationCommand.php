@@ -5,13 +5,11 @@ namespace App\Infrastructure\Command;
 
 use App\Application\Demo\ResetDemoAssociation;
 use App\Domain\Exception\AssociationException;
-use App\Domain\Model\User;
 use App\Infrastructure\Demo\DemoAssociation;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 /**
  * Resets the demo association set in DEMO_ASSOCIATION (ADR 0033). A CronJob of the Helm chart runs it every night.
@@ -22,7 +20,6 @@ final readonly class ResetDemoAssociationCommand
     public function __construct(
         private DemoAssociation $demoAssociation,
         private ResetDemoAssociation $resetDemoAssociation,
-        private PasswordHasherFactoryInterface $hashers,
     ) {
     }
 
@@ -38,11 +35,9 @@ final readonly class ResetDemoAssociationCommand
         }
 
         $slug = $this->demoAssociation->slug();
-        // Nobody logs in to the demo with the login form: every visitor goes through /demo.
-        $password = $this->hashers->getPasswordHasher(User::class)->hash(bin2hex(random_bytes(32)));
 
         try {
-            ($this->resetDemoAssociation)($slug, $password, $create);
+            ($this->resetDemoAssociation)($slug, $create);
         } catch (AssociationException) {
             $io->error(\sprintf('No association has the slug "%s". Run the command with --create to create it.', $slug->value));
 

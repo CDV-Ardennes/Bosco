@@ -1,9 +1,5 @@
 # yaml-language-server: $schema=../schema.json
 security:
-    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
-    password_hashers:
-        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
-
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
         app_users:
@@ -79,13 +75,3 @@ http_client:
     scoped_clients:
         oidc.client:
             base_uri: '%env(OIDC_PROVIDER_URI)%'
-
-when@test:
-    security:
-        password_hashers:
-            # Hashing is slow on purpose. The lowest costs keep the tests fast.
-            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
-                algorithm: auto
-                cost: 4
-                time_cost: 3
-                memory_cost: 10

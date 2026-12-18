@@ -17,7 +17,7 @@ interface UserRepository
     public function get(AssociationId $associationId, UserId $id): User;
 
     /**
-     * @return list<User>
+     * @return list<User> by last name, first name, then email: the users without a name come last
      */
     public function listByAssociation(AssociationId $associationId): array;
 
@@ -32,4 +32,6 @@ interface UserRepository
     public function findByEmail(Email $email): ?User;
 
     public function save(User $user): void;
+
+    public function remove(User $user): void;
 }

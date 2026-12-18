@@ -6,7 +6,7 @@
     <header class="page-header">
         <div>
             <h1>{{ 'admin.dashboard.title'|trans }}</h1>
-            <p class="page-header__context">{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName}) }}</p>
+            <p class="page-header__context">{{ 'dashboard.welcome'|trans({'%first_name%': app.user.firstName ?? app.user.displayName}) }}</p>
         </div>
     </header>
 

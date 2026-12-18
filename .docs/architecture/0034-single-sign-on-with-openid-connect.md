@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
+- Amended: 2026-12-18 (names and last login from Coupée, no password, issue #91)
 
 ## Context
 
@@ -32,8 +33,24 @@ association of each user, which have no meaning in Coupée.
   compte Bosco n’est lié à cette adresse e-mail. ». The person has proven to
   Coupée that they own the address, so the message tells them nothing about
   someone else.
-- `form_login` and `login_throttling` are gone. The `password` column of the
-  users stays for now: nothing reads it.
+- `form_login` and `login_throttling` are gone. Issue #91 drops the
+  `password` column, `PasswordAuthenticatedUserInterface` and the password
+  hashers: a user has no password in Bosco.
+
+### Names and last login
+
+Added for issue #91.
+
+- A user added by an association admin (ADR 0011) has an email and a role
+  only: the first name and the last name are null until the first login.
+- At each login with Coupée, `RecordCoupeeLoginListener` (on `LoginSuccessEvent`)
+  copies the `given_name` and `family_name` claims to the user, and records the
+  date in `last_login_at`. A missing claim keeps the name already stored. The
+  listener acts only when the passport has the token data of `oidc_login`: the
+  login to the demo and the dev login change nothing.
+- Wherever Bosco shows a user, `User::displayName()` gives the full name, or
+  the email for a user without a name.
+- The audit log ignores `last_login_at` (ADR 0013), so a login writes no entry.
 
 ### Pages
 
@@ -83,8 +100,9 @@ association of each user, which have no meaning in Coupée.
 ## Consequences
 
 - A new user needs a Bosco user with the same email as their Coupée account.
-  Issue #48 creates the users, but its invitation and its password reset are
-  no longer needed.
+  The association admins add them (ADR 0011, issue #91). Issue #48 keeps the
+  pages of the super admin: its invitation and its password reset are no
+  longer needed.
 - Bosco can't log anyone in when Coupée is down, except the demo.
 - A user who changes their email in Coupée must have it changed in Bosco too,
   or they can't log in.

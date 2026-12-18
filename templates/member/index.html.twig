@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'member.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'member.index.title'|trans }}</h1>
+        {% if is_granted('MEMBER_MANAGE', association) %}
+            <div class="actions">
+                <a class="button" href="{{ path('member_create', {slug: association.slug.value}) }}">{{ 'member.action.add'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+
+    <p class="help-text">{{ 'member.index.intro'|trans }}</p>
+    {% if is_demo(association) %}
+        <p class="help-text">{{ 'demo.members'|trans }}</p>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">{{ 'member.field.name'|trans }}</th>
+                <th scope="col">{{ 'member.field.email'|trans }}</th>
+                <th scope="col">{{ 'member.field.role'|trans }}</th>
+                <th scope="col">{{ 'member.field.last_login_at'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for member in members %}
+                <tr>
+                    <td data-label="{{ 'member.field.name'|trans }}"><a href="{{ path('member_edit', {slug: association.slug.value, id: member.id}) }}">{{ member.displayName }}</a></td>
+                    <td data-label="{{ 'member.field.email'|trans }}">{{ member.email.value }}</td>
+                    <td data-label="{{ 'member.field.role'|trans }}">{{ ('member.role.' ~ member.role.value)|trans }}</td>
+                    <td class="nowrap" data-label="{{ 'member.field.last_login_at'|trans }}">{{ member.lastLoginAt ? member.lastLoginAt|date('d/m/Y H:i') : 'member.never_logged_in'|trans }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

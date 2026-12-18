@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
+- Amended: 2026-12-18 (the club block opens the menu of the association, issue #91)
 
 ## Context
 
@@ -66,6 +67,12 @@ checked the keyboard navigation or the accessibility of the pages (issue #41).
   button is marked as current.
 - The name of the association shows on 2 lines at most in the club block. The
   `title` of the block gives the full name.
+- For an association admin, the club block is a button that opens the menu of
+  the association, a popover below the block, like the user menu. The menu
+  holds the pages of the association that are not about the equipment: the
+  members (ADR 0011). The navigation has no room left for them at 1366 × 650
+  px. On their pages, the club block is marked as current. For a member, the
+  club block stays a plain block.
 - At 1366 × 650 px (a laptop screen with the browser bars), every link of the
   navigation of an association admin shows without scrolling. The navigation
   keeps its scroll area for smaller screens.

@@ -41,7 +41,7 @@ final readonly class MaintenanceView
             $maintenance->equipment->name,
             null === $maintenance->unit ? null : (string) $maintenance->unit->id,
             $maintenance->unit?->label,
-            null === $member ? $maintenance->performerName : $member->firstName.' '.$member->lastName,
+            null === $member ? $maintenance->performerName : $member->displayName(),
             null === $member ? null : (string) $member->id,
             $maintenance->comment,
             array_map(DoneOperationView::fromOperation(...), $maintenance->operations()),
