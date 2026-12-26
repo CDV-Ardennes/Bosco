@@ -31,6 +31,16 @@ const CONTROLS = [
 
 // The widget of hCaptcha is a third-party iframe (ADR 0031): axe checks the page around it, not its content.
 async function check(page: Page, phone: boolean): Promise<void> {
+    // A menu that fades in has a lower contrast until the end of its transition.
+    await page.evaluate(() =>
+        Promise.allSettled(
+            document
+                .getAnimations()
+                .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+                .map((animation) => animation.finished),
+        ),
+    );
+
     const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('.h-captcha').analyze();
     const violations = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
     expect(violations, `axe on ${page.url()}`).toEqual([]);
