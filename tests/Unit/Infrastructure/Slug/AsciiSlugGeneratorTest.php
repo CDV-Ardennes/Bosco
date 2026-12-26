@@ -41,6 +41,12 @@ final class AsciiSlugGeneratorTest extends TestCase
         self::assertSame('club-3', $this->generator->generate('Club')->value);
     }
 
+    public function testItAddsASuffixToTheSlugOfTheHelpPages(): void
+    {
+        self::assertSame('aide-2', $this->generator->generate('Aide')->value);
+        self::assertSame('aide-a-domicile', $this->generator->generate('Aide à domicile')->value);
+    }
+
     public function testItTruncatesALongName(): void
     {
         $slug = $this->generator->generate(str_repeat('voile ', 40));

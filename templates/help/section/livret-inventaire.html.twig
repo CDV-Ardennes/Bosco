@@ -1,0 +1,5 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.livret-inventaire.print', steps: 3, text: true, screenshot: 'inventory-book', device: 'desktop'}) }}
+{% endblock %}

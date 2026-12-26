@@ -185,14 +185,15 @@ final class NavigationTest extends WebTestCase
         $menu = $crawler->filter('#'.$button->attr('popovertarget'));
         self::assertSame('', $menu->attr('popover'));
         self::assertSame(
-            ['jeanne@example.com Club de voile', 'Jetons d’accès', 'Thème Auto Clair Sombre', 'Se déconnecter'],
+            ['jeanne@example.com Club de voile', 'Jetons d’accès', 'Revoir le tutoriel', 'Thème Auto Clair Sombre', 'Se déconnecter'],
             $menu->children()->each(static fn (Crawler $child): string => $child->text()),
         );
         self::assertSame('/club-de-voile/jetons', $menu->selectLink('Jetons d’accès')->attr('href'));
+        self::assertSame('/club-de-voile/tableau-de-bord?tutoriel=1', $menu->selectLink('Revoir le tutoriel')->attr('href'));
         self::assertCount(1, $menu->filter('form[method="post"][action="/logout"] button'));
     }
 
-    public function testTheUserMenuOfASuperAdminHasNoAccessTokens(): void
+    public function testTheUserMenuOfASuperAdminHasNoAccessTokensAndNoTour(): void
     {
         $this->client->loginUser(UserFactory::new()->superAdmin()->create([
             'email' => new Email('super@example.com'),

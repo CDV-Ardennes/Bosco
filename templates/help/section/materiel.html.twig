@@ -1,0 +1,7 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.materiel.category', steps: 4}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.materiel.equipment', steps: 5, screenshot: 'equipment'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.materiel.state', steps: 3, text: true}) }}
+{% endblock %}

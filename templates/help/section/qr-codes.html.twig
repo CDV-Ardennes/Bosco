@@ -1,0 +1,6 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.qr-codes.scan', steps: 3, text: true, screenshot: 'qr-code'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.qr-codes.print', steps: 4}) }}
+{% endblock %}

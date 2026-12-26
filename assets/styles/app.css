@@ -287,6 +287,7 @@
 .site-header__nav a {
     display: inline-flex;
     align-items: center;
+    min-width: var(--target-min);
     min-height: var(--target-min);
     color: var(--color-brand);
     font-weight: 700;
@@ -491,6 +492,30 @@
     margin: 0 auto;
     border-radius: var(--radius-plate);
     box-shadow: var(--shadow-lift);
+}
+
+/* The help pages: the parts of a page look like the sections of the features page, with numbered steps. */
+
+.help-steps {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding-left: var(--space-5);
+}
+
+.help-steps li::marker {
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
+.help-others {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.help-audience {
+    font-size: var(--text-sm);
+    font-weight: 700;
 }
 
 /* The pricing page */

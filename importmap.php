@@ -32,4 +32,11 @@ return [
     'dompurify' => [
         'version' => '3.5.1',
     ],
+    'driver.js' => [
+        'version' => '1.14.0',
+    ],
+    'driver.js/dist/driver.css' => [
+        'version' => '1.14.0',
+        'type' => 'css',
+    ],
 ];

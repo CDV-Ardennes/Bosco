@@ -1,0 +1,5 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.notifications.read', steps: 4, text: true, screenshot: 'notifications'}) }}
+{% endblock %}

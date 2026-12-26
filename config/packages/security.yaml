@@ -54,13 +54,14 @@ security:
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).
     # The defect report form of an equipment is public (ADR 0017), and so are the public page of an item and the short
-    # URLs of equipment and units (ADR 0029), the contact form of the platform (ADR 0031), and the pages of the public site
-    # and the login to the demo (ADR 0033).
+    # URLs of equipment and units (ADR 0029), the contact form of the platform (ADR 0031), the pages of the public site
+    # and the login to the demo (ADR 0033), and the help pages.
     access_control:
         # The login with Coupée and its failure page (ADR 0034). The route of the dev login exists in dev only.
         - { path: ^/(login|connexion/(echec|autre-compte)|oidc/(start|check))$, roles: PUBLIC_ACCESS }
         - { path: ^/_dev/connexion/, roles: PUBLIC_ACCESS }
         - { path: ^/(fonctionnalites|tarifs|demo)?$, roles: PUBLIC_ACCESS }
+        - { path: ^/aide(/[^/]+)?$, roles: PUBLIC_ACCESS }
         - { path: ^/contact(/merci)?$, roles: PUBLIC_ACCESS }
         # The files of the installable app (ADR 0025): the browser fetches them without the session.
         - { path: ^/(manifest\.webmanifest|sw\.js|offline)$, roles: PUBLIC_ACCESS }

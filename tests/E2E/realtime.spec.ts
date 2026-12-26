@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { skipTour } from './support';
 
 /*
  * The real-time updates of ADR 0022, in a browser. The functional tests cover the published updates and the grants:
@@ -9,6 +10,7 @@ const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres'
 
 async function logIn(browser: Browser, email: string, association: string = ASSOCIATION): Promise<Page> {
     const page = await (await browser.newContext()).newPage();
+    await skipTour(page);
     // The dashboard opens its stream when Stimulus connects, after the URL changed. A test that counts the streams
     // must start after this one, or it counts it.
     const dashboardStream = page.waitForRequest((request) => request.url().includes('/.well-known/mercure'));

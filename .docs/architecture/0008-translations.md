@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Amended: 2026-12-26 (the `help` domain, issue #53)
 
 ## Context
 
@@ -24,6 +25,8 @@ mode `Pooled` of an equipment category is shown as "Unités identifiées".
     translations, the key is the English message, for example the reason of a
     `ValueObjectException`. Symfony provides the French messages of its own
     constraints.
+  - `help.fr.yaml`: the text of the public help pages (`/aide`), which is long.
+    Their templates select it with `trans_default_domain`.
 - Templates and form types use keys, not French text.
 - The domain has no French text and no dependency on the translator. The label
   of an enum case is the key `<enum>.<value>` in the `messages` domain, for

@@ -1,0 +1,28 @@
+{# The list of the help sections, with one sentence each. #}
+{% extends 'public/_layout.html.twig' %}
+{% trans_default_domain 'help' %}
+
+{% block title %}{{ 'title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'description'|trans }}{% endblock %}
+{% block page_class %}public-page--site{% endblock %}
+{% block header %}{{ include('public/_site_header.html.twig') }}{% endblock %}
+
+{% block content %}
+    <header class="site-intro">
+        <h1>{{ 'heading'|trans }}</h1>
+        <p class="site-intro__lead">{{ 'lead'|trans }}</p>
+    </header>
+
+    <ul class="site-features">
+        {% for section in sections %}
+            <li class="bib site-features__item">
+                <a class="bib__title" href="{{ path('help_section', {section: section.value}) }}">{{ ('section.' ~ section.value ~ '.title')|trans }}</a>
+                <p class="bib__meta">{{ ('section.' ~ section.value ~ '.summary')|trans }}</p>
+                {% if section.forAdmins %}<p class="help-audience">{{ 'for_admins'|trans }}</p>{% endif %}
+                {% if section.paid %}<p class="help-audience">{{ 'paid'|trans }}</p>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <p>{{ 'question'|trans }} <a href="{{ path('contact', {sujet: 'question'}) }}">{{ 'contact'|trans }}</a></p>
+{% endblock %}

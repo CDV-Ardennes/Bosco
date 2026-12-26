@@ -1,0 +1,50 @@
+{#
+ # The guided tour of the dashboard (assets/controllers/tour_controller.js). The steps follow the rules of the sidebar
+ # and of the chat panel: a member sees only the parts that they can open. "?tutoriel" starts the tour again, from the
+ # user menu and from the login to the demo.
+ #
+ # A step without an element is centred. "drawer" marks the elements of the navigation, which is in the drawer on a
+ # phone. driver.js writes the title and the text as HTML: they hold no data of a user.
+ #}
+{% set slug = {slug: association.slug.value} %}
+{% set is_admin = is_granted('ASSOCIATION_ADMIN', association) %}
+{% set links = {
+    equipment: 'equipment_index',
+    categories: 'category_index',
+    defect_reports: 'defect_report_index',
+} %}
+{% if is_admin %}
+    {% set links = links|merge({
+        maintenance: 'maintenance_index',
+        valuation: 'equipment_valuation',
+        inventory_book: 'inventory_book',
+        notifications: 'notification_index',
+    }) %}
+{% endif %}
+
+{% set steps = [{key: 'welcome'}] %}
+{% for key, route in links %}
+    {% set steps = steps|merge([{key: key, element: '.sidebar__link[href="' ~ path(route, slug) ~ '"]', drawer: true}]) %}
+{% endfor %}
+{% if is_admin %}
+    {% set steps = steps|merge([{key: 'members', element: '.sidebar__club', drawer: true}]) %}
+{% endif %}
+{% if chat_enabled(association) %}
+    {% set steps = steps|merge([{key: 'assistant', element: '.chat__launcher'}]) %}
+{% endif %}
+{% set steps = steps|merge([
+    {key: 'qr_codes', illustration: asset('images/tour-qr-code.svg'), link: {url: path('help_section', {section: 'qr-codes'}), label: 'tour.step.qr_codes.link'|trans}},
+    {key: 'end', link: {url: path('help'), label: 'tour.step.end.link'|trans}},
+]) %}
+
+<div {{ stimulus_controller('tour', {
+    start: app.request.query.has('tutoriel'),
+    steps: steps|map(step => step|merge({title: ('tour.step.' ~ step.key ~ '.title')|trans, text: ('tour.step.' ~ step.key ~ '.text')|trans})),
+    labels: {
+        next: 'tour.action.next'|trans,
+        previous: 'tour.action.previous'|trans,
+        skip: 'tour.action.skip'|trans,
+        done: 'tour.action.done'|trans,
+        newTab: 'attribute_value.new_tab'|trans,
+    },
+}) }} data-tour-drawer-outlet=".app" data-tour-chat-outlet=".chat" hidden></div>

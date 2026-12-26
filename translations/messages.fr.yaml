@@ -483,6 +483,7 @@ public_item:
     report: Signaler un problème
     show_in_bosco: Voir dans Bosco
     units: Unités
+    what_is_qr_code: Qu’est-ce que ce QR code ?
 
 publisher:
     provided_by: Proposé par
@@ -510,6 +511,7 @@ site:
         label: Site de Bosco
         features: Fonctionnalités
         pricing: Tarifs
+        help: Aide
         login: Se connecter
         dashboard: Mon espace
     action:
@@ -659,6 +661,7 @@ navigation:
     notifications: Notifications
     members: Membres
     access_tokens: Jetons d’accès
+    tour: Revoir le tutoriel
     platform: Plateforme
     associations: Associations
     super_admin: Super administrateur
@@ -692,6 +695,52 @@ dashboard:
     maintenance:
         title: Prochaines opérations de maintenance
         link: Voir la maintenance
+
+tour:
+    action:
+        next: Suivant
+        previous: Précédent
+        skip: Passer
+        done: Terminer
+    step:
+        welcome:
+            title: Bienvenue dans Bosco
+            text: Bosco gère le matériel de votre association. Ce tutoriel présente chaque partie du menu, en quelques étapes.
+        equipment:
+            title: Matériel
+            text: La liste de tout le matériel. Chaque fiche donne l’état, le prix, les unités et les inventaires d’un matériel.
+        categories:
+            title: Catégories
+            text: Chaque matériel appartient à une catégorie. La catégorie dit comment on le suit, à la pièce, par unités identifiées ou en quantité, et quels attributs il a.
+        defect_reports:
+            title: Signalements
+            text: Les problèmes signalés sur le matériel, par exemple depuis un QR code. Vous les prenez en compte ou vous les ignorez ici.
+        maintenance:
+            title: Maintenance
+            text: Les opérations prévues et les dernières opérations réalisées. Une opération en retard est marquée.
+        valuation:
+            title: Valorisation
+            text: La valeur actuelle du matériel, par catégorie, calculée à partir du prix à l’arrivée et de la dégressivité par an.
+        inventory_book:
+            title: Livret d’inventaire
+            text: Un fichier PDF qui liste tout le matériel de l’association. Il s’ouvre dans un nouvel onglet, prêt à imprimer.
+        notifications:
+            title: Notifications
+            text: Bosco vous prévient ici d’un nouveau signalement ou d’une fiche d’inventaire en brouillon. Un nouveau signalement est aussi envoyé par e-mail.
+        members:
+            title: Membres
+            text: Le nom de l’association ouvre un menu. Vous y trouvez les membres, que vous ajoutez, retirez ou nommez administrateurs.
+        assistant:
+            title: Assistant
+            text: L’assistant répond à vos questions sur le matériel. Il prépare aussi des modifications, et attend votre confirmation avant de les faire.
+        qr_codes:
+            title: Un QR code sur chaque matériel
+            text: Chaque matériel et chaque unité a son QR code. L’étiquette s’imprime depuis la fiche du matériel. Un scan ouvre la page publique, avec un lien pour signaler un problème.
+            link: En savoir plus sur les QR codes
+        end:
+            title: À vous de jouer
+            text: Les pages d’aide expliquent chaque partie de Bosco, étape par étape. Pour revoir ce tutoriel, ouvrez le menu à votre nom, en bas du menu principal.
+            link: Ouvrir l’aide
 
 notification:
     index:

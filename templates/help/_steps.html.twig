@@ -1,0 +1,27 @@
+{#
+ # One part of a help page: a title, an optional text, the numbered steps, and an optional screenshot of the features
+ # page (ADR 0033).
+ #
+ # key: the prefix of the texts in translations/help.fr.yaml ("title", "text" and "steps.1", "steps.2"...)
+ # steps: the number of steps
+ # text: true when the part has a text before its steps
+ # screenshot, device: see site/_screenshot.html.twig
+ #}
+{% trans_default_domain 'help' %}
+{% set id = key|replace({'.': '-', '_': '-'}) %}
+<section class="site-feature" aria-labelledby="{{ id }}">
+    <div class="site-feature__text">
+        <h2 class="site-section__title" id="{{ id }}">{{ (key ~ '.title')|trans }}</h2>
+        {% if text ?? false %}<p>{{ (key ~ '.text')|trans }}</p>{% endif %}
+        <ol class="help-steps">
+            {% for step in 1..steps %}
+                <li>{{ (key ~ '.steps.' ~ step)|trans }}</li>
+            {% endfor %}
+        </ol>
+    </div>
+    {% if screenshot is defined %}
+        <div class="site-feature__screenshot">
+            {{ include('site/_screenshot.html.twig', {name: screenshot, device: device ?? 'both', alt: (key ~ '.alt')|trans}) }}
+        </div>
+    {% endif %}
+</section>

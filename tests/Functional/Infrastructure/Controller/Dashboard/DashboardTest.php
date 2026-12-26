@@ -16,6 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class DashboardTest extends WebTestCase
 {
@@ -131,5 +132,62 @@ final class DashboardTest extends WebTestCase
 
         self::assertSelectorTextContains('.category-bibs', 'Aucune catégorie pour le moment.');
         self::assertSame('/club-de-voile/categories/new', $crawler->filter('.category-bibs a')->attr('href'));
+    }
+
+    public function testTheTourOfAMemberShowsTheLinksOfTheirSidebar(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+
+        $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
+
+        self::assertSame(
+            ['Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Signalements', 'Un QR code sur chaque matériel', 'À vous de jouer'],
+            array_column($this->tourSteps($crawler), 'title'),
+        );
+        self::assertSelectorNotExists('[data-tour-start-value="true"]');
+    }
+
+    public function testTheTourOfAnAdminShowsTheLinksOfTheirSidebarAndTheAssistant(): void
+    {
+        $association = AssociationFactory::createOne(['name' => 'Ski club', 'chatTokenQuota' => 1]);
+        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $association]));
+
+        $crawler = $this->client->request('GET', '/ski-club/tableau-de-bord');
+
+        $steps = $this->tourSteps($crawler);
+        self::assertSame(
+            [
+                'Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Signalements', 'Maintenance', 'Valorisation',
+                'Livret d’inventaire', 'Notifications', 'Membres', 'Assistant', 'Un QR code sur chaque matériel', 'À vous de jouer',
+            ],
+            array_column($steps, 'title'),
+        );
+        self::assertSame(['/aide/qr-codes', '/aide'], array_column(array_column($steps, 'link'), 'url'));
+        // Every link of the sidebar has its step, except the dashboard itself.
+        $links = $crawler->filter('.sidebar__link:not([aria-current])')->each(static fn (Crawler $link): string => $link->filter('.sidebar__label')->text());
+        self::assertSame($links, \array_slice(array_column($steps, 'title'), 1, \count($links)));
+        foreach (array_column($steps, 'element') as $selector) {
+            self::assertCount(1, $crawler->filter($selector), $selector);
+        }
+    }
+
+    public function testTheTourStartsAgainWhenTheUrlAsksForIt(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['association' => $this->association]));
+
+        $this->client->request('GET', '/club-de-voile/tableau-de-bord?tutoriel=1');
+
+        self::assertSelectorExists('[data-controller="tour"][data-tour-start-value="true"]');
+    }
+
+    /**
+     * @return list<array{title: string, text: string, element?: string, link?: array{url: string, label: string}}>
+     */
+    private function tourSteps(Crawler $crawler): array
+    {
+        /** @var list<array{title: string, text: string, element?: string, link?: array{url: string, label: string}}> $steps */
+        $steps = json_decode((string) $crawler->filter('[data-controller="tour"]')->attr('data-tour-steps-value'), true, flags: \JSON_THROW_ON_ERROR);
+
+        return $steps;
     }
 }

@@ -137,6 +137,10 @@
                     {{- ux_icon('lucide:key-round', {class: 'sidebar__icon'}) -}}
                     {{ 'navigation.access_tokens'|trans }}
                 </a>
+                <a class="menu__item" href="{{ path('association_dashboard', {slug: user.association.slug.value, tutoriel: 1}) }}">
+                    {{- ux_icon('lucide:compass', {class: 'sidebar__icon'}) -}}
+                    {{ 'navigation.tour'|trans }}
+                </a>
             {% endif %}
             <fieldset class="theme-switch" {{ stimulus_controller('theme') }} hidden>
                 <legend class="theme-switch__legend">{{ 'navigation.theme.label'|trans }}</legend>
