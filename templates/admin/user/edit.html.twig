@@ -1,0 +1,81 @@
+{#
+ # A user of the platform for the super admins (ADR 0035). The role and the email have one form each. A super admin has
+ # no role form, and can't remove themself. The users of the demo show no form (PlatformVoter).
+ #}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ member.displayName }} | Bosco{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('admin_user_index') }}">{{ 'admin.user.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <h1>{{ member.displayName }}</h1>
+    </header>
+
+    {% if is_demo(member.association) %}
+        <p class="help-text">{{ 'admin.user.edit.demo'|trans }}</p>
+    {% endif %}
+
+    <dl class="plate">
+        <dt>{{ 'member.field.email'|trans }}</dt>
+        <dd>{{ member.email.value }}</dd>
+        <dt>{{ 'admin.user.field.association'|trans }}</dt>
+        <dd>
+            {% if member.association %}
+                <a href="{{ path('admin_association_show', {id: member.association.id}) }}">{{ member.association.name }}</a>
+            {% else %}
+                {{ 'admin.user.no_association'|trans }}
+            {% endif %}
+        </dd>
+        <dt>{{ 'member.field.role'|trans }}</dt>
+        <dd>{{ ('member.role.' ~ member.role.value)|trans }}</dd>
+        <dt>{{ 'member.field.last_login_at'|trans }}</dt>
+        <dd>{{ member.lastLoginAt ? member.lastLoginAt|date('d/m/Y H:i') : 'member.never_logged_in'|trans }}</dd>
+        <dt>{{ 'member.field.created_at'|trans }}</dt>
+        <dd>{{ member.createdAt|date('d/m/Y H:i') }}</dd>
+    </dl>
+
+    {% if is_granted('PLATFORM_USER_MANAGE', member) %}
+        {% set is_self = member.id.equals(app.user.id) %}
+        {% if role_form %}
+            <section class="section" aria-labelledby="role-title">
+                <h2 id="role-title">{{ 'member.edit.role_title'|trans }}</h2>
+                {{ form_start(role_form, {attr: {class: 'plate form'}}) }}
+                    {{ form_rest(role_form) }}
+                    {{ include('form/_actions.html.twig', {submit_label: 'member.action.change_role'|trans}) }}
+                {{ form_end(role_form) }}
+            </section>
+        {% endif %}
+
+        <section class="section" aria-labelledby="email-title">
+            <h2 id="email-title">{{ 'admin.user.edit.email_title'|trans }}</h2>
+            <p class="help-text">{{ (is_self ? 'admin.user.edit.own_email' : 'admin.user.edit.email_help')|trans }}</p>
+            {{ form_start(email_form, {attr: {class: 'plate form'}}) }}
+                {{ form_rest(email_form) }}
+                {{ include('form/_actions.html.twig', {submit_label: 'admin.user.action.change_email'|trans}) }}
+            {{ form_end(email_form) }}
+        </section>
+
+        {% if is_self %}
+            <p class="help-text">{{ 'admin.user.edit.self'|trans }}</p>
+        {% else %}
+            <div class="danger-zone">
+                <p>{{ (member.association ? 'member.edit.remove_help' : 'admin.user.edit.remove_super_admin_help')|trans }}</p>
+                <button class="button button--danger" type="button" commandfor="remove-user" command="show-modal">{{ 'admin.user.action.remove'|trans }}</button>
+            </div>
+
+            <dialog class="dialog" id="remove-user" aria-labelledby="remove-user-title">
+                <h2 class="dialog__title" id="remove-user-title">{{ 'admin.user.remove.title'|trans({'%name%': member.displayName}) }}</h2>
+                <p>{{ (member.association ? 'member.remove.text' : 'admin.user.remove.super_admin_text')|trans }}</p>
+                <form method="post" action="{{ path('admin_user_delete', {id: member.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <div class="dialog__actions">
+                        <button class="button button--danger" type="submit">{{ 'admin.user.action.remove'|trans }}</button>
+                        <button class="button button--secondary" type="button" commandfor="remove-user" command="close">{{ 'form.cancel'|trans }}</button>
+                    </div>
+                </form>
+            </dialog>
+        {% endif %}
+    {% endif %}
+{% endblock %}

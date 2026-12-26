@@ -1,0 +1,6 @@
+{# The status of an association (ADR 0035), with the bands of DESIGN.md: green when active, ink when deactivated. #}
+{% if association.isActive -%}
+    <span class="state state--available">{{ 'admin.association.status.active'|trans }}</span>
+{%- else -%}
+    <span class="state state--retired">{{ 'admin.association.status.deactivated'|trans }}</span>
+{%- endif %}

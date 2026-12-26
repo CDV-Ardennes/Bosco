@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-16
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -31,6 +32,8 @@ bag from the session.
   (150), which now looks up the association once per request, and before the
   Doctrine `EntityValueResolver` (110), which would look up the entity without
   the association.
+- `Infrastructure/Tenant/PlatformValueResolver` does the same for the platform
+  pages, which have no `{slug}` (ADR 0035).
 - The entities inside an aggregate (a unit, a sheet) are still looked up by the
   action, because the action knows which error to give.
 - `Infrastructure/Controller/Flash` adds a flash message: `$this->flash->success('key')`.

@@ -155,7 +155,7 @@ final class NavigationTest extends WebTestCase
         self::assertSame(
             [
                 ['Tableau de bord', '/admin'],
-                ['Plateforme', [['Associations', '/admin/associations']]],
+                ['Plateforme', [['Associations', '/admin/associations'], ['Utilisateurs', '/admin/utilisateurs']]],
             ],
             $this->items($crawler),
         );

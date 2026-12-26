@@ -22,9 +22,11 @@ security:
         # The MCP clients send a personal access token in the Authorization header (ADR 0021), the chatbot sends its
         # internal token (ADR 0024).
         mcp:
-            pattern: ^/mcp
+            # Not ^/mcp: the slug of an association can start with "mcp".
+            pattern: ^/mcp(/|$)
             stateless: true
             provider: app_users
+            user_checker: App\Infrastructure\Security\ActiveAssociationUserChecker
             access_token:
                 token_handler: App\Infrastructure\Security\McpAccessTokenHandler
         # The users log in with Coupée, the SSO of the CDV Ardennes (ADR 0034). It authenticates them only: their email
@@ -32,6 +34,8 @@ security:
         main:
             lazy: true
             provider: app_users
+            # The members of a deactivated association can't log in, and an open session ends (ADR 0035).
+            user_checker: App\Infrastructure\Security\ActiveAssociationUserChecker
             user_checker_on_refresh: true
             entry_point: App\Infrastructure\Security\LoginEntryPoint
             oidc_login:

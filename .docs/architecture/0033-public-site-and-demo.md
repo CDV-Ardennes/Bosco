@@ -4,6 +4,7 @@
 - Date: 2026-12-16
 - Amended: 2026-12-18 (login with Coupée, ADR 0034)
 - Amended: 2026-12-18 (members of the association, issue #91)
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -66,8 +67,8 @@ in the production database, so it must never touch another association.
 - The demo admin sees the members page (ADR 0011), but can't add, change or
   remove a member: the voter attribute `MemberVoter::MANAGE` refuses it.
   `DemoMemberMailer` skips the welcome email of the demo association.
-- Bosco has no page to change the email of a user. A page that adds it must
-  refuse the demo account.
+- The super admins see the demo association and its users, but `PlatformVoter`
+  refuses to change them, except the chat quota (ADR 0035).
 - The assistant is on, with a quota of 1 million tokens (ADR 0024), shared by
   every visitor.
 

@@ -7,6 +7,8 @@ use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Rna;
+use App\Domain\ValueObject\Siret;
 use App\Domain\ValueObject\Slug;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -39,6 +41,16 @@ final readonly class DoctrineAssociationRepository implements AssociationReposit
         return $this->em->getRepository(Association::class)->count(['slug' => $slug]) > 0;
     }
 
+    public function rnaExists(Rna $rna, ?AssociationId $exceptId = null): bool
+    {
+        return $this->isUsedByAnother(['rna' => $rna], $exceptId);
+    }
+
+    public function siretExists(Siret $siret, ?AssociationId $exceptId = null): bool
+    {
+        return $this->isUsedByAnother(['siret' => $siret], $exceptId);
+    }
+
     public function save(Association $association): void
     {
         $this->em->persist($association);
@@ -49,5 +61,15 @@ final readonly class DoctrineAssociationRepository implements AssociationReposit
     {
         $this->em->remove($association);
         $this->em->flush();
+    }
+
+    /**
+     * @param array<string, object> $criteria on a unique column
+     */
+    private function isUsedByAnother(array $criteria, ?AssociationId $exceptId): bool
+    {
+        $association = $this->em->getRepository(Association::class)->findOneBy($criteria);
+
+        return null !== $association && (null === $exceptId || !$association->id->equals($exceptId));
     }
 }

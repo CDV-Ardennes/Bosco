@@ -147,6 +147,35 @@ final class AssociationTest extends TestCase
         $association->changeChatTokenQuota(-1);
     }
 
+    public function testATypedSlugReplacesTheGeneratedOne(): void
+    {
+        $slugGenerator = $this->createMock(SlugGenerator::class);
+        $slugGenerator->expects($this->never())->method('generate');
+
+        self::assertSame('cvvf', Association::register('Club de voile', $slugGenerator, slug: new Slug('cvvf'))->slug->value);
+    }
+
+    public function testItIsDeactivatedThenReactivated(): void
+    {
+        $clock = self::mockTime('2026-12-26 10:00:00');
+        $association = Association::register('Club', self::slugGenerator());
+        self::assertTrue($association->isActive());
+
+        $clock->sleep(60);
+        $association->deactivate();
+        self::assertFalse($association->isActive());
+        self::assertEquals(new \DateTimeImmutable('2026-12-26 10:01:00'), $association->deactivatedAt);
+        self::assertEquals($association->deactivatedAt, $association->updatedAt);
+
+        $clock->sleep(60);
+        $association->deactivate();
+        self::assertEquals(new \DateTimeImmutable('2026-12-26 10:01:00'), $association->deactivatedAt, 'A second deactivation keeps the first date.');
+
+        $association->reactivate();
+        self::assertTrue($association->isActive());
+        self::assertNull($association->deactivatedAt);
+    }
+
     private static function slugGenerator(string $slug = 'stub'): SlugGenerator
     {
         $slugGenerator = self::createStub(SlugGenerator::class);

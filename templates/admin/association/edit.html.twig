@@ -1,0 +1,16 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.association.edit.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set back_path = path('admin_association_show', {id: association.id}) %}
+    <a class="back-link" href="{{ back_path }}">{{ association.name }}</a>
+
+    <h1>{{ 'admin.association.edit.title'|trans }}</h1>
+    <p class="help-text">{{ 'admin.association.edit.slug'|trans({'%slug%': association.slug.value}) }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'admin.association.action.save'|trans, cancel_path: back_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

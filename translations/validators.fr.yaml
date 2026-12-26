@@ -53,3 +53,9 @@ Invalid CAPTCHA: La vérification anti-robot a échoué. Recommencez.
 # Member form
 This address is already used.: Cette adresse est déjà utilisée.
 Choose a role.: Choisissez un rôle.
+
+# Association form
+Bosco already uses this URL. Choose another one.: Bosco utilise déjà cet identifiant. Choisissez-en un autre.
+Another association already has this URL.: Une autre association a déjà cet identifiant.
+Another association already has this RNA number.: Une autre association a déjà ce numéro RNA.
+Another association already has this SIRET number.: Une autre association a déjà ce numéro SIRET.

@@ -125,6 +125,29 @@ final class DoctrineAssociationRepositoryTest extends KernelTestCase
         $this->repository->save(Association::register('Other club', $this->slugGenerator, siret: $siret));
     }
 
+    public function testItFindsTheUsedRnaAndSiret(): void
+    {
+        $association = Association::register('Club', $this->slugGenerator, new Rna('W751234567'), new Siret('73282932000074'));
+        $this->repository->save($association);
+
+        self::assertTrue($this->repository->rnaExists(new Rna('W751234567')));
+        self::assertTrue($this->repository->rnaExists(new Rna('W751234567'), AssociationId::create()));
+        self::assertFalse($this->repository->rnaExists(new Rna('W751234567'), $association->id), 'The edited association keeps its number.');
+        self::assertFalse($this->repository->rnaExists(new Rna('W081234567')));
+        self::assertTrue($this->repository->siretExists(new Siret('73282932000074')));
+        self::assertFalse($this->repository->siretExists(new Siret('73282932000074'), $association->id));
+    }
+
+    public function testItRoundTripsTheDeactivationDate(): void
+    {
+        $association = Association::register('Club', $this->slugGenerator);
+        $association->deactivate();
+        $this->repository->save($association);
+        $this->em->clear();
+
+        self::assertFalse($this->repository->get($association->id)->isActive());
+    }
+
     private static function stubSlugGenerator(string $slug = 'stub'): SlugGenerator
     {
         $slugGenerator = self::createStub(SlugGenerator::class);

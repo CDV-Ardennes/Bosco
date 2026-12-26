@@ -8,6 +8,7 @@ erDiagram
         VARCHAR(10) rna UK "nullable"
         VARCHAR(14) siret UK "nullable"
         INT chat_token_quota "default 0, millions of tokens"
+        TIMESTAMP deactivated_at "nullable"
         TIMESTAMP created_at
         TIMESTAMP updated_at
     }

@@ -43,6 +43,7 @@ supersedes the old one, and set the status of the old one to
 | 0032 | [PDF documents with Gotenberg](0032-pdf-documents-with-gotenberg.md) | Accepted |
 | 0033 | [Public site and demo](0033-public-site-and-demo.md)         | Accepted |
 | 0034 | [Single sign-on with OpenID Connect](0034-single-sign-on-with-openid-connect.md) | Accepted |
+| 0035 | [Platform administration](0035-platform-administration.md) | Accepted |
 
 ## Format
 

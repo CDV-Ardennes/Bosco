@@ -1,0 +1,38 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.user.index.title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    <header class="page-header">
+        <h1>{{ 'admin.user.index.title'|trans }}</h1>
+        <div class="actions">
+            <a class="button" href="{{ path('admin_user_create') }}">{{ 'admin.user.action.add'|trans }}</a>
+        </div>
+    </header>
+
+    <form class="filters" method="get" action="{{ path('admin_user_index') }}" role="search">
+        <div class="field">
+            <label for="user-query">{{ 'admin.user.index.query'|trans }}</label>
+            <input id="user-query" type="search" name="q" value="{{ query }}">
+        </div>
+        <div class="field">
+            <label for="user-association">{{ 'admin.user.field.association'|trans }}</label>
+            <select id="user-association" name="association">
+                <option value="">{{ 'admin.user.index.all_associations'|trans }}</option>
+                {% for association in associations %}
+                    <option value="{{ association.id }}"{% if association.id ~ '' == association_id %} selected{% endif %}>{{ association.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="button button--secondary" type="submit">{{ 'admin.user.index.search'|trans }}</button>
+    </form>
+
+    {% if pager.nbResults == 0 %}
+        <p class="empty">{{ 'admin.user.index.empty'|trans }}</p>
+    {% else %}
+        {{ include('admin/user/_table.html.twig', {users: pager, show_association: true}) }}
+        {% if pager.haveToPaginate %}
+            {{ pagerfanta(pager) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}

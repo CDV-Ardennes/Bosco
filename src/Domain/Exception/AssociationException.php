@@ -18,6 +18,11 @@ final class AssociationException extends \DomainException implements Exception
         return new self(\sprintf('Association with slug "%s" not found.', $slug->value));
     }
 
+    public static function deactivated(AssociationId $id): self
+    {
+        return new self(\sprintf('Association "%s" is deactivated.', $id));
+    }
+
     public static function emptyName(): self
     {
         return new self('The name of an association cannot be empty.');

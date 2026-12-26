@@ -45,7 +45,7 @@ final class PlatformTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Administration de la plateforme');
         self::assertSelectorTextContains('main', 'Bonjour Super.');
         self::assertSame(
-            ['/admin/associations'],
+            ['/admin/associations', '/admin/utilisateurs'],
             $crawler->filter('.quick-links a')->each(static fn ($link): ?string => $link->attr('href')),
         );
     }

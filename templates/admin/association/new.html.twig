@@ -1,0 +1,16 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.association.new.title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    {% set back_path = path('admin_association_index') %}
+    <a class="back-link" href="{{ back_path }}">{{ 'admin.association.action.back_to_index'|trans }}</a>
+
+    <h1>{{ 'admin.association.new.title'|trans }}</h1>
+    <p class="help-text">{{ 'admin.association.new.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'admin.association.action.create'|trans, cancel_path: back_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

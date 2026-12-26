@@ -19,6 +19,12 @@
                     <span class="results__detail">{{ 'admin.dashboard.associations'|trans }}</span>
                 </span>
             </li>
+            <li>
+                <span>
+                    <a class="results__name" href="{{ path('admin_user_index') }}">{{ 'admin.user.index.title'|trans }}</a>
+                    <span class="results__detail">{{ 'admin.dashboard.users'|trans }}</span>
+                </span>
+            </li>
         </ul>
     </section>
 {% endblock %}

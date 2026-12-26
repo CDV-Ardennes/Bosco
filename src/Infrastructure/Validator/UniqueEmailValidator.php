@@ -6,7 +6,7 @@ namespace App\Infrastructure\Validator;
 use App\Domain\Exception\ValueObjectException;
 use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Email;
-use App\Infrastructure\Form\MemberData;
+use App\Domain\ValueObject\Id\UserId;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -24,23 +24,27 @@ final class UniqueEmailValidator extends ConstraintValidator
             throw new UnexpectedTypeException($constraint, UniqueEmail::class);
         }
 
-        if (!$value instanceof MemberData) {
-            throw new UnexpectedValueException($value, MemberData::class);
+        if (!\is_object($value)) {
+            throw new UnexpectedValueException($value, 'object');
         }
 
         // NotBlank and ValidValueObject report an empty or invalid email.
+        $email = $value->{$constraint->field};
         try {
-            $email = new Email($value->email ?? '');
+            $user = $this->userRepository->findByEmail(new Email(\is_string($email) ? $email : ''));
         } catch (ValueObjectException) {
             return;
         }
 
-        if (null !== $this->userRepository->findByEmail($email)) {
-            $this->context->buildViolation($constraint->message)
-                ->atPath('email')
-                ->setInvalidValue($value->email)
-                ->setCode(UniqueEmail::NOT_UNIQUE_ERROR)
-                ->addViolation();
+        $userId = null === $constraint->userIdField ? null : $value->{$constraint->userIdField};
+        if (null === $user || ($userId instanceof UserId && $user->id->equals($userId))) {
+            return;
         }
+
+        $this->context->buildViolation($constraint->message)
+            ->atPath($constraint->field)
+            ->setInvalidValue($email)
+            ->setCode(UniqueEmail::NOT_UNIQUE_ERROR)
+            ->addViolation();
     }
 }

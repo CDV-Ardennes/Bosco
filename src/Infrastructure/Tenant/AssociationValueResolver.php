@@ -44,7 +44,7 @@ final readonly class AssociationValueResolver implements ValueResolverInterface
     /**
      * The association of the {slug} of the route, looked up once per request.
      *
-     * @throws NotFoundHttpException when the slug is invalid or unknown
+     * @throws NotFoundHttpException when the slug is invalid or unknown, or when the association is deactivated (ADR 0035)
      */
     public function association(Request $request): Association
     {
@@ -57,6 +57,9 @@ final readonly class AssociationValueResolver implements ValueResolverInterface
             $association = $this->associationRepository->getBySlug(new Slug($request->attributes->getString('slug')));
         } catch (ValueObjectException|AssociationException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
+        }
+        if (!$association->isActive()) {
+            throw new NotFoundHttpException(\sprintf('The association "%s" is deactivated.', $association->slug->value));
         }
         $request->attributes->set(self::ATTRIBUTE, $association);
 

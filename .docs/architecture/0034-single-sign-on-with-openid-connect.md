@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-18
 - Amended: 2026-12-18 (names and last login from Coupée, no password, issue #91)
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -62,11 +63,11 @@ Added for issue #91.
   `bosco`, for each host.
 - A failed login goes to `/connexion/echec` (route `login_failed`), in the
   layout of the former login page. It shows the reason of Bosco (no account,
-  unverified email), or a generic message for an error of the flow, then
-  « Réessayer » and the link to the contact form (ADR 0031).
-- After a refusal of Bosco (no account, unverified email), the person is still
-  logged in to Coupée, which would log the same account in again at each
-  attempt. `CoupeePassportListener` keeps the ID token of the attempt in the
+  unverified email, deactivated association), or a generic message for an error
+  of the flow, then « Réessayer » and the link to the contact form (ADR 0031).
+- After a refusal of Bosco (no account, unverified email, deactivated
+  association), the person is still logged in to Coupée, which would log the same
+  account in again at each attempt. `CoupeePassportListener` keeps the ID token of the attempt in the
   session, and the failure page offers « Se connecter avec un autre compte »:
   `POST /connexion/autre-compte` (route `login_switch_account`, CSRF token
   `submit`) sends the browser to the end-session endpoint of Coupée with this
@@ -105,6 +106,6 @@ Added for issue #91.
   longer needed.
 - Bosco can't log anyone in when Coupée is down, except the demo.
 - A user who changes their email in Coupée must have it changed in Bosco too,
-  or they can't log in.
+  or they can't log in. A super admin changes it (ADR 0035).
 - The MCP firewall (ADR 0021) is unchanged: the personal access tokens don't
   depend on Coupée.

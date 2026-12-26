@@ -41,9 +41,10 @@ final class AsciiSlugGeneratorTest extends TestCase
         self::assertSame('club-3', $this->generator->generate('Club')->value);
     }
 
-    public function testItAddsASuffixToTheSlugOfTheHelpPages(): void
+    public function testItAddsASuffixToAReservedSlug(): void
     {
         self::assertSame('aide-2', $this->generator->generate('Aide')->value);
+        self::assertSame('contact-2', $this->generator->generate('Contact')->value);
         self::assertSame('aide-a-domicile', $this->generator->generate('Aide à domicile')->value);
     }
 
@@ -53,5 +54,12 @@ final class AsciiSlugGeneratorTest extends TestCase
 
         self::assertLessThanOrEqual(Slug::MAX_LENGTH - 10, \strlen($slug->value));
         self::assertStringEndsNotWith('-', $slug->value);
+    }
+
+    public function testANameWithoutLettersGetsADefaultSlug(): void
+    {
+        self::assertSame('association', $this->generator->generate('***')->value);
+        $this->usedSlugs = ['association'];
+        self::assertSame('association-2', $this->generator->generate('!')->value);
     }
 }

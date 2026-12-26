@@ -11,7 +11,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Sends the welcome email of a new member, with the link to the login with Coupée (ADR 0034). The From header is the
+ * Sends the welcome email of a new member, or of a new super admin, who has no association (ADR 0035), with the link to the login with Coupée (ADR 0034). The From header is the
  * global MAILER_FROM.
  */
 #[AsAlias(MemberMailer::class)]
@@ -25,14 +25,12 @@ final readonly class MailerMemberMailer implements MemberMailer
 
     public function sendWelcome(User $member): void
     {
-        if (null === $member->association) {
-            throw new \LogicException('A welcome email needs a member of an association.');
-        }
-
         $this->mailer->send(
             new TemplatedEmail()
                 ->to($member->email->value)
-                ->subject($this->translator->trans('member.email.subject', ['%association%' => $member->association->name]))
+                ->subject(null === $member->association
+                    ? $this->translator->trans('member.email.super_admin.subject')
+                    : $this->translator->trans('member.email.subject', ['%association%' => $member->association->name]))
                 ->htmlTemplate('email/welcome.html.twig')
                 ->textTemplate('email/welcome.txt.twig')
                 ->context(['member' => $member, 'association' => $member->association]),

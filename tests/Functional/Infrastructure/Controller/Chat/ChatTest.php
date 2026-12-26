@@ -179,7 +179,7 @@ final class ChatTest extends WebTestCase
         self::assertStringContainsString('1 000 120', $table);
         $this->client->request('GET', '/admin/associations/'.$this->association->id.'/quota');
         $this->client->submitForm('Enregistrer le quota', ['chat_quota[quota]' => '2']);
-        self::assertResponseRedirects('/admin/associations');
+        self::assertResponseRedirects('/admin/associations/'.$this->association->id);
 
         $this->client->loginUser($this->member);
         $this->send(self::SLUG, 'Encore', $conversationId);

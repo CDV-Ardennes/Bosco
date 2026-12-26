@@ -1,0 +1,16 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'admin.user.new.title'|trans }} | Bosco{% endblock %}
+
+{% block content %}
+    {% set back_path = path('admin_user_index') %}
+    <a class="back-link" href="{{ back_path }}">{{ 'admin.user.action.back'|trans }}</a>
+
+    <h1>{{ 'admin.user.new.title'|trans }}</h1>
+    <p class="help-text">{{ 'admin.user.new.intro'|trans }}</p>
+
+    {{ form_start(form, {attr: {class: 'plate form'}}) }}
+        {{ form_rest(form) }}
+        {{ include('form/_actions.html.twig', {submit_label: 'admin.user.action.add'|trans, cancel_path: back_path}) }}
+    {{ form_end(form) }}
+{% endblock %}

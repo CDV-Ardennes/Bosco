@@ -39,6 +39,7 @@ final class AccessControlTest extends WebTestCase
     #[TestWith(['/tableau-de-bord'])]
     #[TestWith(['/admin'])]
     #[TestWith(['/admin/associations'])]
+    #[TestWith(['/admin/utilisateurs'])]
     #[TestWith(['/club-de-voile/tableau-de-bord'])]
     #[TestWith(['/club-de-voile/categories'])]
     #[TestWith(['/club-de-voile/materiel'])]
@@ -122,14 +123,30 @@ final class AccessControlTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    #[TestWith(['/admin'])]
-    #[TestWith(['/admin/associations'])]
-    public function testAMemberIsDeniedOnThePlatformPages(string $path): void
+    #[TestWith(['GET', '/admin'])]
+    #[TestWith(['GET', '/admin/associations'])]
+    #[TestWith(['GET', '/admin/associations/new'])]
+    #[TestWith(['GET', '/admin/associations/{association}'])]
+    #[TestWith(['GET', '/admin/associations/{association}/edit'])]
+    #[TestWith(['GET', '/admin/associations/{association}/quota'])]
+    #[TestWith(['GET', '/admin/associations/{association}/membres/new'])]
+    #[TestWith(['POST', '/admin/associations/{association}/deactivate'])]
+    #[TestWith(['POST', '/admin/associations/{association}/reactivate'])]
+    #[TestWith(['GET', '/admin/utilisateurs'])]
+    #[TestWith(['GET', '/admin/utilisateurs/new'])]
+    #[TestWith(['GET', '/admin/utilisateurs/{user}'])]
+    #[TestWith(['POST', '/admin/utilisateurs/{user}'])]
+    #[TestWith(['POST', '/admin/utilisateurs/{user}/delete'])]
+    public function testAMemberAndAnAssociationAdminAreDeniedOnThePlatformPages(string $method, string $path): void
     {
-        $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
+        $admin = UserFactory::new()->associationAdmin()->create(['association' => $this->association]);
+        $member = UserFactory::createOne(['association' => $this->association]);
 
-        $this->client->request('GET', $path);
+        foreach ([$admin, $member] as $user) {
+            $this->client->loginUser($user);
+            $this->client->request($method, strtr($path, ['{association}' => (string) $this->association->id, '{user}' => (string) $member->id]));
 
-        self::assertResponseStatusCodeSame(403);
+            self::assertResponseStatusCodeSame(403);
+        }
     }
 }
