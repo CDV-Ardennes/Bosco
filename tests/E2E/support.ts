@@ -7,6 +7,7 @@ import { expect, type Page } from '@playwright/test';
 export const ASSOCIATION = '/club-de-voile-des-vieilles-forges-de-charleville-mezieres';
 export const ADMIN = 'cvvfcm@example.com';
 export const MEMBER = 'membre-cvvfcm@example.com';
+export const SUPER_ADMIN = 'admin@example.com';
 
 /**
  * The debug toolbar of the dev environment covers the bottom of the page, and is not part of the app: the page hides
@@ -38,7 +39,7 @@ export async function logIn(page: Page, email: string, { tour = false }: { tour?
         await skipTour(page);
     }
     await page.goto(`/_dev/connexion/${email}`);
-    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
+    await expect(page).toHaveURL(email === SUPER_ADMIN ? '/admin' : `${ASSOCIATION}/tableau-de-bord`);
 }
 
 /**

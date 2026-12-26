@@ -6,6 +6,8 @@ namespace App\Domain\Repository;
 use App\Domain\Exception\AssociationException;
 use App\Domain\Model\Association;
 use App\Domain\ValueObject\Id\AssociationId;
+use App\Domain\ValueObject\Rna;
+use App\Domain\ValueObject\Siret;
 use App\Domain\ValueObject\Slug;
 
 interface AssociationRepository
@@ -28,6 +30,20 @@ interface AssociationRepository
     public function listAll(): array;
 
     public function slugExists(Slug $slug): bool;
+
+    /**
+     * Searches every association of the platform.
+     *
+     * @param AssociationId|null $exceptId the edited association, which the check leaves out
+     */
+    public function rnaExists(Rna $rna, ?AssociationId $exceptId = null): bool;
+
+    /**
+     * Searches every association of the platform.
+     *
+     * @param AssociationId|null $exceptId the edited association, which the check leaves out
+     */
+    public function siretExists(Siret $siret, ?AssociationId $exceptId = null): bool;
 
     public function save(Association $association): void;
 

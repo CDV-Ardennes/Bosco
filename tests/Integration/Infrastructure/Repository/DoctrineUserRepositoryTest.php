@@ -9,12 +9,14 @@ use App\Domain\Model\Role;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\UserRepository;
+use App\Domain\Repository\UserSearch;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\UserId;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -184,6 +186,101 @@ final class DoctrineUserRepositoryTest extends KernelTestCase
         $connection->executeStatement('DELETE FROM association WHERE id = ?', [(string) $association->id]);
 
         self::assertSame(['admin@example.com'], $connection->fetchFirstColumn('SELECT email FROM app_user'));
+    }
+
+    public function testItFindsAnyUserOfThePlatformById(): void
+    {
+        $member = $this->member($this->association('Club de voile'), 'john@example.com');
+        $admin = User::superAdmin(new Email('admin@example.com'));
+        $this->repository->save($admin);
+
+        self::assertSame($member, $this->repository->getById($member->id));
+        self::assertSame($admin, $this->repository->getById($admin->id));
+
+        $this->expectException(UserException::class);
+
+        $this->repository->getById(UserId::create());
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[TestWith(['', ['bob@example.com', 'zoe@tennis.fr', 'ada@example.com', 'new_user@example.com']])]
+    #[TestWith([' DURAND ', ['bob@example.com', 'zoe@tennis.fr']])]
+    #[TestWith(['zoé', ['zoe@tennis.fr']])]
+    #[TestWith(['bob durand', ['bob@example.com']])]
+    #[TestWith(['Durand Bob', ['bob@example.com']])]
+    #[TestWith(['tennis.fr', ['zoe@tennis.fr']])]
+    #[TestWith(['new_', ['new_user@example.com']])]
+    #[TestWith(['%', []])]
+    #[TestWith(['nobody', []])]
+    public function testItSearchesEveryUserByNameAndEmail(string $query, array $expected): void
+    {
+        $this->users();
+
+        self::assertSame($expected, self::emails($this->repository->search(new UserSearch($query), 1, 10)));
+    }
+
+    public function testItFiltersTheUsersByAssociation(): void
+    {
+        $tennis = $this->users();
+
+        self::assertSame(['zoe@tennis.fr'], self::emails($this->repository->search(new UserSearch(associationId: $tennis->id), 1, 10)));
+        self::assertSame([], self::emails($this->repository->search(new UserSearch('bob', $tennis->id), 1, 10)));
+    }
+
+    public function testItPaginatesTheUsers(): void
+    {
+        $this->users();
+
+        $pager = $this->repository->search(new UserSearch(), 2, 3);
+
+        self::assertCount(4, $pager);
+        self::assertSame(['new_user@example.com'], self::emails($pager));
+    }
+
+    public function testItCountsTheUsersOfEachAssociation(): void
+    {
+        $tennis = $this->users();
+        $empty = $this->association('Aviron');
+
+        $counts = $this->repository->countByAssociation();
+
+        self::assertCount(2, $counts);
+        self::assertSame(1, $counts[(string) $tennis->id]);
+        self::assertArrayNotHasKey((string) $empty->id, $counts);
+    }
+
+    /**
+     * Two members of a sailing club, one of a tennis club and a super admin.
+     *
+     * @return Association the tennis club
+     */
+    private function users(): Association
+    {
+        $sailing = $this->association('Club de voile');
+        $tennis = $this->association('Club de tennis');
+        $this->member($sailing, 'new_user@example.com', null, null);
+        $this->member($tennis, 'zoe@tennis.fr', 'Zoé', 'Durand');
+        $this->member($sailing, 'bob@example.com', 'Bob', 'Durand');
+        $this->repository->save(User::superAdmin(new Email('ada@example.com'), 'Ada', 'Lovelace'));
+
+        return $tennis;
+    }
+
+    /**
+     * @param iterable<User> $users
+     *
+     * @return list<string>
+     */
+    private static function emails(iterable $users): array
+    {
+        $emails = [];
+        foreach ($users as $user) {
+            $emails[] = $user->email->value;
+        }
+
+        return $emails;
     }
 
     private function association(string $name): Association

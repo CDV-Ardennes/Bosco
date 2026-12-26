@@ -4,6 +4,7 @@
 - Date: 2026-12-10
 - Amended: 2026-12-18 (ADR 0034 replaces the login section)
 - Amended: 2026-12-18 (the association admins manage the members, issue #91)
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -50,7 +51,8 @@ version.
   ADR can add an explicit way for a super admin to work in an association.
 - The platform controllers have `#[IsGranted('ROLE_SUPER_ADMIN')]` on their
   class. `access_control` doesn't protect `^/admin` by path, because an
-  association with the slug `admin` would then be refused to its members.
+  association with the slug `admin` would then be refused to its members. Since
+  ADR 0035, no association can have this slug.
 
 ### Members of an association
 
@@ -80,8 +82,8 @@ Added for issue #91. Until then, only the fixtures created users.
   audit log entries, the maintenances and the inventories without them, and
   deletes their access tokens and conversations.
 - A person who belongs to two associations still needs two accounts, with two
-  emails. The email of a member can't be changed: the admin removes the member
-  and adds them again.
+  emails. The admin of an association can't change the email of a member: a super
+  admin does it (ADR 0035).
 
 ### Navigation
 

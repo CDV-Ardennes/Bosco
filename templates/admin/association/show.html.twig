@@ -1,0 +1,96 @@
+{#
+ # An association for the super admins (ADR 0035): its fields, its users, its chat quota and the actions. The demo shows
+ # no action but the chat quota (PlatformVoter). The deactivation asks for a confirmation in a dialog, which the button
+ # opens with the invoker commands of HTML: no JavaScript.
+ #}
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ association.name }} | Bosco{% endblock %}
+
+{% block content %}
+    <a class="back-link" href="{{ path('admin_association_index') }}">{{ 'admin.association.action.back_to_index'|trans }}</a>
+
+    {% set can_manage = is_granted('PLATFORM_ASSOCIATION_MANAGE', association) %}
+    <header class="page-header">
+        <h1>{{ association.name }}</h1>
+        {% if can_manage %}
+            <div class="actions">
+                <a class="button" href="{{ path('admin_association_edit', {id: association.id}) }}">{{ 'admin.association.action.edit'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+
+    {% if is_demo(association) %}
+        <p class="help-text">{{ 'admin.association.show.demo'|trans }}</p>
+    {% endif %}
+
+    <dl class="plate">
+        <dt>{{ 'admin.association.field.status'|trans }}</dt>
+        <dd>{{ include('admin/association/_status.html.twig') }}</dd>
+        {% if association.deactivatedAt %}
+            <dt>{{ 'admin.association.field.deactivated_at'|trans }}</dt>
+            <dd>{{ association.deactivatedAt|date('d/m/Y H:i') }}</dd>
+        {% endif %}
+        <dt>{{ 'admin.association.field.slug'|trans }}</dt>
+        <dd>{{ association.slug.value }}</dd>
+        <dt>{{ 'admin.association.field.rna'|trans }}</dt>
+        <dd>{{ association.rna ? association.rna.value : 'admin.association.show.not_set'|trans }}</dd>
+        <dt>{{ 'admin.association.field.siret'|trans }}</dt>
+        <dd>{{ association.siret ? association.siret.value : 'admin.association.show.not_set'|trans }}</dd>
+        <dt>{{ 'admin.association.field.created_at'|trans }}</dt>
+        <dd>{{ association.createdAt|date('d/m/Y') }}</dd>
+        <dt>{{ 'admin.association.field.chat_quota'|trans }}</dt>
+        <dd>
+            {{ 'admin.association.chat_quota.value'|trans({'%count%': association.chatTokenQuota}) }}
+        </dd>
+        <dt>{{ 'admin.association.field.chat_usage'|trans }}</dt>
+        <dd>{{ chat_usage|format_number }}</dd>
+    </dl>
+    <div class="actions">
+        <a class="button button--secondary" href="{{ path('admin_association_chat_quota', {id: association.id}) }}">{{ 'admin.association.action.chat_quota'|trans }}</a>
+    </div>
+
+    <section class="section" aria-labelledby="users-title">
+        <header class="page-header">
+            <h2 id="users-title">{{ 'admin.association.show.users'|trans }}</h2>
+            {% if is_granted('PLATFORM_MEMBER_ADD', association) %}
+                <div class="actions">
+                    <a class="button button--secondary" href="{{ path('admin_association_member_create', {id: association.id}) }}">{{ 'member.action.add'|trans }}</a>
+                </div>
+            {% endif %}
+        </header>
+        {% if can_manage and not association.isActive %}
+            <p class="help-text">{{ 'admin.association.show.no_new_member'|trans }}</p>
+        {% endif %}
+        {% if users is empty %}
+            <p class="empty">{{ 'admin.user.index.empty'|trans }}</p>
+        {% else %}
+            {{ include('admin/user/_table.html.twig', {users: users, show_association: false}) }}
+        {% endif %}
+    </section>
+
+    {% if can_manage and association.isActive %}
+        <div class="danger-zone">
+            <p>{{ 'admin.association.deactivate.help'|trans }}</p>
+            <button class="button button--danger" type="button" commandfor="deactivate-association" command="show-modal">{{ 'admin.association.action.deactivate'|trans }}</button>
+        </div>
+
+        <dialog class="dialog" id="deactivate-association" aria-labelledby="deactivate-association-title">
+            <h2 class="dialog__title" id="deactivate-association-title">{{ 'admin.association.deactivate.title'|trans({'%name%': association.name}) }}</h2>
+            <p>{{ 'admin.association.deactivate.text'|trans }}</p>
+            <form method="post" action="{{ path('admin_association_deactivate', {id: association.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <div class="dialog__actions">
+                    <button class="button button--danger" type="submit">{{ 'admin.association.action.deactivate'|trans }}</button>
+                    <button class="button button--secondary" type="button" commandfor="deactivate-association" command="close">{{ 'form.cancel'|trans }}</button>
+                </div>
+            </form>
+        </dialog>
+    {% elseif can_manage %}
+        <form class="danger-zone" method="post" action="{{ path('admin_association_reactivate', {id: association.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <p>{{ 'admin.association.reactivate.help'|trans }}</p>
+            <button class="button" type="submit">{{ 'admin.association.action.reactivate'|trans }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

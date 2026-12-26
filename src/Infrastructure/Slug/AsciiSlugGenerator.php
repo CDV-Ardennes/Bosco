@@ -12,8 +12,8 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 #[AsAlias(SlugGenerator::class)]
 final readonly class AsciiSlugGenerator implements SlugGenerator
 {
-    // "/aide/{section}" (the help pages) hides the pages "/{slug}/..." of an association with this slug.
-    private const array RESERVED = ['aide'];
+    /** The slug of a name without any letter or digit, such as « *** ». */
+    private const string FALLBACK = 'association';
 
     public function __construct(
         private AssociationRepository $associationRepository,
@@ -25,9 +25,10 @@ final readonly class AsciiSlugGenerator implements SlugGenerator
     {
         // Leave room for the "-N" suffix added when the slug is already used.
         $base = $this->slugger->slug($name)->lower()->truncate(Slug::MAX_LENGTH - 10)->trimEnd('-')->toString();
+        $base = '' === $base ? self::FALLBACK : $base;
         $slug = new Slug($base);
 
-        for ($suffix = 2; \in_array($slug->value, self::RESERVED, true) || $this->associationRepository->slugExists($slug); ++$suffix) {
+        for ($suffix = 2; ReservedSlugs::contains($slug) || $this->associationRepository->slugExists($slug); ++$suffix) {
             $slug = new Slug($base.'-'.$suffix);
         }
 

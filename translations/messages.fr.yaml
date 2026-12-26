@@ -499,6 +499,7 @@ login_failed:
     email_not_verified: Votre adresse e-mail n’est pas encore vérifiée dans Coupée. Vérifiez-la, puis réessayez.
     generic: La connexion avec Coupée n’a pas abouti. Réessayez.
     retry: Réessayer
+    association_deactivated: Votre association est désactivée.
     switch_account: Se connecter avec un autre compte
 
 footer:
@@ -664,6 +665,7 @@ navigation:
     tour: Revoir le tutoriel
     platform: Plateforme
     associations: Associations
+    users: Utilisateurs
     super_admin: Super administrateur
     logout: Se déconnecter
     unread_notifications: '{1}1 notification non lue|]1,Inf[%count% notifications non lues'
@@ -775,20 +777,63 @@ notification:
 admin:
     dashboard:
         title: Administration de la plateforme
-        associations: Consulter les associations inscrites sur Bosco.
+        associations: Créer, modifier et désactiver les associations inscrites sur Bosco.
+        users: Trouver un utilisateur, changer son rôle ou son adresse, ajouter un super administrateur.
     association:
         field:
             name: Nom
             slug: Identifiant
+            slug_help: Le début des adresses web de l’association, par exemple « cvvf ». Bosco le crée à partir du nom si vous le laissez vide. Il ne change plus ensuite.
+            rna: Numéro RNA
+            rna_help: 'La lettre W, puis 9 chiffres.'
+            siret: Numéro SIRET
+            siret_help: 14 chiffres.
+            admin_email: Adresse e-mail du premier administrateur
+            status: Statut
+            users: Utilisateurs
             created_at: Inscrite le
+            deactivated_at: Désactivée le
             chat_quota: Quota de l’assistant
             chat_usage: Jetons consommés
         index:
             title: Associations
             empty: Aucune association pour le moment.
+        status:
+            active: Active
+            deactivated: Désactivée
+        new:
+            title: Nouvelle association
+            intro: Bosco crée l’association et son premier administrateur, puis lui envoie un e-mail de bienvenue.
+        show:
+            users: Utilisateurs
+            not_set: Non renseigné
+            demo: 'C’est l’association de la démo, remise à zéro chaque nuit. Seul le quota de l’assistant peut changer.'
+            no_new_member: Réactivez l’association pour ajouter un membre.
+        edit:
+            title: Modifier l’association
+            slug: 'Identifiant : %slug%. Il ne change pas, car il est dans les adresses web de l’association.'
+        deactivate:
+            help: Les membres ne pourront plus se connecter. Les données sont conservées.
+            title: Désactiver %name% ?
+            text: Les membres sont déconnectés. Les jetons d’accès, l’assistant, les pages publiques et les QR codes de l’association ne fonctionnent plus. Vous pourrez réactiver l’association, avec toutes ses données.
+        reactivate:
+            help: Les membres pourront se connecter. Les jetons d’accès non expirés, l’assistant, les pages publiques et les QR codes fonctionneront comme avant.
+        action:
+            new: Nouvelle association
+            create: Créer l’association
+            edit: Modifier
+            save: Enregistrer
+            chat_quota: Changer le quota de l’assistant
+            deactivate: Désactiver l’association
+            reactivate: Réactiver l’association
+            back_to_index: Retour aux associations
+        flash:
+            created: L’association est créée. Son administrateur a reçu un e-mail de bienvenue.
+            edited: L’association est modifiée.
+            deactivated: L’association est désactivée.
+            reactivated: L’association est réactivée.
         chat_quota:
             title: Quota de l’assistant
-            back: Retour aux associations
             value: '{0}Aucun|{1}1 million de jetons|]1,Inf[%count% millions de jetons'
             usage: '%used% jetons consommés sur %limit% depuis le premier message de l’association.'
             field: Quota en millions de jetons
@@ -796,6 +841,39 @@ admin:
             save: Enregistrer le quota
             flash:
                 changed: Le quota de l’assistant a été modifié.
+    user:
+        field:
+            association: Association
+        no_association: Aucune
+        index:
+            title: Utilisateurs
+            query: Nom ou adresse e-mail
+            all_associations: Toutes les associations
+            search: Rechercher
+            empty: Aucun utilisateur trouvé.
+        new:
+            title: Ajouter un super administrateur
+            intro: Un super administrateur gère toute la plateforme. Pour ajouter un membre ou un administrateur d’une association, ouvrez la page de l’association.
+        edit:
+            demo: La démo est remise à zéro chaque nuit. Ses utilisateurs ne peuvent pas changer.
+            email_title: Adresse e-mail
+            email_help: L’adresse relie l’utilisateur à son compte Coupée. Il garde ses jetons d’accès, ses conversations et son historique, et devra se reconnecter.
+            own_email: C’est votre adresse. À votre prochaine connexion, utilisez le compte Coupée de la nouvelle adresse. Vérifiez-la bien, car une erreur vous empêcherait de vous connecter.
+            self: Vous ne pouvez pas vous retirer vous-même. Un autre super administrateur peut le faire.
+            remove_super_admin_help: Le super administrateur ne pourra plus se connecter à Bosco.
+        remove:
+            title: Retirer %name% de Bosco ?
+            super_admin_text: Le journal garde ses actions, sans son nom. Cette action est définitive.
+        action:
+            add: Ajouter un super administrateur
+            change_email: Changer l’adresse
+            remove: Retirer l’utilisateur
+            back: Retour aux utilisateurs
+        flash:
+            super_admin_added: Le super administrateur est ajouté. Il a reçu un e-mail de bienvenue.
+            email_changed: L’adresse e-mail est changée.
+            removed: L’utilisateur est retiré de Bosco.
+            remove_self: Vous ne pouvez pas vous retirer vous-même.
 
 pager:
     label: Pages
@@ -868,6 +946,7 @@ member:
     role:
         ROLE_USER: Membre
         ROLE_ASSOCIATION_ADMIN: Administrateur
+        ROLE_SUPER_ADMIN: Super administrateur
     never_logged_in: Jamais connecté
     action:
         add: Ajouter un membre
@@ -887,7 +966,11 @@ member:
         access: Vous avez accès à Bosco pour %association%. Connectez-vous avec votre compte Coupée.
         action: Se connecter
         no_account: Vous n’avez pas encore de compte Coupée ? Créez-le avec l’adresse %email%, puis connectez-vous.
-        footer: Vous recevez cet e-mail car un administrateur de %association% vous a ajouté dans Bosco.
+        footer: Vous recevez cet e-mail car un administrateur vous a ajouté dans Bosco, pour %association%.
+        super_admin:
+            subject: Bienvenue dans Bosco
+            access: Vous êtes super administrateur de Bosco. Connectez-vous avec votre compte Coupée.
+            footer: Vous recevez cet e-mail car un super administrateur vous a ajouté dans Bosco.
 
 chat:
     launcher: Assistant

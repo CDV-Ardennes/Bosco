@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -23,7 +24,8 @@ Doctrine resolver would look up the association with the wrong id.
   `Association`. `Infrastructure/Tenant/AssociationValueResolver` resolves this
   argument from the `slug` attribute of the route, with
   `AssociationRepository::getBySlug()`.
-- An invalid or unknown slug gives a 404.
+- An invalid or unknown slug gives a 404, and so does the slug of a deactivated
+  association (ADR 0035).
 - The resolver has the priority 150, higher than the priority of the Doctrine
   `EntityValueResolver` (110), so the resolver runs first. The Doctrine resolver
   stays enabled.

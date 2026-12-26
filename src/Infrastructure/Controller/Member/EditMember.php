@@ -61,7 +61,7 @@ final readonly class EditMember
             if ($form->isValid()) {
                 \assert(null !== $data->role);
                 try {
-                    ($this->changeMemberRole)($association->id, $user->id, $member->id, $data->role);
+                    ($this->changeMemberRole)($user, $member, $data->role);
                     $this->flash->success('member.flash.role_changed');
                 } catch (UserException) {
                     $this->flash->error($member->id->equals($user->id) ? 'member.flash.own_role' : 'member.flash.last_admin');

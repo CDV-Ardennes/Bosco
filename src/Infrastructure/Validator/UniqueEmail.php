@@ -6,7 +6,7 @@ namespace App\Infrastructure\Validator;
 use Symfony\Component\Validator\Constraint;
 
 /**
- * Checks that no user of the platform has the email of a MemberData (ADR 0003). The message doesn't say which
+ * Checks that no user of the platform has the email of a data object (ADR 0003). The message doesn't say which
  * association has the user.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
@@ -19,6 +19,19 @@ final class UniqueEmail extends Constraint
     ];
 
     public string $message = 'This address is already used.';
+
+    /**
+     * @param string      $field       the property of the data object that holds the email
+     * @param string|null $userIdField the property that holds the id of the edited user, whose own email is accepted
+     */
+    public function __construct(
+        public string $field = 'email',
+        public ?string $userIdField = null,
+        ?array $groups = null,
+        mixed $payload = null,
+    ) {
+        parent::__construct(groups: $groups, payload: $payload);
+    }
 
     public function getTargets(): string
     {

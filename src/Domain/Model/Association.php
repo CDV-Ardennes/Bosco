@@ -21,6 +21,8 @@ class Association
 {
     use Timestamps;
 
+    public const int NAME_MAX_LENGTH = 255;
+
     /** The chatbot quota is a number of millions of tokens (ADR 0024). */
     private const int TOKENS_PER_QUOTA_UNIT = 1_000_000;
 
@@ -28,7 +30,7 @@ class Association
     #[Column(type: 'association_id')]
     public private(set) AssociationId $id;
 
-    #[Column(length: 255)]
+    #[Column(length: self::NAME_MAX_LENGTH)]
     public private(set) string $name;
 
     // The slug is part of the URLs of the association, so it doesn't change when the association is renamed.
@@ -45,6 +47,10 @@ class Association
     #[Column(options: ['default' => 0])]
     public private(set) int $chatTokenQuota = 0;
 
+    /** Null when the association is active. The members of a deactivated association can't use Bosco (ADR 0035). */
+    #[Column(type: 'datetime_immutable', nullable: true)]
+    public private(set) ?\DateTimeImmutable $deactivatedAt = null;
+
     private function __construct(string $name, Slug $slug, ?Rna $rna, ?Siret $siret)
     {
         $this->id = AssociationId::create();
@@ -55,15 +61,19 @@ class Association
         $this->createdAt = $this->updatedAt = Clock::get()->now();
     }
 
+    /**
+     * @param Slug|null $slug the slug that the super admin chose, or null to generate it from the name
+     */
     public static function register(
         string $name,
         SlugGenerator $slugGenerator,
         ?Rna $rna = null,
         ?Siret $siret = null,
+        ?Slug $slug = null,
     ): self {
         $name = self::validName($name);
 
-        return new self($name, $slugGenerator->generate($name), $rna, $siret);
+        return new self($name, $slug ?? $slugGenerator->generate($name), $rna, $siret);
     }
 
     public function rename(string $name): void
@@ -77,6 +87,34 @@ class Association
         $this->rna = $rna;
         $this->siret = $siret;
         $this->touch();
+    }
+
+    /**
+     * Keeps every data of the association. A second call keeps the first date.
+     */
+    public function deactivate(): void
+    {
+        if (null !== $this->deactivatedAt) {
+            return;
+        }
+
+        $this->deactivatedAt = Clock::get()->now();
+        $this->touch();
+    }
+
+    public function reactivate(): void
+    {
+        if (null === $this->deactivatedAt) {
+            return;
+        }
+
+        $this->deactivatedAt = null;
+        $this->touch();
+    }
+
+    public function isActive(): bool
+    {
+        return null === $this->deactivatedAt;
     }
 
     /**

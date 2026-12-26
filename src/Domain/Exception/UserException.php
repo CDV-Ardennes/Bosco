@@ -13,6 +13,11 @@ final class UserException extends \DomainException implements Exception
         return new self(\sprintf('User "%s" not found in association "%s".', $id, $associationId));
     }
 
+    public static function notFoundOnPlatform(UserId $id): self
+    {
+        return new self(\sprintf('User "%s" not found.', $id));
+    }
+
     public static function cannotChangeOwnRole(): self
     {
         return new self('A user cannot change their own role.');
@@ -20,7 +25,7 @@ final class UserException extends \DomainException implements Exception
 
     public static function cannotRemoveSelf(): self
     {
-        return new self('A user cannot remove themself from their association.');
+        return new self('A user cannot remove themself.');
     }
 
     public static function lastAdmin(): self

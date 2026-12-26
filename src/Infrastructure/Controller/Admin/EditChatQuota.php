@@ -4,10 +4,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Admin;
 
 use App\Application\Chat\ChangeChatQuota;
-use App\Domain\Exception\AssociationException;
-use App\Domain\Repository\AssociationRepository;
+use App\Domain\Model\Association;
 use App\Domain\Repository\ChatUsageRepository;
-use App\Domain\ValueObject\Id\AssociationId;
 use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\ChatQuotaData;
 use App\Infrastructure\Form\ChatQuotaType;
@@ -15,7 +13,6 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -23,7 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 /**
- * A super admin sets the chatbot quota of an association, and sees its usage (ADR 0024).
+ * A super admin sets the chatbot quota of an association, and sees its usage (ADR 0024). The quota of the demo
+ * changes too, so that a super admin can stop its costs before the reset of the night (ADR 0035).
  */
 #[Route(
     '/admin/associations/{id}/quota',
@@ -36,7 +34,6 @@ final readonly class EditChatQuota
 {
     public function __construct(
         private Flash $flash,
-        private AssociationRepository $associationRepository,
         private ChatUsageRepository $chatUsageRepository,
         private ChangeChatQuota $changeChatQuota,
         private FormFactoryInterface $formFactory,
@@ -45,14 +42,8 @@ final readonly class EditChatQuota
     ) {
     }
 
-    public function __invoke(string $id, Request $request): Response
+    public function __invoke(Association $association, Request $request): Response
     {
-        try {
-            $association = $this->associationRepository->get(new AssociationId($id));
-        } catch (AssociationException $e) {
-            throw new NotFoundHttpException($e->getMessage(), $e);
-        }
-
         $data = new ChatQuotaData();
         $data->quota = $association->chatTokenQuota;
         $form = $this->formFactory->create(ChatQuotaType::class, $data)->handleRequest($request);
@@ -62,7 +53,7 @@ final readonly class EditChatQuota
 
             $this->flash->success('admin.association.chat_quota.flash.changed');
 
-            return new RedirectResponse($this->urls->generate('admin_association_index'), Response::HTTP_SEE_OTHER);
+            return new RedirectResponse($this->urls->generate('admin_association_show', ['id' => (string) $association->id]), Response::HTTP_SEE_OTHER);
         }
 
         return new Response(

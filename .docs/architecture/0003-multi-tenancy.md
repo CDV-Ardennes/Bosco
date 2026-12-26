@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Amended: 2026-12-26 (platform administration, ADR 0035)
 
 ## Context
 
@@ -19,11 +20,14 @@ are small.
 - All associations share one PostgreSQL database and one schema. Each table of
   tenant data has an `association_id` column with a foreign key to
   `association`.
-- An association has a `slug`, generated from its name when it is registered.
+- An association has a `slug`, generated from its name when it is registered, or
+  typed by the super admin (ADR 0035).
   When the slug is already used, a suffix is added (`-2`, `-3`...). The slug
   doesn't change when the association is renamed, because the URLs use it.
 - An association can have an RNA number, a SIRET number, both, or none. Each
   one is unique when it is set.
+- An association can be deactivated: its data stays, but its members can't use
+  Bosco (ADR 0035).
 
 ### Isolation
 

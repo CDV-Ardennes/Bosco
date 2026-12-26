@@ -1,0 +1,23 @@
+{# A table of users of the platform (ADR 0035). "show_association" adds the column of their association. #}
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{{ 'member.field.name'|trans }}</th>
+            <th scope="col">{{ 'member.field.email'|trans }}</th>
+            {% if show_association %}<th scope="col">{{ 'admin.user.field.association'|trans }}</th>{% endif %}
+            <th scope="col">{{ 'member.field.role'|trans }}</th>
+            <th scope="col">{{ 'member.field.last_login_at'|trans }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for user in users %}
+            <tr>
+                <td data-label="{{ 'member.field.name'|trans }}"><a href="{{ path('admin_user_edit', {id: user.id}) }}">{{ user.displayName }}</a></td>
+                <td data-label="{{ 'member.field.email'|trans }}">{{ user.email.value }}</td>
+                {% if show_association %}<td data-label="{{ 'admin.user.field.association'|trans }}">{{ user.association ? user.association.name : 'admin.user.no_association'|trans }}</td>{% endif %}
+                <td data-label="{{ 'member.field.role'|trans }}">{{ ('member.role.' ~ user.role.value)|trans }}</td>
+                <td class="nowrap" data-label="{{ 'member.field.last_login_at'|trans }}">{{ user.lastLoginAt ? user.lastLoginAt|date('d/m/Y H:i') : 'member.never_logged_in'|trans }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

@@ -31,7 +31,11 @@
             </div>
 
             {# Out of the bib, for the same reason. #}
-            <p class="login__contact">{{ 'login.no_account'|trans }} <a href="{{ path('contact', {sujet: 'inscription'}) }}">{{ 'login.contact'|trans }}</a></p>
+            {% if reason == 'login_failed.association_deactivated' %}
+                <p class="login__contact"><a href="{{ path('contact', {sujet: 'question'}) }}">{{ 'login.contact'|trans }}</a></p>
+            {% else %}
+                <p class="login__contact">{{ 'login.no_account'|trans }} <a href="{{ path('contact', {sujet: 'inscription'}) }}">{{ 'login.contact'|trans }}</a></p>
+            {% endif %}
         </main>
 
         <footer class="login__footer public-footer">

@@ -54,6 +54,15 @@ final class AssociationValueResolverTest extends TestCase
         $this->resolver->resolve($this->request($slug), $this->argument(Association::class));
     }
 
+    public function testADeactivatedAssociationIsNotFound(): void
+    {
+        $this->association->deactivate();
+
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->resolver->resolve($this->request('club-de-voile'), $this->argument(Association::class));
+    }
+
     public function testItLooksUpTheAssociationOncePerRequest(): void
     {
         $associationRepository = $this->createMock(AssociationRepository::class);

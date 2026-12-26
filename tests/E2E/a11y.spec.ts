@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, ASSOCIATION, hideDebugToolbar, isPhone, logIn, waitForStimulus } from './support';
+import { ADMIN, ASSOCIATION, hideDebugToolbar, isPhone, logIn, SUPER_ADMIN, waitForStimulus } from './support';
 
 /*
  * The accessibility of the pages in scope of ADR 0025: axe finds no WCAG 2.2 AA violation, in the light and the dark
@@ -155,6 +155,40 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
         await page.goto(equipmentUrl.replace('/materiel/', '/signaler/'));
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await check(page, phone);
+    });
+
+    test(`the platform pages meet WCAG 2.2 AA in the ${theme} theme`, async ({ page }, testInfo) => {
+        test.setTimeout(60_000);
+        const phone = isPhone(testInfo.project.name);
+        await hideDebugToolbar(page);
+        await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
+        await logIn(page, SUPER_ADMIN);
+
+        for (const path of ['/admin', '/admin/associations', '/admin/associations/new', '/admin/utilisateurs', '/admin/utilisateurs/new']) {
+            await page.goto(path);
+            await check(page, phone);
+        }
+
+        // The page of an association with the dialog that confirms the deactivation, and its forms.
+        await page.goto('/admin/associations');
+        await page.getByRole('link', { name: /^Club de Voile/ }).click();
+        await check(page, phone);
+        const associationUrl = page.url();
+        await page.getByRole('button', { name: 'Désactiver l’association' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(page, phone);
+        for (const path of ['/edit', '/quota', '/membres/new']) {
+            await page.goto(`${associationUrl}${path}`);
+            await check(page, phone);
+        }
+
+        // The page of a member with the dialog that confirms the removal.
+        await page.goto(associationUrl);
+        await page.locator('main tbody a').first().click();
+        await check(page, phone);
+        await page.getByRole('button', { name: 'Retirer l’utilisateur' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
         await check(page, phone);
     });
 }

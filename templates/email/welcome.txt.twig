@@ -1,11 +1,12 @@
-{{ association.name }}
+{% set prefix = association ? 'member.email.' : 'member.email.super_admin.' %}
+{{ association.name ?? 'Bosco' }}
 
 {{ 'member.email.title'|trans }}
 
-{{ 'member.email.access'|trans({'%association%': association.name}) }}
+{{ (prefix ~ 'access')|trans({'%association%': association.name ?? ''}) }}
 
 {{ 'member.email.action'|trans }} : {{ url('login') }}
 
 {{ 'member.email.no_account'|trans({'%email%': member.email.value}) }}
 
-{{ 'member.email.footer'|trans({'%association%': association.name}) }}
+{{ (prefix ~ 'footer')|trans({'%association%': association.name ?? ''}) }}

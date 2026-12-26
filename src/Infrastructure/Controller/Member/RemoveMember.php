@@ -38,7 +38,7 @@ final readonly class RemoveMember
     public function __invoke(Association $association, User $member, #[CurrentUser] User $user): Response
     {
         try {
-            ($this->removeMember)($association->id, $user->id, $member->id);
+            ($this->removeMember)($user, $member);
         } catch (UserException) {
             $this->flash->error($member->id->equals($user->id) ? 'member.flash.remove_self' : 'member.flash.last_admin');
 

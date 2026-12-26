@@ -107,6 +107,25 @@
     gap: var(--space-3);
 }
 
+/* Filters: the search form above a long list. The fields and the button share a line from 40rem. */
+
+.filters {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.filters .field {
+    margin: 0;
+}
+
+@media (min-width: 40rem) {
+    .filters {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: end;
+        max-width: 48rem;
+    }
+}
+
 /* Pager: the page links under a long list (templates/_pager.html.twig). The current page is a navy plate. */
 
 .pager {
