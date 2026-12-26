@@ -26,10 +26,21 @@ const CONTROLS = [
     'td a',
     '.site-header__nav a',
     '.site-index a',
+    '.tour__link',
 ].join(', ');
 
 // The widget of hCaptcha is a third-party iframe (ADR 0031): axe checks the page around it, not its content.
 async function check(page: Page, phone: boolean): Promise<void> {
+    // A menu that fades in has a lower contrast until the end of its transition.
+    await page.evaluate(() =>
+        Promise.allSettled(
+            document
+                .getAnimations()
+                .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+                .map((animation) => animation.finished),
+        ),
+    );
+
     const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('.h-captcha').analyze();
     const violations = results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
     expect(violations, `axe on ${page.url()}`).toEqual([]);
@@ -61,13 +72,22 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
         await page.goto('/offline');
         await check(page, phone);
-        for (const path of ['/contact', '/', '/fonctionnalites', '/tarifs']) {
+        for (const path of ['/contact', '/', '/fonctionnalites', '/tarifs', '/aide', '/aide/qr-codes']) {
             await page.goto(path);
             await check(page, phone);
         }
 
         await logIn(page, ADMIN);
         await check(page, phone);
+
+        // The guided tour: a centred step, then a step that points at the navigation.
+        await page.goto(`${ASSOCIATION}/tableau-de-bord?tutoriel=1`);
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(page, phone);
+        await page.getByRole('button', { name: 'Suivant' }).click();
+        await expect(page.locator('.driver-popover-title')).toHaveText('Matériel');
+        await check(page, phone);
+        await page.keyboard.press('Escape');
 
         for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique', '/membres', '/membres/new']) {
             await page.goto(`${ASSOCIATION}${path}`);

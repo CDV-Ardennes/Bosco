@@ -49,6 +49,7 @@ final class SiteTest extends WebTestCase
         self::assertSame('/', $header->selectLink('Bosco.')->attr('href'));
         self::assertSame('/fonctionnalites', $header->selectLink('Fonctionnalités')->attr('href'));
         self::assertSame('/tarifs', $header->selectLink('Tarifs')->attr('href'));
+        self::assertSame('/aide', $header->selectLink('Aide')->attr('href'));
         self::assertSame('/login', $header->selectLink('Se connecter')->attr('href'));
         self::assertCount(0, $header->selectLink('Mon espace'));
         $footer = $crawler->filter('footer');

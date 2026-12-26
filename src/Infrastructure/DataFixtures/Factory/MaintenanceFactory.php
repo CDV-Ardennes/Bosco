@@ -10,6 +10,7 @@ use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\PerformedOperation;
 use App\Domain\ValueObject\Performer;
+use Symfony\Component\Clock\Clock;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -31,7 +32,8 @@ final class MaintenanceFactory extends PersistentObjectFactory
         return [
             'equipment' => EquipmentFactory::new()->individual(),
             'unit' => null,
-            'date' => \DateTimeImmutable::createFromMutable(self::faker()->dateTimeBetween('-1 year', 'yesterday')),
+            // From the clock of the app, which refuses a date after today: a test can set the clock before the real day.
+            'date' => Clock::get()->now()->modify(\sprintf('-%d days', self::faker()->numberBetween(1, 365))),
             'performer' => null,
             'performerName' => self::faker()->name(),
             'comment' => null,

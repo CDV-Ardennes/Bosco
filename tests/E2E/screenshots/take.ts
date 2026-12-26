@@ -3,9 +3,9 @@ import sharp from 'sharp';
 import { ADMIN, ASSOCIATION, hideDebugToolbar, logIn, waitForStimulus } from '../support';
 
 /*
- * Takes the screenshots of the features page and of the landing page (ADR 0033), in the light and the dark theme, on a
- * desktop and on a phone, from the fixtures. Each one is written as WebP in assets/images/screenshots, mounted on
- * /screenshots: <name>-<light|dark>-<desktop|phone>.webp.
+ * Takes the screenshots of the features page, of the landing page (ADR 0033) and of the help pages, in the light and
+ * the dark theme, on a desktop and on a phone, from the fixtures. Each one is written as WebP in
+ * assets/images/screenshots, mounted on /screenshots: <name>-<light|dark>-<desktop|phone>.webp.
  */
 
 const OUTPUT = process.env.SCREENSHOTS_DIR ?? '/screenshots';
@@ -94,6 +94,7 @@ const SHOTS: Shot[] = [
             await page.waitForTimeout(3000);
         },
     },
+    { name: 'members', open: async (page) => { await page.goto(`${ASSOCIATION}/membres`); } },
     { name: 'notifications', open: async (page) => { await page.goto(`${ASSOCIATION}/notifications`); } },
     { name: 'import', open: (page) => openConversation(page, 'Importe les dériveurs') },
     { name: 'assistant', open: (page) => openConversation(page, 'Quels gilets') },

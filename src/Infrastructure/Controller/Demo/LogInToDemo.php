@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 /**
  * Logs the visitor in as the admin of the demo association, then opens its dashboard (ADR 0033). Every visitor shares
- * this account.
+ * this account. Each login starts the guided tour of the dashboard.
  */
 #[Route('/demo', name: 'demo', methods: ['POST'])]
 #[IsCsrfTokenValid('submit')]
@@ -48,6 +48,6 @@ final readonly class LogInToDemo
             ?? throw new NotFoundHttpException('The demo association has no admin.');
         $this->security->login($admin, 'oidc_login', 'main');
 
-        return new RedirectResponse($this->urls->generate('association_dashboard', ['slug' => $association->slug->value]), Response::HTTP_SEE_OTHER);
+        return new RedirectResponse($this->urls->generate('association_dashboard', ['slug' => $association->slug->value, 'tutoriel' => 1]), Response::HTTP_SEE_OTHER);
     }
 }

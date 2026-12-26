@@ -1278,3 +1278,118 @@ form.plate {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/*
+ * The bubble of the guided tour (tour_controller.js), a plate over the page. driver.css loads after this file, with the
+ * controller: ".driver-popover.tour" wins over its rules.
+ */
+
+.driver-popover.tour {
+    --driver-popover-font-family: var(--font-text);
+    max-width: min(24rem, calc(100vw - 2 * var(--space-3)));
+    padding: var(--space-4);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-plate);
+    box-shadow: var(--shadow-lift);
+    color: var(--color-ink);
+}
+
+.driver-popover.tour :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+}
+
+.driver-popover.tour .driver-popover-title {
+    font-size: var(--text-lg);
+    line-height: 1.25;
+}
+
+.driver-popover.tour .driver-popover-description {
+    margin-top: var(--space-2);
+    font-size: var(--text-md);
+}
+
+.tour__illustration {
+    display: block;
+    width: 10rem;
+    height: auto;
+    margin: var(--space-3) auto;
+}
+
+.tour__link {
+    display: flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--color-brand);
+    font-weight: 700;
+}
+
+.driver-popover.tour .driver-popover-footer {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.driver-popover.tour .driver-popover-navigation-btns {
+    gap: var(--space-2);
+}
+
+.driver-popover.tour .driver-popover-navigation-btns button {
+    margin: 0;
+}
+
+.driver-popover.tour .driver-popover-footer button {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    min-height: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid var(--color-brand);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--color-brand);
+    font-size: var(--text-sm);
+    font-weight: 700;
+}
+
+.driver-popover.tour .driver-popover-footer button:hover {
+    background-color: var(--color-sunk);
+}
+
+.driver-popover.tour .driver-popover-footer .driver-popover-close-btn {
+    min-width: var(--target-min);
+    padding-inline: 0;
+    border-color: transparent;
+    text-decoration: underline;
+}
+
+.driver-popover.tour .driver-popover-footer .driver-popover-next-btn {
+    background-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.driver-popover.tour .driver-popover-footer .driver-popover-next-btn:hover {
+    border-color: var(--color-brand-hover);
+    background-color: var(--color-brand-hover);
+}
+
+/* The arrow is a border: only the side that touches the bubble has a colour. */
+.tour .driver-popover-arrow-side-left {
+    border-left-color: var(--color-plate);
+}
+
+.tour .driver-popover-arrow-side-right {
+    border-right-color: var(--color-plate);
+}
+
+.tour .driver-popover-arrow-side-top {
+    border-top-color: var(--color-plate);
+}
+
+.tour .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--color-plate);
+}

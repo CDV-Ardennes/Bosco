@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-13
+- Amended: 2026-12-26 (driver.js for the guided tour, issue #53)
 
 ## Context
 
@@ -20,6 +21,9 @@ That was not the intent: the constraint is the build step, not JavaScript.
 - Stimulus (`symfony/stimulus-bundle`) and the Symfony UX packages that work
   with AssetMapper (Turbo, Autocomplete, Live Components...) are allowed.
   Third-party packages are added with `bin/console importmap:require`.
+- driver.js (MIT) shows the guided tour of the dashboard. The `tour` controller
+  imports it with its CSS, and is lazy (`stimulusFetch: 'lazy'`): the browser
+  loads driver.js on the dashboard only.
 - Behaviour that belongs to an element of the page goes in a Stimulus
   controller, not in `assets/app.js`.
 - The CSS stays plain CSS, in `assets/styles/`.

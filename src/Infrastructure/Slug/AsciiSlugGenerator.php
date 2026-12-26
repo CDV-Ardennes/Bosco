@@ -12,6 +12,9 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 #[AsAlias(SlugGenerator::class)]
 final readonly class AsciiSlugGenerator implements SlugGenerator
 {
+    // "/aide/{section}" (the help pages) hides the pages "/{slug}/..." of an association with this slug.
+    private const array RESERVED = ['aide'];
+
     public function __construct(
         private AssociationRepository $associationRepository,
         private SluggerInterface $slugger,
@@ -24,7 +27,7 @@ final readonly class AsciiSlugGenerator implements SlugGenerator
         $base = $this->slugger->slug($name)->lower()->truncate(Slug::MAX_LENGTH - 10)->trimEnd('-')->toString();
         $slug = new Slug($base);
 
-        for ($suffix = 2; $this->associationRepository->slugExists($slug); ++$suffix) {
+        for ($suffix = 2; \in_array($slug->value, self::RESERVED, true) || $this->associationRepository->slugExists($slug); ++$suffix) {
             $slug = new Slug($base.'-'.$suffix);
         }
 

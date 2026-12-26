@@ -1,0 +1,6 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.signalements.report', steps: 4, text: true, screenshot: 'defect-report'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.signalements.process', steps: 4}) }}
+{% endblock %}

@@ -53,7 +53,7 @@ final class DemoTest extends WebTestCase
     {
         $this->client->request('POST', '/demo', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
 
-        self::assertResponseRedirects('/ski-club-de-lanildut/tableau-de-bord', 303);
+        self::assertResponseRedirects('/ski-club-de-lanildut/tableau-de-bord?tutoriel=1', 303, 'Each login starts the tour.');
         self::assertSame($this->demoAdmin->email->value, $this->authenticatedUser()?->getUserIdentifier());
         self::assertNull($this->demoAdmin->lastLoginAt, 'Only a login with Coupée is recorded.');
         $this->client->followRedirect();

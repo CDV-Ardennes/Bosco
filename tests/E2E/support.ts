@@ -23,11 +23,22 @@ export async function hideDebugToolbar(page: Page): Promise<void> {
 }
 
 /**
- * Logs a user of the fixtures in with the route of the dev environment, without Coupée (ADR 0034).
+ * The guided tour opens at the first visit of the dashboard, over the page: this browser has already seen it.
  */
-export async function logIn(page: Page, email: string, home: string = `${ASSOCIATION}/tableau-de-bord`): Promise<void> {
+export async function skipTour(page: Page): Promise<void> {
+    await page.addInitScript(() => localStorage.setItem('bosco.tour-seen', 'true'));
+}
+
+/**
+ * Logs a user of the fixtures in with the route of the dev environment, without Coupée (ADR 0034). The guided tour
+ * stays closed, except with the option "tour".
+ */
+export async function logIn(page: Page, email: string, { tour = false }: { tour?: boolean } = {}): Promise<void> {
+    if (!tour) {
+        await skipTour(page);
+    }
     await page.goto(`/_dev/connexion/${email}`);
-    await expect(page).toHaveURL(home);
+    await expect(page).toHaveURL(`${ASSOCIATION}/tableau-de-bord`);
 }
 
 /**

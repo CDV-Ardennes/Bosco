@@ -1,0 +1,198 @@
+# The texts of the public help pages (templates/help). The names between « » are the labels of
+# messages.fr.yaml. The spaces inside « » and before « ? » and « : » are no-break spaces (U+00A0).
+title: Aide | Bosco
+description: Comment utiliser Bosco, étape par étape, du matériel aux QR codes, des inventaires aux signalements.
+heading: Aide
+lead: Comment utiliser Bosco, étape par étape. Chaque page présente une partie de Bosco.
+back: Retour à l’aide
+others: Les autres pages d’aide
+for_admins: Réservé aux administrateurs de l’association.
+paid: Option payante, bientôt disponible.
+see_pricing: Voir les tarifs
+question: Vous ne trouvez pas la réponse ?
+contact: Écrivez à l’équipe de Bosco
+
+section:
+    materiel:
+        title: Matériel et catégories
+        summary: Créer les catégories, ajouter le matériel et ses unités, et suivre leur état.
+        category:
+            title: Créer une catégorie
+            steps:
+                1: Dans le menu, ouvrez « Catégories », puis « Nouvelle catégorie ».
+                2: 'Choisissez le mode de traitement : « Pièce unique » pour un minibus, « Unités identifiées » pour des gilets numérotés M1, M2…, « Quantité » pour des plots. Il ne change plus quand la catégorie contient du matériel.'
+                3: Ajoutez les attributs que chaque matériel de la catégorie doit remplir, par exemple la marque ou la taille.
+                4: Enregistrez. Vous pouvez ajouter d’autres attributs plus tard.
+        equipment:
+            title: Ajouter du matériel
+            steps:
+                1: Dans le menu, ouvrez « Matériel », puis « Nouveau matériel ».
+                2: Choisissez la catégorie du matériel. Elle donne les champs du formulaire.
+                3: Remplissez le nom et la date d’entrée à l’inventaire. Le prix à l’arrivée et la dégressivité servent à calculer la valeur du matériel.
+                4: Enregistrez. Bosco ouvre la fiche du matériel.
+                5: Pour une catégorie à unités identifiées, ajoutez chaque unité en bas de la fiche, dans « Ajouter une unité ».
+            alt: La fiche d’un dériveur, avec ses unités, leur état et la taille de voile de chacune.
+        state:
+            title: Changer l’état
+            text: Une pièce unique a un état, et chaque unité identifiée a le sien. Un matériel suivi en quantité n’a pas d’état.
+            steps:
+                1: Ouvrez la fiche du matériel.
+                2: Choisissez le changement d’état, par exemple « Mettre hors-service ». Pour une unité, il est dans le menu « Actions » de sa ligne.
+                3: Quand un matériel ne sert plus, choisissez « Décommissionner » plutôt que de le supprimer. Bosco garde ainsi son historique.
+    qr-codes:
+        title: QR codes
+        summary: Ce qu’ouvre le QR code collé sur un matériel, et comment imprimer les étiquettes.
+        scan:
+            title: Vous avez scanné un QR code
+            text: Ce QR code identifie un matériel d’une association qui utilise Bosco. Vous n’avez pas besoin de compte.
+            steps:
+                1: Scannez le QR code avec l’appareil photo de votre téléphone, puis ouvrez le lien.
+                2: La page publique montre le nom du matériel et son état. Pour un lot, elle liste les unités.
+                3: Si le matériel a un problème, choisissez « Signaler un problème ». L’association reçoit votre signalement.
+            alt: La page publique d’un lot de gilets de sauvetage, ouverte depuis son QR code.
+        print:
+            title: Imprimer les étiquettes
+            steps:
+                1: Connectez-vous à Bosco, puis ouvrez la fiche du matériel.
+                2: Dans « Signalement public », choisissez « Imprimer le QR code ». Bosco ouvre une page A4 en PDF.
+                3: Pour des unités identifiées, choisissez « Imprimer les QR codes des unités ». Bosco ouvre une planche d’étiquettes de 4 cm, une par unité.
+                4: Imprimez le PDF à la taille réelle, puis collez chaque étiquette sur son matériel.
+    inventaires:
+        title: Inventaires
+        summary: Passer en revue un matériel, unité par unité, depuis un téléphone.
+        record:
+            title: Faire un inventaire
+            text: Un inventaire porte sur un matériel. Plusieurs membres peuvent remplir le même inventaire en même temps.
+            steps:
+                1: Ouvrez la fiche du matériel, puis choisissez « Commencer un inventaire ». Si un inventaire est en cours, choisissez « Reprendre l’inventaire ».
+                2: Pour des unités identifiées, touchez une unité de la liste « Unités à inventorier ». Sinon, choisissez « Nouvelle fiche ».
+                3: Notez ce que vous voyez. Vous pouvez ajouter un commentaire et une photo.
+                4: Choisissez « Enregistrer et valider ». La fiche validée met à jour le matériel.
+                5: Si vous avez un doute, choisissez « Enregistrer en brouillon ». Les administrateurs sont prévenus, et le matériel ne change pas.
+            alt: Une session d’inventaire des gilets de sauvetage, avec le résultat de chaque gilet.
+        close:
+            title: Valider l’inventaire
+            text: Les inventaires en cours sont sur le tableau de bord.
+            steps:
+                1: Ouvrez l’inventaire. Validez ou supprimez les brouillons qui restent.
+                2: Choisissez « Valider l’inventaire ». Les unités sans fiche passent à l’état « Manquante ».
+                3: L’inventaire validé ne change plus. Vous le retrouvez sur la fiche du matériel.
+    signalements:
+        title: Signalements
+        summary: Signaler un matériel abîmé sans compte, puis traiter les signalements reçus.
+        report:
+            title: Signaler un problème
+            text: Toute personne peut signaler un problème, sans compte.
+            steps:
+                1: Scannez le QR code du matériel, puis choisissez « Signaler un problème ».
+                2: Décrivez le problème. Pour un lot, choisissez l’unité si vous la connaissez.
+                3: Donnez vos coordonnées. L’association peut vous contacter pour en savoir plus. La photo est facultative.
+                4: Envoyez le signalement. Les administrateurs de l’association le reçoivent par e-mail et dans Bosco.
+            alt: Le formulaire de signalement d’un bateau à moteur.
+        process:
+            title: Traiter un signalement
+            steps:
+                1: Dans le menu, ouvrez « Signalements », puis le signalement.
+                2: Lisez la description et la photo. Vous pouvez contacter la personne qui a signalé le problème.
+                3: Choisissez « Prendre en compte ». Cochez la case « Hors-service » si le matériel ne doit plus servir.
+                4: Si le signalement n’a pas de suite, choisissez « Ignorer ».
+    entretien:
+        title: Maintenance
+        summary: Prévoir les opérations d’entretien, et garder l’historique de celles qui sont faites.
+        plan:
+            title: Planifier une opération
+            steps:
+                1: Ouvrez la fiche du matériel, puis allez à la partie « Maintenance ».
+                2: Choisissez « Planifier une opération ». Pour une seule unité, passez par le menu « Actions » de sa ligne.
+                3: Donnez le nom de l’opération et la date prévue, puis enregistrez.
+                4: Dans le menu, ouvrez « Maintenance » pour voir les opérations prévues de tout le matériel. Une opération en retard est marquée.
+            alt: La page de la maintenance d’un club de voile, avec les opérations prévues de chaque bateau.
+        record:
+            title: Enregistrer une maintenance
+            steps:
+                1: Sur la fiche du matériel, choisissez « Enregistrer une maintenance ».
+                2: Donnez la date et l’intervenant, un membre de l’association ou une autre personne.
+                3: Cochez les opérations planifiées qui sont faites, et ajoutez les autres opérations, avec leur coût.
+                4: Enregistrez. La fiche du matériel montre l’historique et le coût total par année.
+    valorisation:
+        title: Valorisation
+        summary: Connaître la valeur actuelle du matériel de l’association, catégorie par catégorie.
+        read:
+            title: Calculer la valeur du matériel
+            text: Bosco calcule la valeur du jour. Le matériel prévu et le matériel décommissionné ne comptent pas.
+            steps:
+                1: Sur chaque matériel, remplissez le prix à l’arrivée d’un seul article et la date d’entrée à l’inventaire.
+                2: Remplissez la dégressivité par an. C’est le pourcentage du prix à l’arrivée que le matériel perd chaque année.
+                3: Dans le menu, ouvrez « Valorisation » pour voir la valeur par catégorie et le total de l’association.
+                4: Complétez le matériel marqué « Prix incomplet ». Sans son prix, le total est trop bas.
+            alt: La valorisation du matériel d’un club de voile, par catégorie.
+    livret-inventaire:
+        title: Livret d’inventaire
+        summary: Obtenir un PDF de tout le matériel, par exemple pour une assemblée générale ou un assureur.
+        print:
+            title: Imprimer le livret
+            text: Le livret liste tout le matériel, catégorie par catégorie, avec sa valeur et ses dernières maintenances.
+            steps:
+                1: Dans le menu, ouvrez « Livret d’inventaire ». Le PDF s’ouvre dans un nouvel onglet, au bout de quelques secondes.
+                2: Vérifiez les totaux de la première page. Le matériel prévu est dans le livret, mais pas dans les totaux.
+                3: Imprimez le PDF ou enregistrez-le depuis votre navigateur.
+            alt: La première page du livret d’inventaire d’un club de voile, en PDF.
+    notifications:
+        title: Notifications
+        summary: Savoir qu’un signalement ou une fiche d’inventaire attend une réponse.
+        read:
+            title: Suivre les notifications
+            text: Les notifications sont communes aux administrateurs. Quand l’un d’eux lit une notification, elle est lue pour tous.
+            steps:
+                1: Le nombre à côté de « Notifications », dans le menu, compte celles qui ne sont pas lues. Il change sans recharger la page.
+                2: Ouvrez « Notifications », puis touchez une notification. Bosco ouvre le signalement ou l’inventaire, et marque la notification comme lue.
+                3: Choisissez « Tout marquer comme lu » pour vider la liste d’un coup.
+                4: Un nouveau signalement est aussi envoyé par e-mail à chaque administrateur.
+            alt: Les notifications d’un club de voile.
+    membres:
+        title: Membres
+        summary: Donner accès à Bosco aux membres de l’association, et choisir les administrateurs.
+        add:
+            title: Ajouter un membre
+            text: Les membres se connectent avec leur compte Coupée. Bosco ne garde pas de mot de passe.
+            steps:
+                1: Dans le menu, touchez le nom de l’association, puis « Membres ».
+                2: Choisissez « Ajouter un membre ».
+                3: Saisissez l’adresse e-mail du compte Coupée de la personne, et choisissez son rôle.
+                4: Validez avec « Ajouter un membre ». La personne reçoit un e-mail de bienvenue, et peut se connecter.
+            alt: La liste des membres d’un club de voile, avec leur rôle et leur dernière connexion.
+        manage:
+            title: Changer un rôle ou retirer un membre
+            steps:
+                1: Dans la liste des membres, ouvrez la fiche de la personne.
+                2: Choisissez son nouveau rôle, puis « Changer le rôle ». Un administrateur voit en plus la maintenance, la valorisation, le livret d’inventaire, les notifications et les membres.
+                3: Pour retirer la personne, choisissez « Retirer de l’association ». Vous ne pouvez pas vous retirer vous-même.
+    assistant:
+        title: Assistant
+        summary: Poser une question sur le matériel, importer un fichier CSV, ou relier votre propre client d’IA.
+        ask:
+            title: Utiliser l’assistant
+            text: Vos messages, vos photos et vos fichiers sont envoyés au fournisseur du modèle d’IA. Ne partagez pas de données personnelles.
+            steps:
+                1: Choisissez « Assistant », en bas de l’écran.
+                2: Écrivez votre question, par exemple « Quels gilets sont hors-service ? ». Vous pouvez joindre une photo.
+                3: 'Demandez une modification, par exemple le signalement d’un problème. Seuls les administrateurs peuvent demander les autres modifications.'
+                4: L’assistant montre ce qu’il va faire. Rien ne change avant que vous choisissiez « Confirmer ».
+            alt: L’assistant répond à une question sur les gilets hors service.
+        import:
+            title: Importer du matériel depuis un fichier CSV
+            text: L’import est réservé aux administrateurs. Le fichier fait 1 Mo et 500 lignes au plus.
+            steps:
+                1: Exportez votre tableur au format CSV.
+                2: Dans l’assistant, choisissez « Joindre une photo ou un fichier CSV », puis envoyez le fichier.
+                3: Répondez aux questions de l’assistant sur les catégories et les colonnes.
+                4: Relisez le matériel à créer, puis choisissez « Confirmer ».
+            alt: L’assistant prépare l’import d’un fichier CSV et attend la confirmation de l’administrateur.
+        mcp:
+            title: Relier un client d’IA avec le serveur MCP
+            text: Un client MCP, comme un assistant installé sur votre ordinateur, agit dans Bosco en votre nom.
+            steps:
+                1: Ouvrez le menu à votre nom, puis « Jetons d’accès », et choisissez « Créer un jeton ».
+                2: Donnez un nom au jeton et choisissez son expiration.
+                3: Copiez le jeton et l’adresse du serveur MCP dans votre client. Bosco n’affiche le jeton qu’une fois.
+                4: Révoquez le jeton dès qu’il ne sert plus.

@@ -1,0 +1,6 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.entretien.plan', steps: 4, screenshot: 'maintenance'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.entretien.record', steps: 4}) }}
+{% endblock %}

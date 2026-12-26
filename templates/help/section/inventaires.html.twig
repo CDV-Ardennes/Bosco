@@ -1,0 +1,6 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.inventaires.record', steps: 5, text: true, screenshot: 'inventory'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.inventaires.close', steps: 3, text: true}) }}
+{% endblock %}

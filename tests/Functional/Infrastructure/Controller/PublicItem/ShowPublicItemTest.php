@@ -59,6 +59,7 @@ final class ShowPublicItemTest extends WebTestCase
         self::assertSelectorTextSame('.state', 'Hors-service');
         self::assertSelectorTextContains('.status-comment', 'Boucle cassée');
         self::assertSame('/club-de-voile/signaler/'.$equipment->id.'/'.$unit->id, $crawler->selectLink('Signaler un problème')->attr('href'));
+        self::assertSame('/aide/qr-codes', $crawler->selectLink('Qu’est-ce que ce QR code ?')->attr('href'));
         self::assertSelectorNotExists('.sidebar');
         self::assertSelectorExists('footer a[href="/contact"]');
         self::assertSelectorTextNotContains('main', 'Voir dans Bosco');

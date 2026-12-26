@@ -1,0 +1,6 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.membres.add', steps: 4, text: true, screenshot: 'members'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.membres.manage', steps: 3}) }}
+{% endblock %}

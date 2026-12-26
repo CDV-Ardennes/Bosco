@@ -1,0 +1,7 @@
+{% extends 'help/_section.html.twig' %}
+
+{% block parts %}
+    {{ include('help/_steps.html.twig', {key: 'section.assistant.ask', steps: 4, text: true, screenshot: 'assistant'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.assistant.import', steps: 4, text: true, screenshot: 'import'}) }}
+    {{ include('help/_steps.html.twig', {key: 'section.assistant.mcp', steps: 4, text: true}) }}
+{% endblock %}
