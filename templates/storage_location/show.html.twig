@@ -1,0 +1,45 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ location.name }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    {% set params = slug|merge({id: location.id}) %}
+    {% set is_admin = is_granted('ASSOCIATION_ADMIN', association) %}
+    <a class="back-link" href="{{ path('storage_location_index', slug) }}">{{ 'storage_location.action.back'|trans }}</a>
+
+    <header class="page-header">
+        <h1>{{ location.name }}</h1>
+        {% if is_admin %}
+            <div class="actions">
+                <a class="button button--secondary" href="{{ path('storage_location_edit', params) }}">{{ 'storage_location.action.edit'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+
+    <section class="section" aria-labelledby="equipment-title">
+        <h2 id="equipment-title">{{ 'storage_location.show.equipment'|trans }}</h2>
+        {% if pager.nbResults == 0 %}
+            <p class="empty">{{ 'storage_location.show.no_equipment'|trans }}</p>
+        {% else %}
+            {{ include('equipment/_table.html.twig', {equipment_list: pager, stored_in: location, slug: slug}) }}
+            {% if pager.haveToPaginate %}
+                {{ pagerfanta(pager) }}
+            {% endif %}
+        {% endif %}
+    </section>
+
+    {% if is_admin %}
+        {% if item_count > 0 %}
+            <div class="danger-zone">
+                <p>{{ 'storage_location.show.in_use'|trans({'%count%': item_count}) }}</p>
+            </div>
+        {% else %}
+            <form class="danger-zone" method="post" action="{{ path('storage_location_delete', params) }}">
+                <p>{{ 'storage_location.show.delete_help'|trans }}</p>
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button class="button button--danger" type="submit">{{ 'storage_location.action.delete'|trans }}</button>
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock %}

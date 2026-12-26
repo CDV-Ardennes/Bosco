@@ -77,8 +77,14 @@ class Equipment
     #[Column(type: 'text', nullable: true)]
     public private(set) ?string $notes;
 
-    #[Column(length: EquipmentDetails::LOCATION_MAX_LENGTH, nullable: true)]
-    public private(set) ?string $location;
+    /** Where the whole equipment is stored, and the units that have no location of their own. */
+    #[ManyToOne(targetEntity: StorageLocation::class)]
+    #[JoinColumn(name: 'storage_location_id', nullable: true)]
+    public private(set) ?StorageLocation $storageLocation;
+
+    /** Where the equipment is in its location, such as « Rack 01 ». */
+    #[Column(length: EquipmentDetails::LOCATION_DETAIL_MAX_LENGTH, nullable: true)]
+    public private(set) ?string $locationDetail;
 
     #[Column(length: EquipmentDetails::INTERNAL_REFERENCE_MAX_LENGTH, nullable: true)]
     public private(set) ?string $internalReference;
@@ -404,9 +410,19 @@ class Equipment
      * @param int|null             $priceAtArrival  in euro cents, null to take the price of the equipment
      * @param string|null          $statusComment   for a unit that starts out of service only
      * @param array<string, mixed> $attributeValues the values that replace the ones of the equipment, by attribute id
+     * @param StorageLocation|null $storageLocation null to take the location of the equipment
+     * @param string|null          $locationDetail  see EquipmentUnit::effectiveLocationDetail()
      */
-    public function addUnit(string $label, EquipmentState $state, ?int $priceAtArrival = null, ?string $notes = null, ?string $statusComment = null, array $attributeValues = []): EquipmentUnit
-    {
+    public function addUnit(
+        string $label,
+        EquipmentState $state,
+        ?int $priceAtArrival = null,
+        ?string $notes = null,
+        ?string $statusComment = null,
+        array $attributeValues = [],
+        ?StorageLocation $storageLocation = null,
+        ?string $locationDetail = null,
+    ): EquipmentUnit {
         $this->assertMode(ProcessingMode::Pooled, 'identified units');
         if ($this->hasUnitLabel($label)) {
             throw EquipmentException::duplicateUnitLabel();
@@ -414,6 +430,7 @@ class Equipment
 
         $unit = new EquipmentUnit($this, $label, $state, $priceAtArrival, $notes, $statusComment);
         $unit->replaceAttributeValues($this->validAttributeValues($unit->attributeValues, $attributeValues));
+        $unit->place($this->validStorageLocation($storageLocation), $locationDetail);
         $this->units->add($unit);
         $this->touch();
 
@@ -437,6 +454,52 @@ class Equipment
     {
         $this->unit($unitId)->describe($priceAtArrival, $notes);
         $this->touch();
+    }
+
+    /**
+     * Changes where a unit is stored.
+     *
+     * @param StorageLocation|null $storageLocation null to take the location of the equipment
+     * @param string|null          $locationDetail  see EquipmentUnit::effectiveLocationDetail()
+     *
+     * @throws EquipmentException when the unit is not found, or the location belongs to another association
+     */
+    public function placeUnit(EquipmentUnitId $unitId, ?StorageLocation $storageLocation, ?string $locationDetail): void
+    {
+        $this->unit($unitId)->place($this->validStorageLocation($storageLocation), $locationDetail);
+        $this->touch();
+    }
+
+    /**
+     * The distinct locations where the equipment is: those of its units, or its own when it has no unit.
+     *
+     * @return list<StorageLocation>
+     */
+    public function storageLocations(): array
+    {
+        $locations = $this->units->isEmpty()
+            ? [$this->storageLocation]
+            : $this->units->map(static fn (EquipmentUnit $unit): ?StorageLocation => $unit->effectiveStorageLocation())->toArray();
+
+        $distinct = [];
+        foreach ($locations as $location) {
+            if (null !== $location) {
+                $distinct[(string) $location->id] = $location;
+            }
+        }
+
+        return array_values($distinct);
+    }
+
+    /**
+     * @return list<EquipmentUnit> the units whose effective location is the given one, sorted by label
+     */
+    public function unitsStoredIn(StorageLocation $location): array
+    {
+        return array_values(array_filter(
+            $this->units(),
+            static fn (EquipmentUnit $unit): bool => true === $unit->effectiveStorageLocation()?->id->equals($location->id),
+        ));
     }
 
     /**
@@ -487,7 +550,8 @@ class Equipment
         $this->inventoryEntryDate = $details->inventoryEntryDate;
         $this->manufacturingYear = $details->manufacturingYear;
         $this->notes = $details->notes;
-        $this->location = $details->location;
+        $this->storageLocation = $this->validStorageLocation($details->storageLocation);
+        $this->locationDetail = $details->locationDetail;
         $this->internalReference = $details->internalReference;
         $this->priceAtArrival = $details->priceAtArrival;
         $this->yearlyDecrease = $details->yearlyDecrease;
@@ -506,6 +570,15 @@ class Equipment
         }
 
         return $attributeValues;
+    }
+
+    private function validStorageLocation(?StorageLocation $location): ?StorageLocation
+    {
+        if (null !== $location && !$location->association->id->equals($this->association->id)) {
+            throw EquipmentException::storageLocationOfAnotherAssociation($location->id);
+        }
+
+        return $location;
     }
 
     private function assertMode(ProcessingMode $expected, string $operation): void

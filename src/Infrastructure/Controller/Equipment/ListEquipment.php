@@ -4,11 +4,15 @@ declare(strict_types=1);
 namespace App\Infrastructure\Controller\Equipment;
 
 use App\Domain\Exception\CategoryException;
+use App\Domain\Exception\StorageLocationException;
+use App\Domain\Exception\ValueObjectException;
 use App\Domain\Model\Association;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\EquipmentSearch;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\ValueObject\Id\CategoryId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Infrastructure\Security\AssociationVoter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -33,12 +37,19 @@ final readonly class ListEquipment
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private CategoryRepository $categoryRepository,
+        private StorageLocationRepository $storageLocationRepository,
         private Environment $twig,
     ) {
     }
 
-    public function __invoke(Association $association, ?string $categoryId = null, #[MapQueryParameter] int $page = 1): Response
-    {
+    public function __invoke(
+        Association $association,
+        ?string $categoryId = null,
+        #[MapQueryParameter]
+        string $emplacement = '',
+        #[MapQueryParameter]
+        int $page = 1,
+    ): Response {
         $category = null;
         if (null !== $categoryId) {
             try {
@@ -48,10 +59,19 @@ final readonly class ListEquipment
             }
         }
 
+        // The form sends an empty location for « Tous les emplacements ».
+        try {
+            $location = '' === $emplacement ? null : $this->storageLocationRepository->get($association->id, new StorageLocationId($emplacement));
+        } catch (StorageLocationException|ValueObjectException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        }
+
         return new Response($this->twig->render('equipment/index.html.twig', [
             'association' => $association,
             'category' => $category,
-            'pager' => $this->equipmentRepository->search($association->id, new EquipmentSearch($category?->id), $page, self::MAX_PER_PAGE),
+            'location' => $location,
+            'locations' => $this->storageLocationRepository->listByAssociation($association->id),
+            'pager' => $this->equipmentRepository->search($association->id, new EquipmentSearch($category?->id, storageLocationId: $location?->id), $page, self::MAX_PER_PAGE),
         ]));
     }
 }

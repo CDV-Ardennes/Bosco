@@ -17,6 +17,8 @@ final readonly class EquipmentImportRow
      * @param int|null                  $quantity                  required for the quantity mode
      * @param string|null               $serialNumber              for the individual mode
      * @param list<EquipmentImportUnit> $units                     the units of a pooled equipment
+     * @param string|null               $location                  the name of a location, created when the association doesn't have it
+     * @param string|null               $locationDetail            where the equipment is in its location, such as « Rack 01 »
      * @param int|null                  $priceAtArrival            in euro cents
      * @param string|null               $yearlyDecrease            a percentage from 0 to 100, with at most two decimals
      * @param int|null                  $estimatedReplacementPrice in euro cents
@@ -32,6 +34,7 @@ final readonly class EquipmentImportRow
         public ?string $serialNumber = null,
         public array $units = [],
         public ?string $location = null,
+        public ?string $locationDetail = null,
         public ?string $internalReference = null,
         public ?string $notes = null,
         public ?int $priceAtArrival = null,

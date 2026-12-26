@@ -9,6 +9,7 @@ use App\Application\Inventory\EquipmentImportRow;
 use App\Application\Inventory\EquipmentImportUnit;
 use App\Application\Inventory\ImportedValueInNotes;
 use App\Application\Inventory\ImportEquipment as ImportEquipmentUseCase;
+use App\Domain\Model\StorageLocation;
 use App\Infrastructure\Mcp\CurrentMember;
 
 /**
@@ -18,10 +19,10 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
 {
     private const array FIELDS = [
         'categoryId', 'name', 'inventoryEntryDate', 'state', 'statusComment', 'quantity', 'serialNumber', 'units',
-        'location', 'internalReference', 'notes', 'priceAtArrival', 'manufacturingYear', 'yearlyDecrease',
+        'location', 'locationDetail', 'internalReference', 'notes', 'priceAtArrival', 'manufacturingYear', 'yearlyDecrease',
         'estimatedReplacementPrice', 'attributes',
     ];
-    private const array UNIT_FIELDS = ['label', 'state', 'notes', 'priceAtArrival', 'statusComment', 'attributes'];
+    private const array UNIT_FIELDS = ['label', 'state', 'notes', 'priceAtArrival', 'statusComment', 'attributes', 'location', 'locationDetail'];
 
     public function __construct(
         private ImportEquipmentUseCase $importEquipment,
@@ -48,6 +49,7 @@ final readonly class ImportEquipmentProcessor implements ProcessorInterface
                 array_keys($result->valuesInNotes),
                 array_values($result->valuesInNotes),
             )),
+            array_map(static fn (StorageLocation $location): string => $location->name, $result->createdLocations),
         );
     }
 

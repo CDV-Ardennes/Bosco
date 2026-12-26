@@ -6,6 +6,7 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Application\Inventory\CreateEquipment as CreateEquipmentUseCase;
 use App\Domain\Model\Association;
 use App\Domain\Model\Category;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentData;
 use App\Infrastructure\Form\EquipmentType;
@@ -33,6 +34,7 @@ final readonly class CreateEquipment
     public function __construct(
         private Flash $flash,
         private CreateEquipmentUseCase $createEquipment,
+        private StorageLocationRepository $storageLocationRepository,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -48,6 +50,7 @@ final readonly class CreateEquipment
             'processing_mode' => $category->processingMode,
             'is_new' => true,
             'attributes' => $category->attributes,
+            'storage_locations' => $this->storageLocationRepository->listByAssociation($association->id),
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

@@ -20,6 +20,7 @@ use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use App\Tests\Support\FakeGotenberg;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
@@ -137,7 +138,8 @@ final class ShowInventoryBookTest extends WebTestCase
         $boat = $this->equipment($boats, 'Newmatic', [
             'serialNumber' => 'CH-1234',
             'internalReference' => 'B-01',
-            'location' => 'Hangar',
+            'storageLocation' => StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']),
+            'locationDetail' => 'Rack 01',
             'manufacturingYear' => '2012',
             'notes' => 'Bâche neuve',
             'attributeValues' => ['Moteur' => 'Yamaha', 'Puissance (ch)' => 25],
@@ -156,7 +158,7 @@ final class ShowInventoryBookTest extends WebTestCase
                 'Mode de traitement' => 'Pièce unique',
                 'Numéro de série ou immatriculation' => 'CH-1234',
                 'Référence interne' => 'B-01',
-                'Emplacement' => 'Hangar',
+                'Emplacement' => 'Hangar, Rack 01',
                 'Date d’entrée à l’inventaire' => '15/02/2015',
                 'Année de fabrication' => '2012',
                 'Moteur' => 'Yamaha',
@@ -213,6 +215,26 @@ final class ShowInventoryBookTest extends WebTestCase
         self::assertSame(
             ['Prix à l’arrivée total' => '45,00 €', 'Valeur actuelle totale' => '45,00 €'],
             array_slice(self::pairs($this->block($crawler, 'Gilets')->filter('.inventory-book__values')), 3),
+        );
+    }
+
+    public function testItShowsTheLocationOfTheUnitsWhenOneHasItsOwn(): void
+    {
+        $this->logInAdmin();
+        $dinghies = $this->category('Dériveurs', ProcessingMode::Pooled);
+        $this->equipment($dinghies, 'Lasers', [
+            'storageLocation' => StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']),
+            'locationDetail' => 'Rack 01',
+            'unitLabels' => ['1', '2', '3'],
+            'unitLocations' => ['2' => StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Remorque'])],
+            'unitLocationDetails' => ['3' => 'Rack 02'],
+        ]);
+
+        $crawler = $this->book();
+
+        self::assertSame(
+            [['1', 'En service', 'Hangar, Rack 01', 'Non renseigné'], ['2', 'En service', 'Remorque', 'Non renseigné'], ['3', 'En service', 'Hangar, Rack 02', 'Non renseigné']],
+            self::rows($this->block($crawler, 'Lasers')->filter('.inventory-book__table')),
         );
     }
 

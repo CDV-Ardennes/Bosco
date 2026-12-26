@@ -6,6 +6,7 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Domain\Model\Association;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Infrastructure\Form\EquipmentUnitData;
 use App\Infrastructure\Form\EquipmentUnitType;
 use App\Infrastructure\Security\AssociationVoter;
@@ -28,6 +29,7 @@ final readonly class ShowEquipment
 {
     public function __construct(
         private EquipmentPage $equipmentPage,
+        private StorageLocationRepository $storageLocationRepository,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -41,6 +43,7 @@ final readonly class ShowEquipment
             $unitForm = $this->formFactory->create(EquipmentUnitType::class, new EquipmentUnitData($equipment), [
                 'action' => $this->urls->generate('equipment_unit_add', ['slug' => $association->slug->value, 'id' => (string) $equipment->id]),
                 'attributes' => $equipment->category->attributes,
+                'storage_locations' => $this->storageLocationRepository->listByAssociation($association->id),
                 'inherited_attribute_values' => $equipment->attributeValues,
             ])->createView();
         }

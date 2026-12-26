@@ -71,7 +71,7 @@ test('the keyboard goes through the tour, and the focus comes back to the page',
 test('the tour goes to its end, and opens the drawer of a phone for the navigation only', async ({ page }, testInfo) => {
     const phone = isPhone(testInfo.project.name);
     const drawer = page.locator('.app[data-drawer-open]');
-    const steps = ['Matériel', 'Catégories', 'Signalements', 'Maintenance', 'Valorisation', 'Livret d’inventaire', 'Notifications', 'Membres'];
+    const steps = ['Matériel', 'Catégories', 'Emplacements', 'Signalements', 'Maintenance', 'Valorisation', 'Livret d’inventaire', 'Notifications', 'Membres'];
 
     for (const step of steps) {
         await page.getByRole('button', { name: 'Suivant' }).click();

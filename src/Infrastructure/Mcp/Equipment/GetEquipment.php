@@ -9,7 +9,7 @@ use App\Infrastructure\Security\AssociationVoter;
 
 #[McpTool(
     name: 'get_equipment',
-    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its prices, its attribute values (the custom attributes of its category, such as the references of the filters of an engine), its units with their labels, states, status comments, prices and the attribute values that replace the ones of the equipment (pooled mode), and the id of its inventory session in progress.',
+    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its location, its prices, its attribute values (the custom attributes of its category, such as the references of the filters of an engine), its units with their labels, states, status comments, locations, prices and the attribute values that replace the ones of the equipment (pooled mode), and the id of its inventory session in progress.',
     annotations: ['readOnlyHint' => true],
     security: 'is_granted("'.AssociationVoter::MEMBER.'", user.association)',
     input: GetEquipmentInput::class,

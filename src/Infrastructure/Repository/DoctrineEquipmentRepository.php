@@ -11,10 +11,12 @@ use App\Domain\Repository\EquipmentSearch;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Domain\ValueObject\ShortCode;
 use App\Infrastructure\Doctrine\Type\AssociationIdType;
 use App\Infrastructure\Doctrine\Type\CategoryIdType;
 use App\Infrastructure\Doctrine\Type\ShortCodeType;
+use App\Infrastructure\Doctrine\Type\StorageLocationIdType;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -77,7 +79,7 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
 
     public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface
     {
-        // The join is many-to-one, and the units are filtered in subqueries: a row is one equipment, so the adapter can
+        // The joins are many-to-one, and the units are filtered in subqueries: a row is one equipment, so the adapter can
         // skip the query that fetches the ids first.
         /** @var QueryAdapter<Equipment> $adapter */
         $adapter = new QueryAdapter($this->listQuery($associationId, $search), fetchJoinCollection: false);
@@ -92,9 +94,10 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     private function listQuery(AssociationId $associationId, EquipmentSearch $search): QueryBuilder
     {
         $query = $this->em->createQueryBuilder()
-            ->select('e', 'c')
+            ->select('e', 'c', 'l')
             ->from(Equipment::class, 'e')
             ->join('e.category', 'c')
+            ->leftJoin('e.storageLocation', 'l')
             ->where('e.association = :association')
             ->setParameter('association', $associationId, AssociationIdType::NAME)
             ->orderBy('e.name')
@@ -111,11 +114,16 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
                 ->andWhere(\sprintf('e.state = :state OR EXISTS (SELECT 1 FROM %s su WHERE su.equipment = e AND su.state = :state)', EquipmentUnit::class))
                 ->setParameter('state', $search->state->value);
         }
+        if (null !== $search->storageLocationId) {
+            $query
+                ->andWhere(\sprintf('e.storageLocation = :storageLocation OR EXISTS (SELECT 1 FROM %s pu WHERE pu.equipment = e AND pu.storageLocation = :storageLocation)', EquipmentUnit::class))
+                ->setParameter('storageLocation', $search->storageLocationId, StorageLocationIdType::NAME);
+        }
         $text = trim($search->query ?? '');
         if ('' !== $text) {
             $query
                 ->andWhere(\sprintf(
-                    'LOWER(e.name) LIKE :text OR LOWER(e.internalReference) LIKE :text OR LOWER(e.serialNumber) LIKE :text OR LOWER(e.location) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(e.attributeValues)) LIKE :text OR EXISTS (SELECT 1 FROM %s lu WHERE lu.equipment = e AND (LOWER(lu.label) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(lu.attributeValues)) LIKE :text))',
+                    'LOWER(e.name) LIKE :text OR LOWER(e.internalReference) LIKE :text OR LOWER(e.serialNumber) LIKE :text OR LOWER(l.name) LIKE :text OR LOWER(e.locationDetail) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(e.attributeValues)) LIKE :text OR EXISTS (SELECT 1 FROM %s lu LEFT JOIN lu.storageLocation ll WHERE lu.equipment = e AND (LOWER(lu.label) LIKE :text OR LOWER(ll.name) LIKE :text OR LOWER(lu.locationDetail) LIKE :text OR LOWER(ATTRIBUTE_VALUES_TEXT(lu.attributeValues)) LIKE :text))',
                     EquipmentUnit::class,
                 ))
                 ->setParameter('text', '%'.addcslashes(mb_strtolower($text), '%_\\').'%');
@@ -128,10 +136,12 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
     {
         /** @var list<Equipment> $equipment */
         $equipment = $this->em->createQueryBuilder()
-            ->select('e', 'c', 'u')
+            ->select('e', 'c', 'u', 'l', 'ul')
             ->from(Equipment::class, 'e')
             ->join('e.category', 'c')
             ->leftJoin('e.units', 'u')
+            ->leftJoin('e.storageLocation', 'l')
+            ->leftJoin('u.storageLocation', 'ul')
             ->where('e.association = :association')
             ->setParameter('association', $associationId, AssociationIdType::NAME)
             ->orderBy('c.name')
@@ -158,6 +168,26 @@ final readonly class DoctrineEquipmentRepository implements EquipmentRepository
             ->getScalarResult();
 
         return [] !== $result;
+    }
+
+    public function countItemsInStorageLocation(AssociationId $associationId, StorageLocationId $storageLocationId): int
+    {
+        $count = 0;
+        foreach ([[Equipment::class, 'i.association'], [EquipmentUnit::class, 'e.association']] as [$class, $association]) {
+            $query = $this->em->createQueryBuilder()
+                ->select('COUNT(i.id)')
+                ->from($class, 'i')
+                ->where($association.' = :association')
+                ->andWhere('i.storageLocation = :storageLocation')
+                ->setParameter('association', $associationId, AssociationIdType::NAME)
+                ->setParameter('storageLocation', $storageLocationId, StorageLocationIdType::NAME);
+            if (EquipmentUnit::class === $class) {
+                $query->join('i.equipment', 'e');
+            }
+            $count += (int) $query->getQuery()->getSingleScalarResult();
+        }
+
+        return $count;
     }
 
     public function save(Equipment $equipment): void

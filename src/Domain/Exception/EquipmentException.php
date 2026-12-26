@@ -8,6 +8,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Domain\ValueObject\ShortCode;
 
 final class EquipmentException extends \DomainException implements Exception
@@ -115,6 +116,11 @@ final class EquipmentException extends \DomainException implements Exception
     public static function duplicateUnitLabel(): self
     {
         return new self('This equipment already has a unit with this identifier.');
+    }
+
+    public static function storageLocationOfAnotherAssociation(StorageLocationId $id): self
+    {
+        return new self(\sprintf('The storage location "%s" belongs to another association than the equipment.', $id));
     }
 
     public static function unknownAttribute(string $attributeId): self

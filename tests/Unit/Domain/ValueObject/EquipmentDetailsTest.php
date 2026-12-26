@@ -4,8 +4,12 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Domain\ValueObject;
 
 use App\Domain\Exception\EquipmentException;
+use App\Domain\Model\Association;
+use App\Domain\Model\StorageLocation;
+use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\ManufacturingYear;
+use App\Domain\ValueObject\Slug;
 use App\Domain\ValueObject\YearlyDecrease;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -16,12 +20,17 @@ final class EquipmentDetailsTest extends TestCase
 {
     public function testItKeepsTheTrimmedValues(): void
     {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug('club-de-voile'));
+        $location = new StorageLocation(Association::register('Club de voile', $slugGenerator), 'Hangar');
+
         $details = new EquipmentDetails(
             '  Gilets 50 N  ',
             new \DateTimeImmutable('2024-03-15 14:30:00'),
             new ManufacturingYear('2022'),
             ' Taille adulte ',
-            ' Hangar ',
+            $location,
+            ' Rack 01 ',
             ' GIL-01 ',
             4500,
             new YearlyDecrease('12,5'),
@@ -32,7 +41,8 @@ final class EquipmentDetailsTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2024-03-15 00:00:00'), $details->inventoryEntryDate);
         self::assertSame('2022', $details->manufacturingYear?->value);
         self::assertSame('Taille adulte', $details->notes);
-        self::assertSame('Hangar', $details->location);
+        self::assertSame($location, $details->storageLocation);
+        self::assertSame('Rack 01', $details->locationDetail);
         self::assertSame('GIL-01', $details->internalReference);
         self::assertSame(4500, $details->priceAtArrival);
         self::assertSame(1250, $details->yearlyDecrease?->hundredths);
@@ -41,11 +51,12 @@ final class EquipmentDetailsTest extends TestCase
 
     public function testEmptyOptionalTextsAreStoredAsNull(): void
     {
-        $details = new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), null, ' ', '', null);
+        $details = new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), null, ' ', null, '', ' ');
 
         self::assertNull($details->manufacturingYear);
         self::assertNull($details->notes);
-        self::assertNull($details->location);
+        self::assertNull($details->storageLocation);
+        self::assertNull($details->locationDetail);
         self::assertNull($details->internalReference);
         self::assertNull($details->priceAtArrival);
         self::assertNull($details->yearlyDecrease);

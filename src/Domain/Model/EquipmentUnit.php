@@ -5,6 +5,7 @@ namespace App\Domain\Model;
 
 use App\Domain\Exception\EquipmentException;
 use App\Domain\ValueObject\AttributeValues;
+use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Domain\ValueObject\ShortCode;
 use Doctrine\ORM\Mapping\Column;
@@ -62,6 +63,14 @@ class EquipmentUnit
     /** What the unit has of its own, such as its size or its condition. */
     #[Column(type: 'text', nullable: true)]
     public private(set) ?string $notes = null;
+
+    /** Null when the unit is in the location of its equipment. */
+    #[ManyToOne(targetEntity: StorageLocation::class)]
+    #[JoinColumn(name: 'storage_location_id', nullable: true)]
+    public private(set) ?StorageLocation $storageLocation = null;
+
+    #[Column(length: EquipmentDetails::LOCATION_DETAIL_MAX_LENGTH, nullable: true)]
+    public private(set) ?string $locationDetail = null;
 
     /** The values that replace the ones of the equipment for this unit (ADR 0027). */
     #[Column(type: 'attribute_values', options: ['jsonb' => true])]
@@ -144,12 +153,39 @@ class EquipmentUnit
     }
 
     /**
+     * The location of the unit, or the one of its equipment when the unit has none.
+     */
+    public function effectiveStorageLocation(): ?StorageLocation
+    {
+        return $this->storageLocation ?? $this->equipment->storageLocation;
+    }
+
+    /**
+     * The detail of the unit, or the one of its equipment. The detail of the equipment is about the location of the
+     * equipment, so it doesn't apply to a unit that has its own location (ADR 0012).
+     */
+    public function effectiveLocationDetail(): ?string
+    {
+        return $this->locationDetail ?? (null === $this->storageLocation ? $this->equipment->locationDetail : null);
+    }
+
+    /**
      * @internal use Equipment::describeUnit()
      */
     public function describe(?int $priceAtArrival, ?string $notes): void
     {
         $this->priceAtArrival = self::validPriceAtArrival($priceAtArrival);
         $this->notes = self::validNotes($notes);
+        $this->touch();
+    }
+
+    /**
+     * @internal use Equipment::placeUnit(), which checks the association of the location
+     */
+    public function place(?StorageLocation $storageLocation, ?string $locationDetail): void
+    {
+        $this->storageLocation = $storageLocation;
+        $this->locationDetail = EquipmentDetails::validLocationDetail($locationDetail);
         $this->touch();
     }
 

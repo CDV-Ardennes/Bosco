@@ -5,6 +5,7 @@
 - Amended: 2026-12-15 (CSV files and the import of equipment, issue #47)
 - Amended: 2026-12-15 (attributes in the CSV import, issue #54)
 - Amended: 2026-12-17 (Mistral 5 Flash as the default model)
+- Amended: 2026-12-26 (locations that an import creates, issue #87)
 
 ## Context
 
@@ -164,6 +165,12 @@ attaches the file in the chat, checks how the chatbot reads it, and imports it.
   `chat_import_totals()` reads them with the attributes of the categories. The
   arguments of a call are stored in `jsonb`, which sorts the keys of an object,
   so the card lists the attributes in the order of their category.
+
+- Issue #87 imports the storage locations (ADR 0021). While the call waits for
+  the confirmation, the card of `import_equipment` lists the locations that the
+  import will create: the names that the association doesn't have when the card
+  shows. The system prompt asks the model to read the locations first, to reuse
+  their names, and to split a column that holds a location and a detail.
 
 ### Streaming on Mercure
 

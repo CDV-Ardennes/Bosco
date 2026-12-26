@@ -15,6 +15,7 @@ use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\PersonalAccessTokenRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Email;
 use App\Domain\ValueObject\Id\AssociationId;
@@ -63,6 +64,7 @@ final class AggregateValueResolverTest extends InventoryUseCaseTestCase
             self::createStub(MaintenanceRepository::class),
             self::createStub(MaintenanceOperationRepository::class),
             self::createStub(PersonalAccessTokenRepository::class),
+            self::createStub(StorageLocationRepository::class),
             $userRepository,
         );
     }

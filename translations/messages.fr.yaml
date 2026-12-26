@@ -91,6 +91,41 @@ category:
         updated: La catégorie a été modifiée.
         deleted: La catégorie a été supprimée.
 
+storage_location:
+    field:
+        name: Nom
+        name_help: Par exemple Hangar, Voilerie ou Remorque.
+        equipment: Matériels
+    action:
+        new: Nouvel emplacement
+        edit: Renommer
+        edit_label: 'Renommer : %name%'
+        delete: Supprimer
+        delete_label: 'Supprimer : %name%'
+        save: Enregistrer
+        back: Retour aux emplacements
+    index:
+        title: Emplacements
+        empty: Aucun emplacement pour le moment. Les administrateurs de l’association créent les emplacements.
+        empty_admin: Aucun emplacement pour le moment.
+    show:
+        equipment: Matériel rangé ici
+        no_equipment: Aucun matériel dans cet emplacement pour le moment.
+        stored_here: Rangé ici
+        no_unit_here: Aucune unité ici
+        no_detail: Sans précision
+        in_use: '{1}1 matériel ou unité utilise cet emplacement : vous ne pouvez pas le supprimer.|]1,Inf[%count% matériels ou unités utilisent cet emplacement : vous ne pouvez pas le supprimer.'
+        delete_help: La suppression est définitive.
+    new:
+        title: Nouvel emplacement
+    edit:
+        title: Renommer « %name% »
+    flash:
+        created: L’emplacement a été créé.
+        updated: L’emplacement a été renommé.
+        deleted: L’emplacement a été supprimé.
+        in_use: L’emplacement n’a pas été supprimé, car il est utilisé.
+
 equipment:
     field:
         name: Nom
@@ -108,6 +143,9 @@ equipment:
         yearly_decrease_help: Pourcentage du prix à l’arrivée retiré à chaque date anniversaire de l’entrée à l’inventaire, par exemple 12,5.
         estimated_replacement_price: Prix de remplacement estimé (€)
         location: Emplacement
+        location_none: Aucun emplacement
+        location_detail: Précision
+        location_detail_help: Où chercher dans l’emplacement, par exemple « Rack 01 ».
         internal_reference: Référence interne
         notes: Notes
         status_comment: Commentaire d’état
@@ -135,6 +173,10 @@ equipment:
         all: Tout le matériel
         empty: Aucun matériel pour le moment.
         units: '{0}Aucune unité|{1}1 unité|]1,Inf[%count% unités'
+        all_locations: Tous les emplacements
+        filter: Filtrer
+        empty_location: Aucun matériel dans cet emplacement.
+        several_locations: Plusieurs emplacements
     choose_category:
         help: Choisissez la catégorie du matériel. Son mode de traitement donne les champs du formulaire.
         empty: L’association n’a aucune catégorie.
@@ -169,11 +211,14 @@ equipment:
             price_at_arrival_help: Laissez vide pour reprendre le prix à l’arrivée du matériel.
             notes: Notes
             notes_help: Ce qui est propre à l’unité, par exemple sa taille ou son usure.
+            location_inherited: Celui du matériel
+            location_detail_help: Si l’unité n’a ni emplacement ni précision, elle prend ceux du matériel.
             attributes: Attributs propres
             attribute_inherited: 'Valeur du matériel : %value%. Laissez vide pour la reprendre.'
         show:
             equipment_price: Prix du matériel
             equipment_attributes: Ceux du matériel
+            equipment_location: Celui du matériel
         edit:
             title: Modifier l’unité %label%
     flash:
@@ -480,6 +525,7 @@ defect_report:
 public_item:
     unit: Unité %label%
     state: État
+    location: Emplacement
     report: Signaler un problème
     show_in_bosco: Voir dans Bosco
     units: Unités
@@ -655,6 +701,7 @@ navigation:
     inventory: Inventaire
     equipment: Matériel
     categories: Catégories
+    storage_locations: Emplacements
     defect_reports: Signalements
     valuation: Valorisation
     inventory_book: Livret d’inventaire
@@ -714,6 +761,9 @@ tour:
         categories:
             title: Catégories
             text: Chaque matériel appartient à une catégorie. La catégorie dit comment on le suit, à la pièce, par unités identifiées ou en quantité, et quels attributs il a.
+        storage_locations:
+            title: Emplacements
+            text: Les lieux où l’association range son matériel, par exemple le hangar ou la remorque. Chaque emplacement liste ce qu’il contient.
         defect_reports:
             title: Signalements
             text: Les problèmes signalés sur le matériel, par exemple depuis un QR code. Vous les prenez en compte ou vous les ignorez ici.
@@ -1036,6 +1086,7 @@ chat:
             equipment: Matériel à créer
             category: 'Catégorie « %category% »'
             units: Unités identifiées
+            new_locations: Emplacements à créer
             state: 'État « %state% »'
             attribute: 'Attribut « %attribute% »'
             attribute_values: '{1}1 valeur|]1,Inf[%count% valeurs'

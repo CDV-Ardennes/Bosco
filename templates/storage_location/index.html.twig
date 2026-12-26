@@ -1,0 +1,55 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'storage_location.index.title'|trans }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set slug = {slug: association.slug.value} %}
+    {% set is_admin = is_granted('ASSOCIATION_ADMIN', association) %}
+    <header class="page-header">
+        <h1>{{ 'storage_location.index.title'|trans }}</h1>
+        {% if is_admin %}
+            <div class="actions">
+                <a class="button" href="{{ path('storage_location_new', slug) }}">{{ 'storage_location.action.new'|trans }}</a>
+            </div>
+        {% endif %}
+    </header>
+
+    {% if locations is empty %}
+        <p class="empty">{{ (is_admin ? 'storage_location.index.empty_admin' : 'storage_location.index.empty')|trans }}</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'storage_location.field.name'|trans }}</th>
+                    <th scope="col">{{ 'storage_location.field.equipment'|trans }}</th>
+                    {% if is_admin %}
+                        <th scope="col">{{ 'equipment.show.actions'|trans }}</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for location in locations %}
+                    {% set params = slug|merge({id: location.id}) %}
+                    {% set count = equipment_counts[location.id ~ ''] ?? 0 %}
+                    <tr>
+                        <td data-label="{{ 'storage_location.field.name'|trans }}"><a href="{{ path('storage_location_show', params) }}">{{ location.name }}</a></td>
+                        <td data-label="{{ 'storage_location.field.equipment'|trans }}">{{ count }}</td>
+                        {% if is_admin %}
+                            <td data-label="{{ 'equipment.show.actions'|trans }}">
+                                <div class="actions">
+                                    <a class="button button--secondary" href="{{ path('storage_location_edit', params) }}" aria-label="{{ 'storage_location.action.edit_label'|trans({'%name%': location.name}) }}">{{ 'storage_location.action.edit'|trans }}</a>
+                                    {% if count == 0 %}
+                                        <form method="post" action="{{ path('storage_location_delete', params) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                            <button class="button button--secondary" type="submit" aria-label="{{ 'storage_location.action.delete_label'|trans({'%name%': location.name}) }}">{{ 'storage_location.action.delete'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

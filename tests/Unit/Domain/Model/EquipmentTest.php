@@ -12,6 +12,7 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\EquipmentDetails;
@@ -59,7 +60,7 @@ final class EquipmentTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $equipment->inventoryEntryDate);
         self::assertSame('2022', $equipment->manufacturingYear?->value);
         self::assertSame('Orange', $equipment->notes);
-        self::assertSame('Hangar', $equipment->location);
+        self::assertSame('Rack 01', $equipment->locationDetail);
         self::assertSame('PLT-01', $equipment->internalReference);
         self::assertSame(1990, $equipment->priceAtArrival);
         self::assertNull($equipment->yearlyDecrease);
@@ -196,7 +197,8 @@ final class EquipmentTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2025-01-02'), $equipment->inventoryEntryDate);
         self::assertNull($equipment->manufacturingYear);
         self::assertNull($equipment->notes);
-        self::assertNull($equipment->location);
+        self::assertNull($equipment->storageLocation);
+        self::assertNull($equipment->locationDetail);
         self::assertNull($equipment->internalReference);
         self::assertNull($equipment->priceAtArrival);
         self::assertEquals(new \DateTimeImmutable('2026-12-11 10:00:00'), $equipment->createdAt);
@@ -803,6 +805,86 @@ final class EquipmentTest extends TestCase
     }
 
     /**
+     * @param array{?string, ?string} $own      the own location and detail of the unit
+     * @param array{?string, ?string} $expected the effective location and detail
+     */
+    #[TestWith([[null, null], ['Voilerie', 'Rack 01']], 'without its own place')]
+    #[TestWith([['Remorque', null], ['Remorque', null]], 'with its own location, the detail of the equipment does not apply')]
+    #[TestWith([['Remorque', 'Coffre'], ['Remorque', 'Coffre']], 'with its own location and detail')]
+    #[TestWith([[null, 'Rack 02'], ['Voilerie', 'Rack 02']], 'with its own detail only')]
+    #[TestWith([['Voilerie', null], ['Voilerie', null]], 'with the same location as its own')]
+    public function testAUnitTakesThePlaceOfItsEquipmentUnlessItHasItsOwn(array $own, array $expected): void
+    {
+        $equipment = $this->storedIn('Voilerie', 'Rack 01');
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+
+        $equipment->placeUnit($unit->id, null === $own[0] ? null : new StorageLocation($this->association, $own[0]), $own[1]);
+
+        self::assertSame($expected, [$unit->effectiveStorageLocation()?->name, $unit->effectiveLocationDetail()]);
+    }
+
+    public function testAUnitOfAnEquipmentWithoutAPlaceHasNone(): void
+    {
+        $unit = Equipment::pooled($this->category(ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')))->addUnit('M1', EquipmentState::InService);
+
+        self::assertNull($unit->effectiveStorageLocation());
+        self::assertNull($unit->effectiveLocationDetail());
+    }
+
+    public function testItListsItsLocationsAndTheUnitsOfEachOne(): void
+    {
+        $equipment = $this->storedIn('Voilerie');
+        $sailLoft = $equipment->storageLocation;
+        \assert(null !== $sailLoft);
+        self::assertSame([$sailLoft], $equipment->storageLocations(), 'Without units, the location is the one of the equipment.');
+
+        $trailer = new StorageLocation($this->association, 'Remorque');
+        $equipment->addUnit('M1', EquipmentState::InService, storageLocation: $trailer);
+        self::assertSame([$trailer], $equipment->storageLocations(), 'With units, the locations are where they are.');
+
+        $equipment->addUnit('M3', EquipmentState::InService);
+        $equipment->addUnit('M2', EquipmentState::InService);
+        self::assertSame([$trailer, $sailLoft], $equipment->storageLocations());
+        self::assertSame(['M2', 'M3'], array_map(static fn (EquipmentUnit $unit): string => $unit->label, $equipment->unitsStoredIn($sailLoft)));
+        self::assertSame(['M1'], array_map(static fn (EquipmentUnit $unit): string => $unit->label, $equipment->unitsStoredIn($trailer)));
+    }
+
+    public function testItRefusesTheLocationOfAnotherAssociation(): void
+    {
+        $slugGenerator = self::createStub(SlugGenerator::class);
+        $slugGenerator->method('generate')->willReturn(new Slug('club-de-tennis'));
+        $location = new StorageLocation(Association::register('Club de tennis', $slugGenerator), 'Local');
+        $equipment = $this->storedIn('Voilerie');
+        $unit = $equipment->addUnit('M1', EquipmentState::InService);
+        $details = new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), storageLocation: $location);
+
+        $refused = 0;
+        foreach ([
+            fn () => Equipment::pooled($this->category(ProcessingMode::Pooled), $details),
+            static fn () => $equipment->describe($details),
+            static fn () => $equipment->addUnit('M2', EquipmentState::InService, storageLocation: $location),
+            static fn () => $equipment->placeUnit($unit->id, $location, null),
+        ] as $operation) {
+            try {
+                $operation();
+            } catch (EquipmentException $e) {
+                self::assertSame(EquipmentException::storageLocationOfAnotherAssociation($location->id)->getMessage(), $e->getMessage());
+                ++$refused;
+            }
+        }
+        self::assertSame(4, $refused);
+        self::assertSame(['M1'], array_map(static fn (EquipmentUnit $unit): string => $unit->label, $equipment->units()));
+    }
+
+    private function storedIn(string $location, ?string $detail = null): Equipment
+    {
+        return Equipment::pooled(
+            $this->category(ProcessingMode::Pooled),
+            new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), storageLocation: new StorageLocation($this->association, $location), locationDetail: $detail),
+        );
+    }
+
+    /**
      * Two text attributes ("Marque", "Taille de voile" for a pooled category) and a number.
      *
      * @return array{Category, AttributeDefinition, AttributeDefinition}
@@ -824,7 +906,7 @@ final class EquipmentTest extends TestCase
 
     private static function details(): EquipmentDetails
     {
-        return new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990);
+        return new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', locationDetail: 'Rack 01', internalReference: 'PLT-01', priceAtArrival: 1990);
     }
 
     private static function priced(string $inventoryEntryDate, ?int $priceAtArrival, ?string $yearlyDecrease = null): EquipmentDetails

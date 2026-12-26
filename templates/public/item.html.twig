@@ -26,6 +26,13 @@
         </section>
     {% endif %}
 
+    {% if location or location_detail %}
+        <section class="section" aria-labelledby="public-item-location">
+            <h2 id="public-item-location">{{ 'public_item.location'|trans }}</h2>
+            <p>{{ include('equipment/_place.html.twig', {location: location, detail: location_detail}) }}</p>
+        </section>
+    {% endif %}
+
     {% if units is not empty %}
         <section class="section" aria-labelledby="public-item-units">
             <h2 id="public-item-units">{{ 'public_item.units'|trans }}</h2>

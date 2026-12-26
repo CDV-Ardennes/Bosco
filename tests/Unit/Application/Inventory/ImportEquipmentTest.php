@@ -9,16 +9,22 @@ use App\Application\Inventory\ImportedValueInNotes;
 use App\Application\Inventory\ImportEquipment;
 use App\Domain\Exception\CategoryException;
 use App\Domain\Exception\EquipmentException;
+use App\Domain\Exception\StorageLocationException;
 use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
+use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
+use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 #[CoversClass(ImportEquipment::class)]
@@ -36,7 +42,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $equipmentRepository->expects($this->exactly(3))->method('save');
         $transactions = 0;
 
-        $result = new ImportEquipment(self::categories($pooled, $quantity, $individual), $equipmentRepository, self::transactionRunner($transactions))(
+        $result = new ImportEquipment(self::categories($pooled, $quantity, $individual), $equipmentRepository, self::locations(), self::transactionRunner($transactions))(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Gilets M', units: [new EquipmentImportUnit('M1'), new EquipmentImportUnit('M2')]),
@@ -68,7 +74,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $pooled = self::category(ProcessingMode::Pooled);
         $individual = self::category(ProcessingMode::Individual);
 
-        $result = new ImportEquipment(self::categories($pooled, $individual), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($pooled, $individual), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Combinaisons shorty Tribord noir/rouge', notes: 'Shorty, noir/rouge', units: [
@@ -100,7 +106,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
         $equipmentRepository->expects($this->never())->method('save');
 
-        $result = new ImportEquipment(self::categories($pooled, $quantity), $equipmentRepository, self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($pooled, $quantity), $equipmentRepository, self::locations(), self::transactionRunner())(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Gilets M', units: [new EquipmentImportUnit('M1'), new EquipmentImportUnit('m1')]),
@@ -128,7 +134,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
     {
         $quantity = self::category(ProcessingMode::Quantity);
 
-        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $quantity->association->id,
             [new EquipmentImportRow((string) $quantity->id, 'Tasses', inventoryEntryDate: '2025-02-31', quantity: 6)],
         );
@@ -141,7 +147,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
     {
         $quantity = self::category(ProcessingMode::Quantity);
 
-        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $quantity->association->id,
             [new EquipmentImportRow((string) $quantity->id, 'Verres', quantity: 24, units: [new EquipmentImportUnit('V1')])],
         );
@@ -156,7 +162,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $quantity = self::category(ProcessingMode::Quantity);
         $quantity->defineAttributes([$colour = AttributeDefinition::create('Couleur', AttributeType::Text)]);
 
-        $result = new ImportEquipment(self::categories($individual, $quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($individual, $quantity), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $individual->association->id,
             [
                 new EquipmentImportRow((string) $individual->id, 'Zodiac', attributes: ['marque' => 'Newmatic', 'Puissance' => '25,5']),
@@ -176,7 +182,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $pooled = self::category(ProcessingMode::Pooled);
         $pooled->defineAttributes([$colour = AttributeDefinition::create('Couleur', AttributeType::Text), $size = AttributeDefinition::create('Taille', AttributeType::Text), $length = AttributeDefinition::create('Longueur', AttributeType::Number)]);
 
-        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Shorty Tribord', units: [
@@ -215,7 +221,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $pooled = self::category(ProcessingMode::Pooled);
         $pooled->defineAttributes([$length = AttributeDefinition::create('Longueur', AttributeType::Number), $checked = AttributeDefinition::create('Vérifiée le', AttributeType::Date)]);
 
-        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Gilets', units: [new EquipmentImportUnit('M1', attributes: ['Longueur' => '1,2'])]),
@@ -251,7 +257,7 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         $equipmentRepository = $this->createMock(EquipmentRepository::class);
         $equipmentRepository->expects($this->never())->method('save');
 
-        $result = new ImportEquipment(self::categories($pooled), $equipmentRepository, self::transactionRunner())(
+        $result = new ImportEquipment(self::categories($pooled), $equipmentRepository, self::locations(), self::transactionRunner())(
             $pooled->association->id,
             [
                 new EquipmentImportRow((string) $pooled->id, 'Gilets', attributes: ['Couleur' => 'rouge']),
@@ -263,11 +269,95 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
         self::assertSame([1 => CategoryException::attributeNotFound('Taille', ['Couleur'])->getMessage()], $result->errors);
     }
 
+    public function testItFindsALocationInAnotherCaseAndCreatesAMissingOneOnce(): void
+    {
+        $quantity = self::category(ProcessingMode::Quantity);
+        $shed = new StorageLocation($quantity->association, 'Hangar');
+        $saved = [];
+
+        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::locations([$shed], $saved), self::transactionRunner())(
+            $quantity->association->id,
+            [
+                new EquipmentImportRow((string) $quantity->id, 'Plots', quantity: 1, location: ' hANGAR ', locationDetail: ' Rack 01 '),
+                new EquipmentImportRow((string) $quantity->id, 'Bouées', quantity: 1, location: 'Remorque'),
+                new EquipmentImportRow((string) $quantity->id, 'Ancres', quantity: 1, location: 'REMORQUE'),
+                new EquipmentImportRow((string) $quantity->id, 'Verres', quantity: 1, location: '  '),
+            ],
+        );
+
+        self::assertTrue($result->saved);
+        self::assertSame(['Remorque'], array_map(static fn (StorageLocation $location): string => $location->name, $result->createdLocations));
+        self::assertSame($result->createdLocations, $saved);
+        self::assertSame(
+            [['Hangar', 'Rack 01'], ['Remorque', null], ['Remorque', null], [null, null]],
+            array_map(static fn (Equipment $equipment): array => [$equipment->storageLocation?->name, $equipment->locationDetail], $result->equipment),
+        );
+        self::assertSame($shed, $result->equipment[0]->storageLocation);
+        self::assertSame($result->equipment[1]->storageLocation, $result->equipment[2]->storageLocation);
+    }
+
+    public function testAnImportWithAnErrorCreatesNoLocation(): void
+    {
+        $quantity = self::category(ProcessingMode::Quantity);
+        $saved = [];
+
+        $result = new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::locations([], $saved), self::transactionRunner())(
+            $quantity->association->id,
+            [
+                new EquipmentImportRow((string) $quantity->id, 'Plots', quantity: 1, location: 'Hangar'),
+                new EquipmentImportRow((string) $quantity->id, 'Bouées', quantity: 1, location: str_repeat('a', StorageLocation::NAME_MAX_LENGTH + 1)),
+            ],
+        );
+
+        self::assertFalse($result->saved);
+        self::assertSame([1 => StorageLocationException::nameTooLong(StorageLocation::NAME_MAX_LENGTH)->getMessage()], $result->errors);
+        self::assertSame([[], []], [$result->createdLocations, $saved]);
+    }
+
+    /**
+     * @param array{?string, ?string}       $row           the location and the detail of the row
+     * @param list<array{?string, ?string}> $units         the location and the detail of each unit
+     * @param array{?string, ?string}       $expectedRow
+     * @param list<array{?string, ?string}> $expectedUnits the own location and detail of each unit
+     */
+    #[DataProvider('unitPlaces')]
+    public function testALocationThatEveryUnitHasGoesToTheEquipment(array $row, array $units, array $expectedRow, array $expectedUnits): void
+    {
+        $pooled = self::category(ProcessingMode::Pooled);
+        $importUnits = [];
+        foreach ($units as $index => [$location, $detail]) {
+            $importUnits[] = new EquipmentImportUnit('M'.$index, location: $location, locationDetail: $detail);
+        }
+
+        $result = new ImportEquipment(self::categories($pooled), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
+            $pooled->association->id,
+            [new EquipmentImportRow((string) $pooled->id, 'Gilets', units: $importUnits, location: $row[0], locationDetail: $row[1])],
+        );
+
+        $equipment = $result->equipment[0];
+        self::assertSame($expectedRow, [$equipment->storageLocation?->name, $equipment->locationDetail]);
+        self::assertSame($expectedUnits, array_map(static fn (EquipmentUnit $unit): array => [$unit->storageLocation?->name, $unit->locationDetail], $equipment->units()));
+    }
+
+    /**
+     * @return iterable<string, array{array{?string, ?string}, list<array{?string, ?string}>, array{?string, ?string}, list<array{?string, ?string}>}>
+     */
+    public static function unitPlaces(): iterable
+    {
+        yield 'a shared location' => [[null, null], [['Hangar', 'Rack 01'], ['hangar', 'Rack 02']], ['Hangar', null], [[null, 'Rack 01'], [null, 'Rack 02']]];
+        yield 'a shared location and detail' => [[null, null], [['Hangar', 'Rack 01'], ['Hangar', 'Rack 01']], ['Hangar', 'Rack 01'], [[null, null], [null, null]]];
+        yield 'the location of the row' => [['Hangar', null], [['Hangar', null], ['Hangar', null]], ['Hangar', null], [[null, null], [null, null]]];
+        yield 'another location on the row' => [['Voilerie', null], [['Hangar', null], ['Hangar', null]], ['Voilerie', null], [['Hangar', null], ['Hangar', null]]];
+        yield 'a detail of the row that the units don\'t have' => [['Hangar', 'Rack 01'], [['Hangar', null], ['Hangar', null]], ['Hangar', 'Rack 01'], [['Hangar', null], ['Hangar', null]]];
+        yield 'two locations' => [[null, null], [['Hangar', 'Rack 01'], ['Remorque', 'Rack 01']], [null, null], [['Hangar', 'Rack 01'], ['Remorque', 'Rack 01']]];
+        yield 'a unit with no location' => [['Voilerie', null], [['Hangar', null], [null, null]], ['Voilerie', null], [['Hangar', null], [null, null]]];
+    }
+
     public function testItRefusesAnEmptyImport(): void
     {
         $this->expectException(EquipmentException::class);
 
-        new ImportEquipment(self::createStub(CategoryRepository::class), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        new ImportEquipment(self::createStub(CategoryRepository::class), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             self::category(ProcessingMode::Quantity)->association->id,
             [],
         );
@@ -279,10 +369,25 @@ final class ImportEquipmentTest extends InventoryUseCaseTestCase
 
         $this->expectExceptionObject(EquipmentException::invalidImportSize(ImportEquipment::MAX_ROWS));
 
-        new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::transactionRunner())(
+        new ImportEquipment(self::categories($quantity), self::createStub(EquipmentRepository::class), self::locations(), self::transactionRunner())(
             $quantity->association->id,
             array_fill(0, ImportEquipment::MAX_ROWS + 1, new EquipmentImportRow((string) $quantity->id, 'Verres', quantity: 1)),
         );
+    }
+
+    /**
+     * @param list<StorageLocation> $locations
+     * @param list<StorageLocation> $saved     receives the saved locations
+     */
+    private static function locations(array $locations = [], array &$saved = []): StorageLocationRepository
+    {
+        $repository = self::createStub(StorageLocationRepository::class);
+        $repository->method('listByAssociation')->willReturn($locations);
+        $repository->method('save')->willReturnCallback(static function (StorageLocation $location) use (&$saved): void {
+            $saved[] = $location;
+        });
+
+        return $repository;
     }
 
     /**

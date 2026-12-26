@@ -14,6 +14,7 @@ use App\Domain\Model\InventorySheet;
 use App\Domain\Model\Maintenance;
 use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Model\User;
 use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\AttributeValues;
@@ -92,6 +93,7 @@ final readonly class LifecycleEventListener
             $entity instanceof Association => [$entity, (string) $entity->id, null],
             $entity instanceof User,
             $entity instanceof Category,
+            $entity instanceof StorageLocation,
             $entity instanceof Equipment,
             $entity instanceof Inventory,
             $entity instanceof DefectReport,
@@ -110,7 +112,7 @@ final readonly class LifecycleEventListener
     private static function label(object $entity): ?string
     {
         return match (true) {
-            $entity instanceof Association, $entity instanceof Category, $entity instanceof Equipment => $entity->name,
+            $entity instanceof Association, $entity instanceof Category, $entity instanceof Equipment, $entity instanceof StorageLocation => $entity->name,
             $entity instanceof User => $entity->email->value,
             $entity instanceof EquipmentUnit => $entity->label,
             $entity instanceof Inventory => $entity->equipment->name,

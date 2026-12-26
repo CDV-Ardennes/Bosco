@@ -1,0 +1,5 @@
+{# The storage location form. Arguments: form and cancel_path. #}
+{{ form_start(form, {attr: {class: 'plate form'}}) }}
+    {{ form_rest(form) }}
+    {{ include('form/_actions.html.twig', {submit_label: 'storage_location.action.save'|trans}) }}
+{{ form_end(form) }}

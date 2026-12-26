@@ -21,8 +21,23 @@
         </div>
     </header>
 
+    {% if locations is not empty %}
+        <form class="filters filters--single" method="get" action="{{ category ? path('equipment_index_category', slug|merge({categoryId: category.id})) : path('equipment_index', slug) }}">
+            <div class="field">
+                <label for="equipment-location">{{ 'equipment.field.location'|trans }}</label>
+                <select id="equipment-location" name="emplacement">
+                    <option value="">{{ 'equipment.index.all_locations'|trans }}</option>
+                    {% for choice in locations %}
+                        <option value="{{ choice.id }}"{% if choice is same as(location) %} selected{% endif %}>{{ choice.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="button button--secondary" type="submit">{{ 'equipment.index.filter'|trans }}</button>
+        </form>
+    {% endif %}
+
     {% if pager.nbResults == 0 %}
-        <p class="empty">{{ 'equipment.index.empty'|trans }}</p>
+        <p class="empty">{{ (location ? 'equipment.index.empty_location' : 'equipment.index.empty')|trans }}</p>
     {% else %}
         {{ include('equipment/_table.html.twig', {equipment_list: pager}) }}
         {% if pager.haveToPaginate %}

@@ -19,6 +19,7 @@ use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\Notification;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Model\Role;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
@@ -28,6 +29,7 @@ use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\NotificationRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\AttributeDefinition;
@@ -43,10 +45,11 @@ use Symfony\Component\Clock\Clock;
  * Creates the association « Ski club de Lanildut » and its data: the demo of Bosco (ADR 0033) and the second
  * association of the fixtures. It uses no Foundry factory, because Foundry is installed in dev and test only.
  *
- * The club has an admin and three members, one category of each processing mode, a closed inventory session of its life
- * jackets, two pending defect reports with the notification of each one (the first one is read), a past maintenance
- * and a planned operation on the minibus, and 1 million tokens for the assistant (ADR 0024). The dates of the
- * maintenance follow the current date, so that the demo always has a past and a planned operation.
+ * The club has an admin and three members, one category of each processing mode, a closed inventory session of its
+ * life jackets, two storage locations with a life jacket that is not with the others, two pending defect reports
+ * with the notification of each one (the first one is read), a past maintenance and a planned operation on the
+ * minibus, and 1 million tokens for the assistant (ADR 0024). The dates of the maintenance follow the current date,
+ * so that the demo always has a past and a planned operation.
  */
 final readonly class CreateSkiClub
 {
@@ -59,6 +62,7 @@ final readonly class CreateSkiClub
         private UserRepository $userRepository,
         private CategoryRepository $categoryRepository,
         private EquipmentRepository $equipmentRepository,
+        private StorageLocationRepository $storageLocationRepository,
         private InventoryRepository $inventoryRepository,
         private DefectReportRepository $defectReportRepository,
         private NotificationRepository $notificationRepository,
@@ -88,9 +92,14 @@ final readonly class CreateSkiClub
         ]);
         $minibuses = $this->category($association, 'Minibus', ProcessingMode::Individual);
 
+        $shed = new StorageLocation($association, 'Hangar');
+        $this->storageLocationRepository->save($shed);
+        $minibusTrunk = new StorageLocation($association, 'Coffre du minibus');
+        $this->storageLocationRepository->save($minibusTrunk);
+
         $this->equipmentRepository->save(Equipment::quantity(
             $plots,
-            new EquipmentDetails('Plots orange', new \DateTimeImmutable('2022-11-01'), location: 'Hangar'),
+            new EquipmentDetails('Plots orange', new \DateTimeImmutable('2022-11-01'), storageLocation: $shed, locationDetail: 'Rack 01'),
             24,
             EquipmentState::InService,
         ));
@@ -101,11 +110,11 @@ final readonly class CreateSkiClub
             EquipmentState::Planned,
         ));
 
-        $vests = Equipment::pooled($lifeJackets, new EquipmentDetails('Gilets 50 N', new \DateTimeImmutable('2023-10-15'), priceAtArrival: 4500));
+        $vests = Equipment::pooled($lifeJackets, new EquipmentDetails('Gilets 50 N', new \DateTimeImmutable('2023-10-15'), storageLocation: $shed, locationDetail: 'Portant de gauche', priceAtArrival: 4500));
         $vests->changeAttributeValues([(string) $lifeJackets->attributeByName('Flottabilité')->id => '50 N']);
         $size = (string) $lifeJackets->attributeByName('Taille')->id;
         foreach (['S1' => 'S', 'M1' => 'M', 'M2' => 'M', 'L1' => 'L', 'XL1' => 'XL'] as $label => $unitSize) {
-            $vests->addUnit($label, EquipmentState::InService, attributeValues: [$size => $unitSize]);
+            $vests->addUnit($label, EquipmentState::InService, attributeValues: [$size => $unitSize], storageLocation: 'L1' === $label ? $minibusTrunk : null);
         }
         $this->equipmentRepository->save($vests);
         $this->inventory($vests, $admin, [
