@@ -10,6 +10,7 @@ use App\Domain\Model\ChatUsage;
 use App\Domain\Model\Conversation;
 use App\Domain\Repository\ChatUsageRepository;
 use App\Domain\Repository\ConversationRepository;
+use App\Domain\Service\DocumentStorage;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\ValueObject\Slug;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
@@ -55,6 +56,7 @@ final class ResetDemoAssociationTest extends KernelTestCase
         self::getContainer()->get(ConversationRepository::class)->save($conversation);
         self::getContainer()->get(ChatUsageRepository::class)->save(ChatUsage::record($conversation, 'model', 900_000, 100_000));
         $this->photoStorage->store($oldId.'/equipment/photo.png', 'png');
+        $oldGuide = $this->usageGuidePath();
         $this->em->clear();
 
         $new = ($this->reset)(new Slug(self::SLUG));
@@ -73,6 +75,9 @@ final class ResetDemoAssociationTest extends KernelTestCase
         self::assertSame(1, $this->rows('maintenance'));
         self::assertSame(['ski-lanildut@example.com'], $this->connection->fetchFirstColumn("SELECT email FROM app_user WHERE role = 'ROLE_ASSOCIATION_ADMIN'"));
         self::assertFalse($this->photoExists($oldId.'/equipment/photo.png'));
+        self::assertFalse($this->guideExists($oldGuide));
+        self::assertStringStartsWith($new->id.'/', $this->usageGuidePath());
+        self::assertTrue($this->guideExists($this->usageGuidePath()));
     }
 
     public function testItLeavesTheRowsAndThePhotosOfAnotherAssociationUntouched(): void
@@ -120,6 +125,25 @@ final class ResetDemoAssociationTest extends KernelTestCase
     {
         try {
             $this->photoStorage->read($path);
+
+            return true;
+        } catch (\RuntimeException) {
+            return false;
+        }
+    }
+
+    private function usageGuidePath(): string
+    {
+        $path = $this->connection->fetchOne('SELECT usage_guide_path FROM equipment WHERE usage_guide_path IS NOT NULL');
+        \assert(\is_string($path));
+
+        return $path;
+    }
+
+    private function guideExists(string $path): bool
+    {
+        try {
+            self::getContainer()->get(DocumentStorage::class)->read($path);
 
             return true;
         } catch (\RuntimeException) {

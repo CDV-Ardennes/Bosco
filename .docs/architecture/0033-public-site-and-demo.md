@@ -5,6 +5,7 @@
 - Amended: 2026-12-18 (login with Coupée, ADR 0034)
 - Amended: 2026-12-18 (members of the association, issue #91)
 - Amended: 2026-12-26 (platform administration, ADR 0035)
+- Amended: 2026-12-27 (usage guides, ADR 0037)
 
 ## Context
 
@@ -69,6 +70,8 @@ in the production database, so it must never touch another association.
   `DemoMemberMailer` skips the welcome email of the demo association.
 - The super admins see the demo association and its users, but `PlatformVoter`
   refuses to change them, except the chat quota (ADR 0035).
+- The demo shows a sample usage guide, but can't attach, replace or remove a
+  guide: the voter attribute `UsageGuideVoter::MANAGE` refuses it (ADR 0037).
 - The assistant is on, with a quota of 1 million tokens (ADR 0024), shared by
   every visitor.
 

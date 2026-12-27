@@ -1011,6 +1011,58 @@ form.plate {
 }
 
 /*
+ * The viewer of a usage guide (ADR 0037): a toolbar, then one page on a canvas. A page is as wide as the viewer, and an
+ * enlarged page scrolls inside it.
+ */
+
+.pdf-viewer {
+    display: grid;
+    /* Without it, an enlarged page widens the grid instead of scrolling. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    max-width: 56rem;
+}
+
+.pdf-viewer[hidden],
+.pdf-viewer__toolbar[hidden] {
+    display: none;
+}
+
+.pdf-viewer__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.pdf-viewer__button {
+    padding-inline: var(--space-2);
+}
+
+.pdf-viewer__position {
+    min-width: 5.5rem;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.pdf-viewer__page {
+    overflow: auto;
+    max-height: 85vh;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-sunk);
+}
+
+.pdf-viewer__canvas {
+    display: block;
+}
+
+.pdf-viewer__download {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+}
+
+/*
  * The chat panel of the layout (ADR 0024): a launcher at the bottom right, and a panel over the page. On a phone, the
  * panel takes the full screen. From 40rem, it is a drawer on the right side (ADR 0025).
  */

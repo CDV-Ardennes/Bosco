@@ -23,6 +23,7 @@
         "pagerfanta/doctrine-orm-adapter": "^4.12",
         "pagerfanta/twig": "^4.12",
         "sensiolabs/gotenberg-bundle": "^1.4",
+        "smalot/pdfparser": "^2.15",
         "symfony/ai-agent": "^0.15",
         "symfony/ai-bundle": "^0.15",
         "symfony/ai-mcp-tool": "^0.15",

@@ -12,6 +12,7 @@ use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
+use App\Domain\Service\DocumentStorage;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\EquipmentDetails;
@@ -32,7 +33,7 @@ final class DeleteCategoryTest extends TestCase
         $this->category = new Category(Association::register('Club de voile', $slugGenerator), 'Bateaux', ProcessingMode::Individual);
     }
 
-    public function testItDeletesTheCategoryAndThePhotosOfTheInventoriesOfItsEquipment(): void
+    public function testItDeletesTheCategoryThePhotosOfTheInventoriesAndTheUsageGuidesOfItsEquipment(): void
     {
         $associationId = $this->category->association->id;
         $equipment = [
@@ -49,10 +50,16 @@ final class DeleteCategoryTest extends TestCase
         $photoStorage->expects($this->exactly(2))->method('deleteDirectory')->willReturnCallback(static function (string $path) use (&$deleted): void {
             $deleted[] = $path;
         });
+        $documentStorage = $this->createMock(DocumentStorage::class);
+        $deletedGuides = [];
+        $documentStorage->expects($this->exactly(2))->method('deleteDirectory')->willReturnCallback(static function (string $path) use (&$deletedGuides): void {
+            $deletedGuides[] = $path;
+        });
 
-        new DeleteCategory($categoryRepository, $equipmentRepository, $photoStorage)($associationId, $this->category->id);
+        new DeleteCategory($categoryRepository, $equipmentRepository, $photoStorage, $documentStorage)($associationId, $this->category->id);
 
         self::assertSame([$associationId.'/'.$equipment[0]->id, $associationId.'/'.$equipment[1]->id], $deleted);
+        self::assertSame($deleted, $deletedGuides);
     }
 
     public function testItDoesNotRemoveACategoryThatIsNotFound(): void
@@ -63,9 +70,11 @@ final class DeleteCategoryTest extends TestCase
         $categoryRepository->expects($this->never())->method('remove');
         $photoStorage = $this->createMock(PhotoStorage::class);
         $photoStorage->expects($this->never())->method('deleteDirectory');
+        $documentStorage = $this->createMock(DocumentStorage::class);
+        $documentStorage->expects($this->never())->method('deleteDirectory');
 
         $this->expectException(CategoryException::class);
 
-        new DeleteCategory($categoryRepository, self::createStub(EquipmentRepository::class), $photoStorage)($otherAssociationId, $this->category->id);
+        new DeleteCategory($categoryRepository, self::createStub(EquipmentRepository::class), $photoStorage, $documentStorage)($otherAssociationId, $this->category->id);
     }
 }

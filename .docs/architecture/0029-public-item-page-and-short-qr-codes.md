@@ -4,6 +4,7 @@
 - Date: 2026-12-15
 - Amended: 2026-12-16 (short code of an equipment, units on the public page)
 - Amended: 2026-12-26 (location of the item, issue #87)
+- Amended: 2026-12-27 (usage guide of the equipment, ADR 0037)
 
 ## Context
 
@@ -25,8 +26,9 @@ report.
   `access_control` gives `PUBLIC_ACCESS` to `^/[^/]+/fiche/`. Like the form, the
   controller has no `#[IsGranted]`.
 - The page shows the name of the association, the name of the equipment, the
-  label of the unit, the state, the status comment, and the location with its
-  detail. Nothing else is public.
+  label of the unit, the state, the status comment, the location with its
+  detail, and the usage guide of the equipment (ADR 0037). Nothing else is
+  public.
   A pooled equipment without a unit has no state of its own, so the page shows
   no state. Instead, it lists the units that are not decommissioned, sorted by
   label. Each line has the label, which links to the public page of the unit,

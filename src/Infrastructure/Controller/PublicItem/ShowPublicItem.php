@@ -19,7 +19,7 @@ use Twig\Environment;
 /**
  * The public page of an equipment or of a unit, which its QR code opens (ADR 0029). Anyone can open it, without an
  * account. The page shows the name of the association, the name of the equipment, the label of the unit, the state and
- * the status comment, the location and its detail, and the label and state of the units of a pooled equipment: nothing
+ * the status comment, the location and its detail, the usage guide (ADR 0037), and the label and state of the units of a pooled equipment: nothing
  * else.
  */
 #[Route(

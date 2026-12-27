@@ -1,0 +1,35 @@
+{# The usage guide on the equipment page. The form and the removal are for the admins, except in the demo (UsageGuideVoter). #}
+<section class="section" aria-labelledby="usage-guide-title">
+    <h2 id="usage-guide-title">{{ 'usage_guide.title'|trans }}</h2>
+    {% if equipment.usageGuidePath %}
+        {{ include('usage_guide/_viewer.html.twig') }}
+    {% else %}
+        <p class="empty">{{ 'usage_guide.empty'|trans }}</p>
+    {% endif %}
+
+    {% if usage_guide_form %}
+        {{ form_start(usage_guide_form, {attr: {class: 'plate form'}}) }}
+            {{ form_rest(usage_guide_form) }}
+            {{ include('form/_actions.html.twig', {submit_label: (equipment.usageGuidePath ? 'usage_guide.action.replace' : 'usage_guide.action.attach')|trans}) }}
+        {{ form_end(usage_guide_form) }}
+
+        {% if equipment.usageGuidePath %}
+            <div class="actions">
+                {# The page has another « Supprimer » button, for the equipment. #}
+                <button class="button button--danger" type="button" aria-label="{{ 'usage_guide.action.remove_label'|trans }}" commandfor="remove-usage-guide" command="show-modal">{{ 'usage_guide.action.remove'|trans }}</button>
+            </div>
+
+            <dialog class="dialog" id="remove-usage-guide" aria-labelledby="remove-usage-guide-title">
+                <h2 class="dialog__title" id="remove-usage-guide-title">{{ 'usage_guide.remove.title'|trans }}</h2>
+                <p>{{ 'usage_guide.remove.text'|trans }}</p>
+                <form method="post" action="{{ path('usage_guide_remove', {slug: association.slug.value, id: equipment.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <div class="dialog__actions">
+                        <button class="button button--danger" type="submit">{{ 'usage_guide.action.remove'|trans }}</button>
+                        <button class="button button--secondary" type="button" commandfor="remove-usage-guide" command="close">{{ 'form.cancel'|trans }}</button>
+                    </div>
+                </form>
+            </dialog>
+        {% endif %}
+    {% endif %}
+</section>

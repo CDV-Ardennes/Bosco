@@ -9,7 +9,7 @@ use App\Infrastructure\Security\AssociationVoter;
 
 #[McpTool(
     name: 'get_equipment',
-    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its location, its prices, its attribute values (the custom attributes of its category, such as the references of the filters of an engine), its units with their labels, states, status comments, locations, prices and the attribute values that replace the ones of the equipment (pooled mode), and the id of its inventory session in progress.',
+    description: 'Returns the details of one piece of equipment: its category and processing mode, its state or quantity, its status comment, its location, its prices, its attribute values (the custom attributes of its category, such as the references of the filters of an engine), its units with their labels, states, status comments, locations, prices and the attribute values that replace the ones of the equipment (pooled mode), the id of its inventory session in progress, and whether it has a usage guide, see read_usage_guide.',
     annotations: ['readOnlyHint' => true],
     security: 'is_granted("'.AssociationVoter::MEMBER.'", user.association)',
     input: GetEquipmentInput::class,
@@ -37,6 +37,8 @@ final readonly class GetEquipment
         public array $units,
         /** the inventory session in progress, see start_or_resume_inventory */
         public ?string $inventoryInProgressId,
+        /** whether read_usage_guide can read a usage guide */
+        public bool $hasUsageGuide,
     ) {
     }
 
@@ -53,6 +55,7 @@ final readonly class GetEquipment
             AttributeValueView::list($equipment->category->attributes, $equipment->attributeValues),
             array_map(UnitView::fromUnit(...), $equipment->units()),
             $inventoryInProgressId,
+            null !== $equipment->usageGuidePath,
         );
     }
 }

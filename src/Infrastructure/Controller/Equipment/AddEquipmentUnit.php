@@ -7,12 +7,9 @@ use App\Application\Inventory\AddEquipmentUnit as AddEquipmentUnitUseCase;
 use App\Domain\Model\Association;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\ProcessingMode;
-use App\Domain\Repository\StorageLocationRepository;
 use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentUnitData;
-use App\Infrastructure\Form\EquipmentUnitType;
 use App\Infrastructure\Security\AssociationVoter;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,8 +36,6 @@ final readonly class AddEquipmentUnit
         private Flash $flash,
         private EquipmentPage $equipmentPage,
         private AddEquipmentUnitUseCase $addUnit,
-        private StorageLocationRepository $storageLocationRepository,
-        private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
     ) {
@@ -53,11 +48,7 @@ final readonly class AddEquipmentUnit
         }
 
         $data = new EquipmentUnitData($equipment);
-        $form = $this->formFactory->create(EquipmentUnitType::class, $data, [
-            'attributes' => $equipment->category->attributes,
-            'storage_locations' => $this->storageLocationRepository->listByAssociation($association->id),
-            'inherited_attribute_values' => $equipment->attributeValues,
-        ])->handleRequest($request);
+        $form = $this->equipmentPage->unitForm($association, $equipment, $data)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             \assert(null !== $data->label && null !== $data->state);
@@ -72,7 +63,7 @@ final readonly class AddEquipmentUnit
         }
 
         return new Response(
-            $this->twig->render('equipment/show.html.twig', $this->equipmentPage->context($association, $equipment, $form->createView())),
+            $this->twig->render('equipment/show.html.twig', $this->equipmentPage->context($association, $equipment, $form)),
             Response::HTTP_UNPROCESSABLE_ENTITY,
         );
     }

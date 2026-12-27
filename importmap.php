@@ -39,4 +39,11 @@ return [
         'version' => '1.14.0',
         'type' => 'css',
     ],
+    // The legacy build: PDF.js supports Safari with this build only (ADR 0037). assets/pdfjs/ has the same version.
+    'pdfjs-dist/legacy/build/pdf.mjs' => [
+        'version' => '6.5.438',
+    ],
+    'pdfjs-dist/legacy/build/pdf.worker.mjs' => [
+        'version' => '6.5.438',
+    ],
 ];
