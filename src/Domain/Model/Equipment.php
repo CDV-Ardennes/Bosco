@@ -27,6 +27,7 @@ use Finite\Exception\TransitionNotReachableException;
 use Finite\StateMachine;
 use Finite\Transition\TransitionInterface;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * A piece of equipment of an association. The processing mode of its category says how it is tracked (ADR 0012):
@@ -119,6 +120,10 @@ class Equipment
     /** The values of the custom attributes of the category, by attribute id (ADR 0027). */
     #[Column(type: 'attribute_values', options: ['jsonb' => true])]
     public private(set) AttributeValues $attributeValues;
+
+    /** The path of the usage guide, a PDF, in the DocumentStorage (ADR 0037). */
+    #[Column(length: 255, nullable: true)]
+    public private(set) ?string $usageGuidePath = null;
 
     /** @var Collection<int, EquipmentUnit> */
     #[OneToMany(targetEntity: EquipmentUnit::class, mappedBy: 'equipment', cascade: ['persist'], orphanRemoval: true)]
@@ -278,6 +283,51 @@ class Equipment
         }
 
         return $dropped;
+    }
+
+    /**
+     * The directory of the usage guide in the DocumentStorage.
+     */
+    public function usageGuideDirectory(): string
+    {
+        return $this->association->id.'/'.$this->id;
+    }
+
+    /**
+     * Where a new usage guide goes. Each guide has its own path, so that a text extracted from a replaced guide is never
+     * taken for the text of the current one (ADR 0037).
+     */
+    public function newUsageGuidePath(): string
+    {
+        return $this->usageGuideDirectory().'/'.Uuid::v7().'.pdf';
+    }
+
+    /**
+     * Attaches the usage guide, or replaces it.
+     *
+     * @return string|null the path of the replaced guide, whose file the caller deletes
+     */
+    public function attachUsageGuide(string $path): ?string
+    {
+        $replaced = $this->usageGuidePath;
+        $this->usageGuidePath = $path;
+        $this->touch();
+
+        return $replaced;
+    }
+
+    /**
+     * @return string|null the path of the removed guide, whose file the caller deletes
+     */
+    public function removeUsageGuide(): ?string
+    {
+        $removed = $this->usageGuidePath;
+        if (null !== $removed) {
+            $this->usageGuidePath = null;
+            $this->touch();
+        }
+
+        return $removed;
     }
 
     /**

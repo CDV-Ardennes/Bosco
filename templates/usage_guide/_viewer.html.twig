@@ -1,0 +1,25 @@
+{#
+ # The usage guide of an equipment, on the equipment page and on the public page of an item (ADR 0037). The viewer needs
+ # JavaScript (pdf_viewer_controller.js), so it stays hidden without it. The download link is always there.
+ #}
+{% set url = path('usage_guide_show', {slug: association.slug.value, id: equipment.id}) %}
+<div class="pdf-viewer" hidden {{ stimulus_controller('pdf-viewer', {
+    url: url,
+    decoders: {'jbig2.wasm': asset('pdfjs/jbig2.wasm'), 'openjpeg.wasm': asset('pdfjs/openjpeg.wasm')},
+    pageLabel: 'usage_guide.viewer.page'|trans,
+    errorLabel: 'usage_guide.viewer.error'|trans,
+}) }}>
+    <p class="pdf-viewer__message" role="status" data-pdf-viewer-target="message">{{ 'usage_guide.viewer.loading'|trans }}</p>
+    <div class="pdf-viewer__toolbar" data-pdf-viewer-target="toolbar" hidden>
+        <button class="button button--secondary pdf-viewer__button" type="button" aria-label="{{ 'usage_guide.viewer.previous'|trans }}" data-pdf-viewer-target="previous" data-action="pdf-viewer#previous">{{ ux_icon('lucide:chevron-left') }}</button>
+        <p class="pdf-viewer__position" role="status" data-pdf-viewer-target="position"></p>
+        <button class="button button--secondary pdf-viewer__button" type="button" aria-label="{{ 'usage_guide.viewer.next'|trans }}" data-pdf-viewer-target="next" data-action="pdf-viewer#next">{{ ux_icon('lucide:chevron-right') }}</button>
+        <button class="button button--secondary pdf-viewer__button" type="button" aria-label="{{ 'usage_guide.viewer.zoom_out'|trans }}" data-pdf-viewer-target="zoomOut" data-action="pdf-viewer#zoomOut">{{ ux_icon('lucide:zoom-out') }}</button>
+        <button class="button button--secondary pdf-viewer__button" type="button" aria-label="{{ 'usage_guide.viewer.zoom_in'|trans }}" data-pdf-viewer-target="zoomIn" data-action="pdf-viewer#zoomIn">{{ ux_icon('lucide:zoom-in') }}</button>
+    </div>
+    {# The focus lets the keyboard scroll an enlarged page. #}
+    <div class="pdf-viewer__page" role="region" aria-label="{{ 'usage_guide.viewer.label'|trans }}" tabindex="0" data-pdf-viewer-target="page" hidden>
+        <canvas class="pdf-viewer__canvas" role="img" data-pdf-viewer-target="canvas"></canvas>
+    </div>
+</div>
+<p><a class="pdf-viewer__download" href="{{ url }}" download>{{ 'usage_guide.download'|trans }}</a></p>

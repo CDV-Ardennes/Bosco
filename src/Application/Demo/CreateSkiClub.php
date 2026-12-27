@@ -6,6 +6,7 @@ namespace App\Application\Demo;
 use App\Application\Inventory\CloseInventory;
 use App\Application\Inventory\RecordInventorySheet;
 use App\Application\Notification\NewDefectReportNotification;
+use App\Application\UsageGuide\AttachUsageGuide;
 use App\Domain\Model\Association;
 use App\Domain\Model\AttributeType;
 use App\Domain\Model\Category;
@@ -48,7 +49,7 @@ use Symfony\Component\Clock\Clock;
  * The club has an admin and three members, one category of each processing mode, a closed inventory session of its
  * life jackets, two storage locations with a life jacket that is not with the others, two pending defect reports
  * with the notification of each one (the first one is read), a past maintenance and a planned operation on the
- * minibus, and 1 million tokens for the assistant (ADR 0024). The dates of the maintenance follow the current date,
+ * minibus, a usage guide on the minibus (ADR 0037), and 1 million tokens for the assistant (ADR 0024). The dates of the maintenance follow the current date,
  * so that the demo always has a past and a planned operation.
  */
 final readonly class CreateSkiClub
@@ -71,6 +72,7 @@ final readonly class CreateSkiClub
         private SlugGenerator $slugGenerator,
         private RecordInventorySheet $recordSheet,
         private CloseInventory $closeInventory,
+        private AttachUsageGuide $attachUsageGuide,
     ) {
     }
 
@@ -130,6 +132,7 @@ final readonly class CreateSkiClub
         );
         $this->equipmentRepository->save($minibus);
         $this->maintenance($minibus);
+        ($this->attachUsageGuide)($association->id, $minibus->id, (string) file_get_contents(__DIR__.'/notice-minibus.pdf'));
 
         $this->defectReport($vests, $vests->unitByLabel('M1'), 'Boucle cassée', "La boucle de la sangle ventrale ne ferme plus.\nLe gilet est rangé à part, dans le bac du hangar.", new Reporter('Camille', 'Martin', new Email('camille.martin@example.com'), null), read: true);
         $this->defectReport($minibus, null, 'Voyant moteur allumé', 'Le voyant moteur s’est allumé au retour de la sortie.', new Reporter('Lou', 'Bernard', new Email('lou.bernard@example.com'), '06 12 34 56 78'), read: false);

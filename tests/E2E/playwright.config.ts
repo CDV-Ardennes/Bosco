@@ -19,11 +19,11 @@ export default defineConfig({
     },
     projects: [
         { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-        // The smallest phone of ADR 0025. It runs the specs of the layout, of the accessibility, of the chat panel
-        // and of the tour.
+        // The smallest phone of ADR 0025. It runs the specs of the layout, of the accessibility, of the chat panel,
+        // of the tour and of the usage guides.
         {
             name: 'phone',
-            testMatch: ['a11y.spec.ts', 'navigation.spec.ts', 'chat.spec.ts', 'tour.spec.ts'],
+            testMatch: ['a11y.spec.ts', 'navigation.spec.ts', 'chat.spec.ts', 'tour.spec.ts', 'usage-guide.spec.ts'],
             use: { ...devices['Desktop Chrome'], viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
         },
     ],

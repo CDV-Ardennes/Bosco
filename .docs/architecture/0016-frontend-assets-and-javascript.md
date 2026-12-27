@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-13
 - Amended: 2026-12-26 (driver.js for the guided tour, issue #53)
+- Amended: 2026-12-27 (PDF.js for the usage guides, ADR 0037)
 
 ## Context
 
@@ -24,6 +25,8 @@ That was not the intent: the constraint is the build step, not JavaScript.
 - driver.js (MIT) shows the guided tour of the dashboard. The `tour` controller
   imports it with its CSS, and is lazy (`stimulusFetch: 'lazy'`): the browser
   loads driver.js on the dashboard only.
+- PDF.js (Apache-2.0) shows the usage guides, in the lazy `pdf-viewer`
+  controller. Its WebAssembly decoders are in `assets/pdfjs/` (ADR 0037).
 - Behaviour that belongs to an element of the page goes in a Stimulus
   controller, not in `assets/app.js`.
 - The CSS stays plain CSS, in `assets/styles/`.

@@ -59,5 +59,12 @@
         </div>
     {% endif %}
 
+    {% if equipment.usageGuidePath %}
+        <section class="section" aria-labelledby="public-item-usage-guide">
+            <h2 id="public-item-usage-guide">{{ 'usage_guide.title'|trans }}</h2>
+            {{ include('usage_guide/_viewer.html.twig') }}
+        </section>
+    {% endif %}
+
     <p><a href="{{ path('help_section', {section: 'qr-codes'}) }}">{{ 'public_item.what_is_qr_code'|trans }}</a></p>
 {% endblock %}

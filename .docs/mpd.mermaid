@@ -61,11 +61,22 @@ erDiagram
         INT quantity "nullable, quantity mode only"
         VARCHAR(100) serial_number "nullable, individual mode only"
         JSONB attribute_values "keyed by category attribute id"
+        VARCHAR(255) usage_guide_path "nullable, path of the PDF in the storage"
         TIMESTAMP created_at
         TIMESTAMP updated_at
         UUID association_id FK "ON DELETE CASCADE"
         UUID category_id FK "ON DELETE CASCADE"
         UUID storage_location_id FK "nullable, no ON DELETE action"
+    }
+
+    usage_guide_text {
+        UUID id PK
+        VARCHAR(255) guide_path UK "path of the PDF in the storage"
+        TEXT content "nullable, null until the end of the extraction"
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+        UUID equipment_id FK "ON DELETE CASCADE"
     }
 
     equipment_unit {
@@ -251,6 +262,8 @@ erDiagram
     association ||--o{ equipment : "association_id"
     category ||--o{ equipment : "category_id"
     equipment ||--o{ equipment_unit : "equipment_id"
+    association ||--o{ usage_guide_text : "association_id"
+    equipment ||--o{ usage_guide_text : "equipment_id"
     association ||--o{ storage_location : "association_id"
     storage_location |o--o{ equipment : "storage_location_id"
     storage_location |o--o{ equipment_unit : "storage_location_id"

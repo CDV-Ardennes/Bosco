@@ -7,6 +7,7 @@
 - Amended: 2026-12-17 (Mistral 5 Flash as the default model)
 - Amended: 2026-12-26 (locations that an import creates, issue #87)
 - Amended: 2026-12-27 (impersonation, ADR 0036)
+- Amended: 2026-12-27 (usage guides, ADR 0037)
 
 ## Context
 

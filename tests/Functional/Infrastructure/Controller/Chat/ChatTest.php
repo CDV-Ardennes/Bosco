@@ -235,10 +235,10 @@ final class ChatTest extends WebTestCase
 
         sort($seen[0]);
         sort($seen[1]);
-        self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment', 'bosco_list_locations'], $seen[0]);
+        self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment', 'bosco_list_locations', 'bosco_read_usage_guide'], $seen[0]);
         self::assertSame([
             'bosco_add_category_attributes', 'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment', 'bosco_list_locations',
-            'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_set_equipment_attributes', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
+            'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_read_usage_guide', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_set_equipment_attributes', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
 

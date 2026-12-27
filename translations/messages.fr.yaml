@@ -522,6 +522,34 @@ defect_report:
         ignored: Le signalement a été ignoré.
         already_processed: Le signalement est déjà traité.
 
+usage_guide:
+    title: Notice d’utilisation
+    empty: Aucune notice.
+    download: Télécharger la notice
+    field:
+        file: Fichier de la notice
+        file_help: Un PDF, 20 Mo au plus. Toute personne qui scanne le QR code peut le lire.
+    action:
+        attach: Ajouter la notice
+        replace: Remplacer
+        remove: Supprimer
+        remove_label: Supprimer la notice
+    remove:
+        title: Supprimer la notice ?
+        text: Le fichier est supprimé, et la page publique du matériel ne montre plus la notice. Cette action est définitive.
+    flash:
+        attached: La notice est enregistrée.
+        removed: La notice est supprimée.
+    viewer:
+        label: Lecteur de la notice
+        page: Page %page% sur %total%
+        previous: Page précédente
+        next: Page suivante
+        zoom_in: Agrandir
+        zoom_out: Réduire
+        loading: Chargement de la notice…
+        error: La notice ne s’affiche pas. Téléchargez-la pour la lire.
+
 public_item:
     unit: Unité %label%
     state: État

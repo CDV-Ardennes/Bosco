@@ -16,6 +16,8 @@ messenger:
         # The turns of the chatbot run in the worker (ADR 0024).
         App\Application\Chat\Message\RunChatTurn: async
         App\Application\Chat\Message\RunConfirmedChatAction: async
+        # The text of the usage guides (ADR 0037).
+        App\Application\UsageGuide\Message\ExtractUsageGuideText: async
 
 when@test:
     messenger:

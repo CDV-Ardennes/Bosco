@@ -8,6 +8,7 @@
 - Amended: 2026-12-26 (`list_locations`, locations in `list_equipment`,
   `get_equipment` and `import_equipment`, issue #87)
 - Amended: 2026-12-27 (impersonation, ADR 0036)
+- Amended: 2026-12-27 (`read_usage_guide`, ADR 0037)
 
 ## Context
 
@@ -175,6 +176,8 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   their counts on the card of `commit_import`. The staged import was dropped
   (see above): `import_equipment` checks and saves them in one call, and its
   confirmation card in the chatbot shows the counts (ADR 0024).
+- `read_usage_guide` returns the text of the usage guide of an equipment to the
+  members (ADR 0037).
 - Issue #87 adds the storage locations of ADR 0012. `list_locations` returns the
   locations with their number of equipment, and `list_equipment` takes a
   `locationId`. `get_equipment` returns the location and the detail of the
