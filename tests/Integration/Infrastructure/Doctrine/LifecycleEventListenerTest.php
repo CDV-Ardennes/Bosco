@@ -19,6 +19,7 @@ use App\Domain\Model\Maintenance;
 use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
@@ -28,6 +29,7 @@ use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\PersonalAccessTokenRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\Email;
@@ -160,6 +162,37 @@ final class LifecycleEventListenerTest extends KernelTestCase
         self::assertStringNotContainsString(PersonalAccessToken::hash('secret'), $changes);
     }
 
+    public function testAStorageLocationAndAMoveOfAnEquipmentAreLogged(): void
+    {
+        $association = $this->association();
+        $equipment = Equipment::pooled($this->category($association, ProcessingMode::Pooled), new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+        $this->equipmentRepository->save($equipment);
+        $repository = self::getContainer()->get(StorageLocationRepository::class);
+        $location = new StorageLocation($association, 'Hangar');
+
+        $entries = $this->newEntries(function () use ($repository, $location, $equipment): void {
+            $repository->save($location);
+            $location->rename('Voilerie');
+            $repository->save($location);
+            $equipment->describe(new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), storageLocation: $location));
+            $this->equipmentRepository->save($equipment);
+            $equipment->describe(new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15')));
+            $this->equipmentRepository->save($equipment);
+            $repository->remove($location);
+        });
+
+        self::assertSame(
+            [
+                ['storage_location.created', '{"name": "Hangar", "association_id": "'.$association->id.'"}'],
+                ['storage_location.changed', '{"name": ["Hangar", "Voilerie"]}'],
+                ['equipment.changed', '{"storage_location_id": [null, "'.$location->id.'"]}'],
+                ['equipment.changed', '{"storage_location_id": ["'.$location->id.'", null]}'],
+                ['storage_location.deleted', '{"label": "Voilerie"}'],
+            ],
+            array_map(static fn (array $entry): array => [$entry['action'], $entry['changes']], $entries),
+        );
+    }
+
     public function testTheUnitsOfAnEquipmentHaveTheirOwnLifecycle(): void
     {
         $association = $this->association();
@@ -180,7 +213,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
 
         self::assertSame(
             [
-                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "short_code": "'.$shortCode.'", "equipment_id": "'.$equipment->id.'", "status_comment": null, "attribute_values": [], "price_at_arrival": null}'],
+                ['equipment_unit.created', '{"label": "M1", "notes": null, "state": "in_service", "short_code": "'.$shortCode.'", "equipment_id": "'.$equipment->id.'", "status_comment": null, "location_detail": null, "attribute_values": [], "price_at_arrival": null, "storage_location_id": null}'],
                 ['equipment_unit.changed', '{"state": ["in_service", "out_of_service"]}'],
                 ['equipment_unit.deleted', '{"label": "M1"}'],
             ],

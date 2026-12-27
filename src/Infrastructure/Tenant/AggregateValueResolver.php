@@ -9,6 +9,7 @@ use App\Domain\Exception\EquipmentException;
 use App\Domain\Exception\InventoryException;
 use App\Domain\Exception\MaintenanceException;
 use App\Domain\Exception\PersonalAccessTokenException;
+use App\Domain\Exception\StorageLocationException;
 use App\Domain\Exception\UserException;
 use App\Domain\Model\Category;
 use App\Domain\Model\DefectReport;
@@ -17,6 +18,7 @@ use App\Domain\Model\Inventory;
 use App\Domain\Model\Maintenance;
 use App\Domain\Model\MaintenanceOperation;
 use App\Domain\Model\PersonalAccessToken;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Model\User;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\DefectReportRepository;
@@ -25,6 +27,7 @@ use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
 use App\Domain\Repository\MaintenanceRepository;
 use App\Domain\Repository\PersonalAccessTokenRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Repository\UserRepository;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\DefectReportId;
@@ -33,6 +36,7 @@ use App\Domain\ValueObject\Id\InventoryId;
 use App\Domain\ValueObject\Id\MaintenanceId;
 use App\Domain\ValueObject\Id\MaintenanceOperationId;
 use App\Domain\ValueObject\Id\PersonalAccessTokenId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Domain\ValueObject\Id\UserId;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\HttpFoundation\Request;
@@ -61,6 +65,7 @@ final readonly class AggregateValueResolver implements ValueResolverInterface
         private MaintenanceRepository $maintenanceRepository,
         private MaintenanceOperationRepository $maintenanceOperationRepository,
         private PersonalAccessTokenRepository $personalAccessTokenRepository,
+        private StorageLocationRepository $storageLocationRepository,
         private UserRepository $userRepository,
     ) {
     }
@@ -76,7 +81,7 @@ final readonly class AggregateValueResolver implements ValueResolverInterface
             return [];
         }
         $id = $request->attributes->get($argument->getName().'Id') ?? $request->attributes->get('id');
-        if (!\is_string($id) || !\in_array($type, [Category::class, DefectReport::class, Equipment::class, Inventory::class, Maintenance::class, MaintenanceOperation::class, PersonalAccessToken::class, User::class], true)) {
+        if (!\is_string($id) || !\in_array($type, [Category::class, DefectReport::class, Equipment::class, Inventory::class, Maintenance::class, MaintenanceOperation::class, PersonalAccessToken::class, StorageLocation::class, User::class], true)) {
             return [];
         }
 
@@ -90,9 +95,10 @@ final readonly class AggregateValueResolver implements ValueResolverInterface
                 Maintenance::class => $this->maintenanceRepository->get($associationId, new MaintenanceId($id)),
                 MaintenanceOperation::class => $this->maintenanceOperationRepository->get($associationId, new MaintenanceOperationId($id)),
                 PersonalAccessToken::class => $this->personalAccessTokenRepository->get($associationId, new PersonalAccessTokenId($id)),
+                StorageLocation::class => $this->storageLocationRepository->get($associationId, new StorageLocationId($id)),
                 User::class => $this->userRepository->get($associationId, new UserId($id)),
             };
-        } catch (CategoryException|DefectReportException|EquipmentException|InventoryException|MaintenanceException|PersonalAccessTokenException|UserException $e) {
+        } catch (CategoryException|DefectReportException|EquipmentException|InventoryException|MaintenanceException|PersonalAccessTokenException|StorageLocationException|UserException $e) {
             throw new NotFoundHttpException($e->getMessage(), $e);
         }
 

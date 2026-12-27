@@ -9,6 +9,7 @@ use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\DefectReportFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,6 +50,7 @@ final class TableCardsTest extends WebTestCase
     {
         yield 'equipment' => ['/club-de-voile/materiel'];
         yield 'categories' => ['/club-de-voile/categories'];
+        yield 'storage locations' => ['/club-de-voile/emplacements'];
         yield 'new equipment' => ['/club-de-voile/materiel/new'];
         yield 'defect reports' => ['/club-de-voile/signalements'];
         yield 'valuation' => ['/club-de-voile/materiel/valorisation'];
@@ -59,6 +61,7 @@ final class TableCardsTest extends WebTestCase
     {
         $category = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Dériveurs', 'processingMode' => ProcessingMode::Pooled]);
         $equipment = EquipmentFactory::createOne(['category' => $category, 'name' => 'Lasers', 'unitLabels' => ['1', '2']]);
+        StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']);
         DefectReportFactory::createOne(['equipment' => $equipment, 'title' => 'Voile déchirée']);
         $this->client->loginUser(UserFactory::new()->associationAdmin()->create(['association' => $this->association]));
 

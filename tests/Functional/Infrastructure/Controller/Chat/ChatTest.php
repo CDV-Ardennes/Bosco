@@ -18,6 +18,7 @@ use App\Domain\Model\DefectReportStatus;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Model\User;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\ChatUsageRepository;
@@ -26,6 +27,7 @@ use App\Domain\Repository\DefectReportRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\InventoryRepository;
 use App\Domain\Repository\MaintenanceRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Service\PhotoStorage;
 use App\Domain\ValueObject\Id\ConversationId;
 use App\Infrastructure\Ai\Fake\FakeModel;
@@ -33,6 +35,7 @@ use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use App\Tests\Support\TestHub;
 use Doctrine\ORM\EntityManagerInterface;
@@ -232,9 +235,9 @@ final class ChatTest extends WebTestCase
 
         sort($seen[0]);
         sort($seen[1]);
-        self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment'], $seen[0]);
+        self::assertSame(['bosco_create_defect_report', 'bosco_get_equipment', 'bosco_list_categories', 'bosco_list_equipment', 'bosco_list_locations'], $seen[0]);
         self::assertSame([
-            'bosco_add_category_attributes', 'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment',
+            'bosco_add_category_attributes', 'bosco_apply_equipment_transition', 'bosco_create_category', 'bosco_create_defect_report', 'bosco_get_equipment', 'bosco_import_equipment', 'bosco_list_categories', 'bosco_list_equipment', 'bosco_list_locations',
             'bosco_list_maintenance', 'bosco_plan_maintenance_operation', 'bosco_record_inventory_sheet', 'bosco_record_maintenance', 'bosco_set_equipment_attributes', 'bosco_start_or_resume_inventory', 'bosco_validate_inventory_sheet',
         ], $seen[1]);
     }
@@ -684,14 +687,15 @@ final class ChatTest extends WebTestCase
     {
         $wetsuits = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Combinaisons', 'processingMode' => ProcessingMode::Pooled]);
         $furniture = CategoryFactory::createOne(['association' => $this->association, 'name' => 'Mobilier', 'processingMode' => ProcessingMode::Quantity]);
+        StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']);
         $rows = [
-            ['categoryId' => (string) $wetsuits->id, 'name' => 'Shorty Tribord noir/rouge', 'units' => [
-                ['label' => 'XS1', 'notes' => 'BON'],
+            ['categoryId' => (string) $wetsuits->id, 'name' => 'Shorty Tribord noir/rouge', 'location' => 'hangar', 'units' => [
+                ['label' => 'XS1', 'notes' => 'BON', 'location' => 'Remorque'],
                 ['label' => 'XS2', 'notes' => 'À SURVEILLER : grignotage torse'],
                 ['label' => 'M1', 'state' => 'missing', 'notes' => 'MANQUANT 2021,2022,2023,2024,2025'],
             ]],
-            ['categoryId' => (string) $furniture->id, 'name' => 'Table Haute', 'quantity' => 2, 'priceAtArrival' => 3_000, 'inventoryEntryDate' => '2021-06-04'],
-            ['categoryId' => (string) $furniture->id, 'name' => 'Frigo de bar', 'quantity' => 2, 'state' => 'out_of_service', 'statusComment' => 'Ne refroidit plus'],
+            ['categoryId' => (string) $furniture->id, 'name' => 'Table Haute', 'location' => 'Club-house', 'quantity' => 2, 'priceAtArrival' => 3_000, 'inventoryEntryDate' => '2021-06-04'],
+            ['categoryId' => (string) $furniture->id, 'name' => 'Frigo de bar', 'location' => 'club-house', 'quantity' => 2, 'state' => 'out_of_service', 'statusComment' => 'Ne refroidit plus'],
         ];
         $toolCall = new ToolCallResult([new ToolCall('call_1', 'bosco_import_equipment', ['rows' => $rows])]);
         $this->fakeModel()->queue($toolCall, new TextResult('Confirmez l’import.'), $toolCall, new TextResult('Confirmez l’import.'), new TextResult('Le matériel est importé.'));
@@ -714,6 +718,7 @@ final class ChatTest extends WebTestCase
                 'Catégorie « Combinaisons »' => '1',
                 'Catégorie « Mobilier »' => '2',
                 'Unités identifiées' => '3',
+                'Emplacements à créer' => 'Remorque, Club-house',
                 'État « En service »' => '3',
                 'État « Manquante »' => '1',
                 'État « Hors-service »' => '1',
@@ -734,6 +739,10 @@ final class ChatTest extends WebTestCase
             array_map(static fn ($unit): array => [$unit->label, $unit->state], $equipment[1]->units()),
         );
         self::assertSame([EquipmentState::OutOfService, 'Ne refroidit plus'], [$equipment[0]->state, $equipment[0]->statusComment]);
+        self::assertSame(
+            ['Club-house', 'Hangar', 'Remorque'],
+            array_map(static fn (StorageLocation $location): string => $location->name, self::getContainer()->get(StorageLocationRepository::class)->listByAssociation($this->association->id)),
+        );
     }
 
     /**

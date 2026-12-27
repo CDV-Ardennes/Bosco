@@ -14,11 +14,10 @@ test('with no network, a navigation shows the offline page, and the retry button
     await hideDebugToolbar(page);
     await logIn(page, ADMIN);
     await page.goto(`${ASSOCIATION}/materiel`);
+    // Don't wait for the worker to control this page: a page that loads while the worker activates can stay without a
+    // controller. The next navigation goes through the active worker in both cases.
     await page.evaluate(async () => {
         await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) {
-            await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
-        }
     });
 
     await context.setOffline(true);

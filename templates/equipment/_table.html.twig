@@ -1,8 +1,10 @@
 {#
- # The table of a list of equipment: name, category, state and quantity. A page that lists the equipment of one
- # category leaves out the category column with show_category: false.
+ # The table of a list of equipment: name, category, state, quantity and location. A page that lists the equipment of
+ # one category leaves out the category column with show_category: false. The page of a location gives it as stored_in:
+ # the last column then says what is stored there, the detail of the equipment or its units.
  #}
 {% set show_category = show_category ?? true %}
+{% set stored_in = stored_in ?? null %}
 <table>
     <thead>
         <tr>
@@ -12,6 +14,7 @@
             {% endif %}
             <th scope="col">{{ 'equipment.field.state'|trans }}</th>
             <th scope="col">{{ 'equipment.field.quantity'|trans }}</th>
+            <th scope="col">{{ (stored_in ? 'storage_location.show.stored_here' : 'equipment.field.location')|trans }}</th>
         </tr>
     </thead>
     <tbody>
@@ -19,7 +22,7 @@
             <tr>
                 <td data-label="{{ 'equipment.field.name'|trans }}"><a href="{{ path('equipment_show', slug|merge({id: equipment.id})) }}">{{ equipment.name }}</a></td>
                 {% if show_category %}
-                    <td data-label="{{ 'equipment.field.category'|trans }}">{{ equipment.category.name }}</td>
+                    <td class="whole-words" data-label="{{ 'equipment.field.category'|trans }}">{{ equipment.category.name }}</td>
                 {% endif %}
                 {% if equipment.category.processingMode.value == 'pooled' %}
                     {% set units = equipment.units %}
@@ -36,6 +39,31 @@
                 {% else %}
                     <td data-label="{{ 'equipment.field.state'|trans }}">{{ include('equipment/_state.html.twig', {value: equipment.state.value}) }}</td>
                     <td data-label="{{ 'equipment.field.quantity'|trans }}">{{ equipment.quantity ?? 1 }}</td>
+                {% endif %}
+                {% if stored_in %}
+                    <td data-label="{{ 'storage_location.show.stored_here'|trans }}">
+                        {% if equipment.category.processingMode.value == 'pooled' %}
+                            {% set stored_units = equipment.unitsStoredIn(stored_in) %}
+                            {% if stored_units is empty %}
+                                {{ 'storage_location.show.no_unit_here'|trans }}
+                            {% else %}
+                                <ul class="stored-units">
+                                    {% for unit in stored_units %}
+                                        <li>
+                                            <span>{{ unit.label }}</span>
+                                            {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
+                                            {% if unit.effectiveLocationDetail %}<span>{{ unit.effectiveLocationDetail }}</span>{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        {% else %}
+                            {{ equipment.locationDetail ?? 'storage_location.show.no_detail'|trans }}
+                        {% endif %}
+                    </td>
+                {% else %}
+                    {% set locations = equipment.storageLocations %}
+                    <td class="whole-words" data-label="{{ 'equipment.field.location'|trans }}">{{ locations|length > 1 ? 'equipment.index.several_locations'|trans : (locations|first.name ?? 'equipment.show.none'|trans) }}</td>
                 {% endif %}
             </tr>
         {% endfor %}

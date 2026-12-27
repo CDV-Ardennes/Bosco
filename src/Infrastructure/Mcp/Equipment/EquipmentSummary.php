@@ -24,7 +24,10 @@ final readonly class EquipmentSummary
         public ?int $quantity,
         public ?string $serialNumber,
         public ?string $internalReference,
+        /** the name of the location; in the pooled mode, a unit can be in another one, see get_equipment */
         public ?string $location,
+        /** where the equipment is in its location */
+        public ?string $locationDetail,
         public int $unitCount,
         public array $unitsByState,
     ) {
@@ -50,7 +53,8 @@ final readonly class EquipmentSummary
             $equipment->quantity,
             $equipment->serialNumber,
             $equipment->internalReference,
-            $equipment->location,
+            $equipment->storageLocation?->name,
+            $equipment->locationDetail,
             \count($units),
             $unitsByState,
         );

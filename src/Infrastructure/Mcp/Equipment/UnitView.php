@@ -16,6 +16,10 @@ final readonly class UnitView
         public ?int $priceAtArrival,
         /** why the unit is out of service or in maintenance */
         public ?string $statusComment,
+        /** the name of the location where the unit is: its own, or the one of its equipment */
+        public ?string $location,
+        /** where the unit is in its location */
+        public ?string $locationDetail,
         /** what the unit has of its own, such as its size or its condition */
         public ?string $notes,
         /** @var list<AttributeValueView> the attribute values of the unit, which replace the values of the equipment */
@@ -31,6 +35,8 @@ final readonly class UnitView
             $unit->state->value,
             $unit->priceAtArrival,
             $unit->statusComment,
+            $unit->effectiveStorageLocation()?->name,
+            $unit->effectiveLocationDetail(),
             $unit->notes,
             AttributeValueView::list($unit->equipment->category->attributes, $unit->attributeValues),
         );

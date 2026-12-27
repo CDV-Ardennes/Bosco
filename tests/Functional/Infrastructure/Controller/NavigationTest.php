@@ -43,7 +43,7 @@ final class NavigationTest extends WebTestCase
         self::assertSame(
             [
                 ['Tableau de bord', '/club-de-voile/tableau-de-bord'],
-                ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories'], ['Signalements', '/club-de-voile/signalements']]],
+                ['Inventaire', [['Matériel', '/club-de-voile/materiel'], ['Catégories', '/club-de-voile/categories'], ['Emplacements', '/club-de-voile/emplacements'], ['Signalements', '/club-de-voile/signalements']]],
             ],
             $this->items($crawler),
         );
@@ -61,6 +61,7 @@ final class NavigationTest extends WebTestCase
                 ['Inventaire', [
                     ['Matériel', '/club-de-voile/materiel'],
                     ['Catégories', '/club-de-voile/categories'],
+                    ['Emplacements', '/club-de-voile/emplacements'],
                     ['Signalements', '/club-de-voile/signalements'],
                     ['Maintenance', '/club-de-voile/maintenance'],
                     ['Valorisation', '/club-de-voile/materiel/valorisation'],

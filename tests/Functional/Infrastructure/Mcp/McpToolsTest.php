@@ -22,6 +22,7 @@ use App\Domain\ValueObject\Id\InventoryId;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -35,7 +36,7 @@ final class McpToolsTest extends WebTestCase
     use McpClientTrait;
 
     private const string PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\0\0\0\0IEND\xaeB`\x82";
-    private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment'];
+    private const array MEMBER_TOOLS = ['create_defect_report', 'get_equipment', 'list_categories', 'list_equipment', 'list_locations'];
     private const array ADMIN_TOOLS = ['add_category_attributes', 'apply_equipment_transition', 'create_category', 'import_equipment', 'list_maintenance', 'plan_maintenance_operation', 'record_inventory_sheet', 'record_maintenance', 'set_equipment_attributes', 'start_or_resume_inventory', 'validate_inventory_sheet'];
 
     private EntityManagerInterface $em;
@@ -328,6 +329,69 @@ final class McpToolsTest extends WebTestCase
         self::assertFalse(self::at($result, 'saved'));
         self::assertSame([1], self::column($result, 'errors', 'row'));
         self::assertSame([], $this->equipmentNames());
+    }
+
+    public function testTheToolsReadTheLocations(): void
+    {
+        $shed = StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']);
+        $trailer = StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Remorque']);
+        $other = StorageLocationFactory::createOne(['name' => 'Local']);
+        $category = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
+        $vests = EquipmentFactory::createOne([
+            'category' => $category,
+            'name' => 'Gilets M',
+            'storageLocation' => $shed,
+            'locationDetail' => 'Rack 01',
+            'unitLabels' => ['M1', 'M2', 'M3'],
+            'unitLocations' => ['M2' => $trailer],
+            'unitLocationDetails' => ['M3' => 'Rack 02'],
+        ]);
+        EquipmentFactory::createOne(['category' => $category, 'name' => 'Gilets L', 'storageLocation' => $shed]);
+
+        $locations = $this->callTool($this->memberToken, 'list_locations');
+        self::assertSame([(string) $shed->id, (string) $trailer->id], self::column($locations, 'locations', 'id'));
+        self::assertSame(['Hangar', 'Remorque'], self::column($locations, 'locations', 'name'));
+        self::assertSame([2, 1], self::column($locations, 'locations', 'equipmentCount'));
+
+        $list = $this->callTool($this->memberToken, 'list_equipment', ['locationId' => (string) $trailer->id]);
+        self::assertSame(['Gilets M'], self::column($list, 'equipment', 'name'));
+        self::assertSame(['Hangar'], self::column($list, 'equipment', 'location'));
+        self::assertSame(0, self::at($this->callTool($this->memberToken, 'list_equipment', ['locationId' => (string) $other->id]), 'total'));
+
+        $result = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => (string) $vests->id]);
+        self::assertSame(['Hangar', 'Rack 01'], [self::at($result, 'equipment.location'), self::at($result, 'equipment.locationDetail')]);
+        self::assertSame(['Hangar', 'Remorque', 'Hangar'], self::column($result, 'units', 'location'));
+        self::assertSame(['Rack 01', null, 'Rack 02'], self::column($result, 'units', 'locationDetail'));
+    }
+
+    public function testAnImportCreatesTheMissingLocations(): void
+    {
+        $shed = StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']);
+        $quantity = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Quantity]);
+        $pooled = CategoryFactory::createOne(['association' => $this->association, 'processingMode' => ProcessingMode::Pooled]);
+        $rows = [
+            ['categoryId' => (string) $quantity->id, 'name' => 'Bouées', 'quantity' => 6, 'location' => 'Remorque'],
+            ['categoryId' => (string) $pooled->id, 'name' => 'Gilets', 'location' => 'HANGAR', 'locationDetail' => 'Rack 01', 'units' => [
+                ['label' => 'M1'],
+                ['label' => 'M2', 'location' => 'remorque', 'locationDetail' => 'Coffre'],
+            ]],
+        ];
+
+        $refused = $this->callTool($this->adminToken, 'import_equipment', ['rows' => [...$rows, ['categoryId' => (string) $quantity->id, 'name' => 'Verres']]]);
+        self::assertSame([false, []], [self::at($refused, 'saved'), self::at($refused, 'createdLocations')]);
+        self::assertSame(['Hangar'], self::column($this->callTool($this->memberToken, 'list_locations'), 'locations', 'name'), 'An import with an error creates no location.');
+
+        $result = $this->callTool($this->adminToken, 'import_equipment', ['rows' => $rows]);
+        self::assertSame([true, ['Remorque']], [self::at($result, 'saved'), self::at($result, 'createdLocations')]);
+        self::assertSame(['Remorque', 'Hangar'], self::column($result, 'equipment', 'location'));
+        $locations = $this->callTool($this->memberToken, 'list_locations');
+        self::assertSame(['Hangar', 'Remorque'], self::column($locations, 'locations', 'name'));
+        self::assertSame((string) $shed->id, self::at($locations, 'locations.0.id'));
+        self::assertContains(['storage_location.created', (string) $this->admin->id], $this->auditEntries('storage_location'));
+
+        $vests = $this->callTool($this->memberToken, 'get_equipment', ['equipmentId' => self::at($result, 'equipment.1.id')]);
+        self::assertSame(['Hangar', 'Remorque'], self::column($vests, 'units', 'location'));
+        self::assertSame(['Rack 01', 'Coffre'], self::column($vests, 'units', 'locationDetail'));
     }
 
     public function testAnImportSetsThePrices(): void

@@ -101,9 +101,9 @@
                                         <dt>{{ 'equipment.field.internal_reference'|trans }}</dt>
                                         <dd>{{ equipment.internalReference }}</dd>
                                     {% endif %}
-                                    {% if equipment.location %}
+                                    {% if equipment.storageLocation or equipment.locationDetail %}
                                         <dt>{{ 'equipment.field.location'|trans }}</dt>
-                                        <dd>{{ equipment.location }}</dd>
+                                        <dd>{{ include('equipment/_place.html.twig', {location: equipment.storageLocation, detail: equipment.locationDetail}) }}</dd>
                                     {% endif %}
                                     <dt>{{ 'equipment.field.inventory_entry_date'|trans }}</dt>
                                     <dd>{{ equipment.inventoryEntryDate|date('d/m/Y') }}</dd>
@@ -152,11 +152,15 @@
                                     {% if entry.units is empty %}
                                         <p class="empty">{{ 'inventory_book.equipment.no_unit'|trans }}</p>
                                     {% else %}
+                                        {% set has_unit_location = entry.units|filter(unit => unit.storageLocation or unit.locationDetail) is not empty %}
                                         <table class="inventory-book__table">
                                             <thead>
                                                 <tr>
                                                     <th scope="col">{{ 'equipment.unit.field.label'|trans }}</th>
                                                     <th scope="col">{{ 'equipment.field.state'|trans }}</th>
+                                                    {% if has_unit_location %}
+                                                        <th scope="col">{{ 'equipment.field.location'|trans }}</th>
+                                                    {% endif %}
                                                     {% if category.attributes is not empty %}
                                                         <th scope="col">{{ 'equipment.unit.field.attributes'|trans }}</th>
                                                     {% endif %}
@@ -171,6 +175,9 @@
                                                             {{ include('equipment/_state.html.twig', {value: unit.state.value}) }}
                                                             {{ include('equipment/_status_comment.html.twig', {comment: unit.statusComment}) }}
                                                         </td>
+                                                        {% if has_unit_location %}
+                                                            <td>{{ include('equipment/_place.html.twig', {location: unit.effectiveStorageLocation, detail: unit.effectiveLocationDetail}) }}</td>
+                                                        {% endif %}
                                                         {% if category.attributes is not empty %}
                                                             {# The values that replace the ones of the equipment for this unit. #}
                                                             {% set unit_attributes = category.attributes|filter(attribute => unit.attributeValues.get(attribute.id ~ '') is not null) %}

@@ -6,6 +6,7 @@ namespace App\Infrastructure\Form;
 use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\ValueObject\EquipmentDetails;
 use App\Domain\ValueObject\ManufacturingYear;
 use App\Domain\ValueObject\YearlyDecrease;
@@ -41,8 +42,10 @@ final class EquipmentData
     #[Assert\PositiveOrZero]
     public ?int $estimatedReplacementPrice = null;
 
-    #[Assert\Length(max: EquipmentDetails::LOCATION_MAX_LENGTH, normalizer: 'trim')]
-    public ?string $location = null;
+    public ?StorageLocation $storageLocation = null;
+
+    #[Assert\Length(max: EquipmentDetails::LOCATION_DETAIL_MAX_LENGTH, normalizer: 'trim')]
+    public ?string $locationDetail = null;
 
     #[Assert\Length(max: EquipmentDetails::INTERNAL_REFERENCE_MAX_LENGTH, normalizer: 'trim')]
     public ?string $internalReference = null;
@@ -78,7 +81,8 @@ final class EquipmentData
         $data->priceAtArrival = $equipment->priceAtArrival;
         $data->yearlyDecrease = null === $equipment->yearlyDecrease ? null : str_replace('.', ',', $equipment->yearlyDecrease->value);
         $data->estimatedReplacementPrice = $equipment->estimatedReplacementPrice;
-        $data->location = $equipment->location;
+        $data->storageLocation = $equipment->storageLocation;
+        $data->locationDetail = $equipment->locationDetail;
         $data->internalReference = $equipment->internalReference;
         $data->notes = $equipment->notes;
         $data->quantity = $equipment->quantity;
@@ -111,7 +115,8 @@ final class EquipmentData
             $this->inventoryEntryDate,
             null === $this->manufacturingYear || '' === trim($this->manufacturingYear) ? null : new ManufacturingYear($this->manufacturingYear),
             $this->notes,
-            $this->location,
+            $this->storageLocation,
+            $this->locationDetail,
             $this->internalReference,
             $this->priceAtArrival,
             null === $this->yearlyDecrease || '' === trim($this->yearlyDecrease) ? null : new YearlyDecrease($this->yearlyDecrease),

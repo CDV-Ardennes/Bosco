@@ -11,10 +11,12 @@ use App\Domain\Model\Equipment;
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\EquipmentUnit;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\Repository\AssociationRepository;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\EquipmentSearch;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\Service\SlugGenerator;
 use App\Domain\ValueObject\AttributeDefinition;
 use App\Domain\ValueObject\EquipmentDetails;
@@ -23,6 +25,7 @@ use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\ManufacturingYear;
 use App\Domain\ValueObject\ShortCode;
 use App\Domain\ValueObject\YearlyDecrease;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,6 +38,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
     private EquipmentRepository $repository;
     private CategoryRepository $categoryRepository;
     private AssociationRepository $associationRepository;
+    private StorageLocationRepository $storageLocationRepository;
     private SlugGenerator $slugGenerator;
     private EntityManagerInterface $em;
 
@@ -44,6 +48,7 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->repository = self::getContainer()->get(EquipmentRepository::class);
         $this->categoryRepository = self::getContainer()->get(CategoryRepository::class);
         $this->associationRepository = self::getContainer()->get(AssociationRepository::class);
+        $this->storageLocationRepository = self::getContainer()->get(StorageLocationRepository::class);
         $this->slugGenerator = self::getContainer()->get(SlugGenerator::class);
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
@@ -60,9 +65,10 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         // The columns store whole seconds.
         self::mockTime('2026-12-11 10:00:00');
         $category = $this->category($this->association('Club de voile'), ProcessingMode::Quantity);
+        $shed = $this->location($category->association, 'Hangar');
         $equipment = Equipment::quantity(
             $category,
-            new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', 'Hangar', 'PLT-01', 1990, new YearlyDecrease('12,5'), 2490),
+            new EquipmentDetails('Plots', new \DateTimeImmutable('2024-03-15'), new ManufacturingYear('2022'), 'Orange', $shed, 'Rack 01', 'PLT-01', 1990, new YearlyDecrease('12,5'), 2490),
             24,
             EquipmentState::Planned,
         );
@@ -80,7 +86,8 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable('2024-03-15'), $loaded->inventoryEntryDate);
         self::assertSame('2022', $loaded->manufacturingYear?->value);
         self::assertSame('Orange', $loaded->notes);
-        self::assertSame('Hangar', $loaded->location);
+        self::assertSame('Hangar', $loaded->storageLocation?->name);
+        self::assertSame('Rack 01', $loaded->locationDetail);
         self::assertSame('PLT-01', $loaded->internalReference);
         self::assertSame(1990, $loaded->priceAtArrival);
         self::assertSame(1250, $loaded->yearlyDecrease?->hundredths);
@@ -266,6 +273,87 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         self::assertSame(['Newmatic 360 25 CV'], $search('1r029555'));
         self::assertSame(['Flotte'], $search('1R044748'), 'The query searches the attribute values of the units.');
         self::assertSame([], $search(substr((string) $serial->id, 0, 8)), 'The query doesn\'t search the attribute ids.');
+    }
+
+    public function testTheLocationFilterAndTheSearchReadThePlacesOfTheEquipmentAndOfTheirUnits(): void
+    {
+        $association = $this->association('Club de voile');
+        $jackets = $this->category($association, ProcessingMode::Pooled, 'Gilets');
+        $shed = $this->location($association, 'Hangar');
+        $sailLoft = $this->location($association, 'Voilerie');
+        $trailer = $this->location($association, 'Remorque');
+        $empty = $this->location($association, 'Local');
+        $inShed = new EquipmentDetails('Gilets M', new \DateTimeImmutable('2024-03-15'), storageLocation: $shed, locationDetail: 'Rack 01');
+        // Every unit in another location than the equipment: the equipment is found in both.
+        $medium = Equipment::pooled($jackets, $inShed);
+        $medium->addUnit('M1', EquipmentState::InService, storageLocation: $trailer, locationDetail: 'Coffre avant');
+        $medium->addUnit('M2', EquipmentState::InService, storageLocation: $trailer);
+        $this->repository->save($medium);
+        $large = $this->equipment($jackets, 'Gilets L');
+        $large->addUnit('L1', EquipmentState::InService, storageLocation: $sailLoft);
+        $large->addUnit('L2', EquipmentState::InService);
+        $large->addUnit('L3', EquipmentState::InService, storageLocation: $trailer);
+        $this->repository->save($large);
+        $this->equipment($this->category($association, ProcessingMode::Quantity, 'Plots'), 'Plots');
+
+        $search = fn (EquipmentSearch $search): array => self::names(iterator_to_array($this->repository->search($association->id, $search, 1, 10)->getCurrentPageResults(), false));
+
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(storageLocationId: $shed->id)));
+        self::assertSame(['Gilets L'], $search(new EquipmentSearch(storageLocationId: $sailLoft->id)));
+        self::assertSame(['Gilets L', 'Gilets M'], $search(new EquipmentSearch(storageLocationId: $trailer->id)));
+        self::assertSame([], $search(new EquipmentSearch(storageLocationId: $empty->id)));
+
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(query: 'hangar')));
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(query: 'RACK 01')));
+        self::assertSame(['Gilets M'], $search(new EquipmentSearch(query: 'coffre')), 'The query searches the details of the units.');
+        self::assertSame(['Gilets L', 'Gilets M'], $search(new EquipmentSearch(query: 'remorque')), 'The query searches the locations of the units.');
+
+        $counts = $this->storageLocationRepository->countEquipment($association->id);
+        foreach ([$shed, $sailLoft, $trailer, $empty] as $location) {
+            self::assertCount($counts[(string) $location->id] ?? 0, $search(new EquipmentSearch(storageLocationId: $location->id)), $location->name);
+        }
+        self::assertSame(
+            [1, 1, 3, 0],
+            array_map(fn (StorageLocation $location): int => $this->repository->countItemsInStorageLocation($association->id, $location->id), [$shed, $sailLoft, $trailer, $empty]),
+            'The items are the equipment and the units that reference the location.',
+        );
+        $otherAssociation = $this->association('Club de tennis');
+        self::assertSame(0, $this->repository->countItemsInStorageLocation($otherAssociation->id, $trailer->id));
+        self::assertSame([], $this->storageLocationRepository->countEquipment($otherAssociation->id));
+    }
+
+    /**
+     * The foreign keys on the locations have no ON DELETE action, and the association deletes its locations.
+     */
+    public function testDeletingAnAssociationDeletesItsLocationsInUse(): void
+    {
+        $association = $this->association('Club de voile');
+        $shed = $this->location($association, 'Hangar');
+        $vests = $this->equipment($this->category($association, ProcessingMode::Pooled), 'Gilets');
+        $vests->describe(new EquipmentDetails('Gilets', new \DateTimeImmutable('2024-03-15'), storageLocation: $shed));
+        $vests->addUnit('M1', EquipmentState::InService, storageLocation: $shed);
+        $this->repository->save($vests);
+        $this->em->clear();
+
+        $this->associationRepository->remove($this->associationRepository->get($association->id));
+
+        self::assertSame([0, 0, 0], array_map(
+            fn (string $table): mixed => $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM '.$table),
+            ['storage_location', 'equipment', 'equipment_unit'],
+        ));
+    }
+
+    public function testTheDatabaseRefusesToDeleteALocationInUse(): void
+    {
+        $association = $this->association('Club de voile');
+        $shed = $this->location($association, 'Hangar');
+        $vests = $this->equipment($this->category($association, ProcessingMode::Pooled), 'Gilets');
+        $vests->addUnit('M1', EquipmentState::InService, storageLocation: $shed);
+        $this->repository->save($vests);
+
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+
+        $this->storageLocationRepository->remove($shed);
     }
 
     public function testACategoryOfAnotherAssociationFiltersNothingIn(): void
@@ -455,6 +543,14 @@ final class DoctrineEquipmentRepositoryTest extends KernelTestCase
         $this->categoryRepository->save($category);
 
         return $category;
+    }
+
+    private function location(Association $association, string $name): StorageLocation
+    {
+        $location = new StorageLocation($association, $name);
+        $this->storageLocationRepository->save($location);
+
+        return $location;
     }
 
     private function equipment(Category $category, string $name): Equipment

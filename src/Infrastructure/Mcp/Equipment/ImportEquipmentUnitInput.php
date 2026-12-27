@@ -33,6 +33,12 @@ final class ImportEquipmentUnitInput
     /** the value of the unit when it entered the inventory, in euro cents; the price of the row by default */
     public ?int $priceAtArrival = null;
 
+    /** the name of the location of the unit, when it is not in the location of the row; created when it does not exist */
+    public ?string $location = null;
+
+    /** where the unit is in its location, such as "Rack 01" */
+    public ?string $locationDetail = null;
+
     /** out_of_service only: why the unit can't be used */
     public ?string $statusComment = null;
 

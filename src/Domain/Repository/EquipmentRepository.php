@@ -9,6 +9,7 @@ use App\Domain\Model\EquipmentUnit;
 use App\Domain\ValueObject\Id\AssociationId;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Domain\ValueObject\ShortCode;
 use Pagerfanta\PagerfantaInterface;
 
@@ -50,13 +51,20 @@ interface EquipmentRepository
     public function search(AssociationId $associationId, EquipmentSearch $search, int $page, int $maxPerPage): PagerfantaInterface;
 
     /**
-     * The equipment of the association with their category and their units, for the valuation screen (ADR 0012).
+     * The equipment of the association with their category, their units and the locations, for the valuation screen
+     * (ADR 0012) and the inventory book (ADR 0032).
      *
      * @return list<Equipment> sorted by category name, then by name
      */
     public function listForValuation(AssociationId $associationId): array;
 
     public function existsInCategory(AssociationId $associationId, CategoryId $categoryId): bool;
+
+    /**
+     * The number of equipment and units that reference the location. The units without a location of their own don't
+     * count.
+     */
+    public function countItemsInStorageLocation(AssociationId $associationId, StorageLocationId $storageLocationId): int;
 
     /**
      * Saves the equipment. A new unit whose short code another unit already has gets a new code first (ADR 0029).

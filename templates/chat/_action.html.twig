@@ -37,6 +37,10 @@
                 {% endfor %}
                 <dt>{{ 'chat.action.import.units'|trans }}</dt>
                 <dd>{{ totals.units }}</dd>
+                {% if action.actionStatus.value == 'pending' and totals.newLocations is not empty %}
+                    <dt>{{ 'chat.action.import.new_locations'|trans }}</dt>
+                    <dd>{{ totals.newLocations|join(', ') }}</dd>
+                {% endif %}
                 {% for state, count in totals.states %}
                     <dt>{{ 'chat.action.import.state'|trans({'%state%': ('equipment_state.' ~ state)|trans}) }}</dt>
                     <dd>{{ count }}</dd>

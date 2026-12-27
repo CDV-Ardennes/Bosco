@@ -7,6 +7,7 @@ use App\Application\Inventory\UpdateEquipmentUnit;
 use App\Domain\Exception\EquipmentException;
 use App\Domain\Model\Association;
 use App\Domain\Model\Equipment;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\ValueObject\Id\EquipmentUnitId;
 use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentUnitEditData;
@@ -24,7 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Twig\Environment;
 
 /**
- * Changes the price at arrival, the notes and the attribute values of a unit of a pooled equipment.
+ * Changes the price at arrival, the location, the notes and the attribute values of a unit of a pooled equipment.
  */
 #[Route(
     '/{slug}/materiel/{id}/units/{unitId}/modifier',
@@ -38,6 +39,7 @@ final readonly class EditEquipmentUnit
     public function __construct(
         private Flash $flash,
         private UpdateEquipmentUnit $updateEquipmentUnit,
+        private StorageLocationRepository $storageLocationRepository,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -56,11 +58,12 @@ final readonly class EditEquipmentUnit
         $form = $this->formFactory->createNamed('equipment_unit_edit', EquipmentUnitType::class, $data, [
             'is_new' => false,
             'attributes' => $equipment->category->attributes,
+            'storage_locations' => $this->storageLocationRepository->listByAssociation($association->id),
             'inherited_attribute_values' => $equipment->attributeValues,
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes, $data->attributeValues);
+            ($this->updateEquipmentUnit)($association->id, $equipment->id, $unit->id, $data->priceAtArrival, $data->notes, $data->storageLocation, $data->locationDetail, $data->attributeValues);
 
             $this->flash->success('equipment.flash.unit_updated');
 

@@ -15,6 +15,7 @@ A URL cannot be longer than 255 characters.: Un lien ne peut pas dépasser 255 c
 
 # Category form
 A category of the association already has this name.: Une catégorie de l’association porte déjà ce nom.
+A storage location of the association already has this name.: Un emplacement de l’association porte déjà ce nom.
 Choose a processing mode.: Choisissez un mode de traitement des matériels.
 Choose a type.: Choisissez un type.
 The category already has an attribute with this name.: La catégorie a déjà un attribut avec ce nom.

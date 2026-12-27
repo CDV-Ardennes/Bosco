@@ -38,6 +38,11 @@ h3 {
     white-space: nowrap;
 }
 
+/* A cell of a dense table that wraps between its words: a column never gets narrower than its longest word. */
+.whole-words {
+    overflow-wrap: break-word;
+}
+
 h1 {
     font-size: clamp(var(--text-xl), 1.25rem + 1.5vw, var(--text-2xl));
     font-weight: 800;

@@ -141,7 +141,7 @@ final class DashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/club-de-voile/tableau-de-bord');
 
         self::assertSame(
-            ['Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Signalements', 'Un QR code sur chaque matériel', 'À vous de jouer'],
+            ['Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Emplacements', 'Signalements', 'Un QR code sur chaque matériel', 'À vous de jouer'],
             array_column($this->tourSteps($crawler), 'title'),
         );
         self::assertSelectorNotExists('[data-tour-start-value="true"]');
@@ -157,7 +157,7 @@ final class DashboardTest extends WebTestCase
         $steps = $this->tourSteps($crawler);
         self::assertSame(
             [
-                'Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Signalements', 'Maintenance', 'Valorisation',
+                'Bienvenue dans Bosco', 'Matériel', 'Catégories', 'Emplacements', 'Signalements', 'Maintenance', 'Valorisation',
                 'Livret d’inventaire', 'Notifications', 'Membres', 'Assistant', 'Un QR code sur chaque matériel', 'À vous de jouer',
             ],
             array_column($steps, 'title'),

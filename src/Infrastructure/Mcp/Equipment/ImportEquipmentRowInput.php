@@ -35,7 +35,11 @@ final class ImportEquipmentRowInput
     /** @var list<ImportEquipmentUnitInput>|null the units of a pooled equipment */
     public ?array $units = null;
 
+    /** the name of the location, such as "Hangar", see list_locations. It is matched without regard to case, and created when it does not exist */
     public ?string $location = null;
+
+    /** where the equipment is in its location, such as "Rack 01" */
+    public ?string $locationDetail = null;
 
     public ?string $internalReference = null;
 

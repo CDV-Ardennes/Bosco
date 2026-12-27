@@ -32,6 +32,9 @@ use App\Domain\Event\MaintenanceOperationDeleted;
 use App\Domain\Event\PersonalAccessTokenChanged;
 use App\Domain\Event\PersonalAccessTokenCreated;
 use App\Domain\Event\PersonalAccessTokenDeleted;
+use App\Domain\Event\StorageLocationChanged;
+use App\Domain\Event\StorageLocationCreated;
+use App\Domain\Event\StorageLocationDeleted;
 use App\Domain\Event\UserChanged;
 use App\Domain\Event\UserCreated;
 use App\Domain\Event\UserDeleted;
@@ -53,6 +56,7 @@ final readonly class RecordAuditLog
         AssociationCreated|AssociationChanged
         |UserCreated|UserChanged|UserDeleted
         |CategoryCreated|CategoryChanged|CategoryDeleted
+        |StorageLocationCreated|StorageLocationChanged|StorageLocationDeleted
         |EquipmentCreated|EquipmentChanged|EquipmentDeleted
         |EquipmentUnitCreated|EquipmentUnitChanged|EquipmentUnitDeleted
         |InventoryCreated|InventoryChanged|InventoryDeleted

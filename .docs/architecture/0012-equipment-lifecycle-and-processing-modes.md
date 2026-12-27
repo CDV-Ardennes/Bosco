@@ -4,6 +4,7 @@
 - Date: 2026-12-11
 - Amended: 2026-12-14 (value of the equipment, issue #38)
 - Amended: 2026-12-15 (initial states, notes of a unit, issue #47)
+- Amended: 2026-12-26 (storage locations, issue #87)
 
 ## Context
 
@@ -114,6 +115,42 @@ custom attributes.
   Quantity and Individual modes have values on the equipment only.
 - The form that edits a unit changes its attribute values too
   (`Equipment::changeUnitAttributeValues()`).
+
+### Storage locations
+
+This section was added on 2026-12-26 for issue #87. The location of an equipment
+was a free text: two members could write "Hangar" and "hangar" for one place.
+
+- `StorageLocation` is an aggregate: an association and a name, in the table
+  `storage_location`. The name is unique in the association, without regard to
+  case. Only the form checks this rule, as ADR 0009 decides, with
+  `#[UniqueStorageLocationName]`. The import finds a location by its name before
+  it creates one (ADR 0021).
+- The admins of the association create, rename and delete the locations
+  (`AssociationVoter::ADMIN`). Every member reads them, and picks one in the
+  equipment form and in the unit form.
+- An equipment and a unit each have an optional location
+  (`storage_location_id`) and an optional free text, `location_detail`, such as
+  "Rack 01". A quantity equipment has one location for its whole quantity.
+- `EquipmentUnit::effectiveStorageLocation()` gives the location of the unit, or
+  the one of its equipment. `EquipmentUnit::effectiveLocationDetail()` gives the
+  detail of the unit, or the one of its equipment. The detail of the equipment
+  doesn't apply to a unit that has its own location, because "Rack 01" of the
+  "Voilerie" means nothing in the "Remorque".
+- `Equipment` refuses a location of another association.
+- An equipment is found in a location (`EquipmentSearch::$storageLocationId`)
+  when the equipment or one of its units references the location. A pooled
+  equipment is then also found in its own location when all its units are
+  somewhere else, and the page of the location says that no unit is there. The
+  page thus shows everything that prevents the deletion of the location.
+- `DeleteStorageLocation` refuses to delete a location that equipment or units
+  reference, with their number (`StorageLocationInUse`). The foreign keys have no
+  `ON DELETE` action, so the database refuses it too. Deleting an association
+  still deletes its locations: PostgreSQL checks these keys at the end of the
+  statement, after the equipment and the units are deleted.
+- The migration turned each text into a location of its association. The texts
+  that differed only by case or by outer spaces became one location, with the
+  most used spelling.
 
 ### Rules between categories and equipment
 

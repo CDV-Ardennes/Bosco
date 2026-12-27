@@ -28,6 +28,7 @@ use App\Infrastructure\DataFixtures\Factory\InventoryFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceFactory;
 use App\Infrastructure\DataFixtures\Factory\MaintenanceOperationFactory;
 use App\Infrastructure\DataFixtures\Factory\NotificationFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Zenstruck\Foundry\Story;
 
@@ -38,7 +39,8 @@ use Zenstruck\Foundry\Story;
  * session, recorded with the use cases, that gives the results of the inventory sheet of the club. The sailing club has
  * two pending defect reports: one on a unit of a pooled equipment, one on an individual equipment. The admins have a
  * notification of each report: the first one is read. Some boats of the sailing club have a price at arrival and a
- * yearly decrease, for the valuation screen. The motor boats of the sailing club have the maintenance history and the
+ * yearly decrease, for the valuation screen. The sailing club has storage locations, and the units of its catamarans and
+ * of its lasers are in two of them. The motor boats of the sailing club have the maintenance history and the
  * planned operations of the maintenance spreadsheet of the club (ADR 0026). The admin of the sailing club has two
  * conversations with the assistant, for the screenshots of the features page.
  *
@@ -133,6 +135,11 @@ final class AppStory extends Story
     {
         [$association, $admin] = $association;
 
+        $shed = StorageLocationFactory::createOne(['association' => $association, 'name' => 'Hangar']);
+        $sailLoft = StorageLocationFactory::createOne(['association' => $association, 'name' => 'Voilerie']);
+        $trailer = StorageLocationFactory::createOne(['association' => $association, 'name' => 'Remorque']);
+        $clubhouse = StorageLocationFactory::createOne(['association' => $association, 'name' => 'Club-house']);
+
         $motorBoats = CategoryFactory::createOne([
             'association' => $association,
             'name' => 'Bateaux moteur',
@@ -154,6 +161,8 @@ final class AppStory extends Story
         $mercury25 = ['Marque' => 'Mercury', 'Modèle' => '25CV EFI', 'Puissance (CV)' => 25, 'Filtre à huile' => '8M0162831', 'Filtre à essence' => '8M0088825', 'Bougies' => 'DCPR6E', 'Kit entretien' => '8M0120839'];
         $newmatic = $this->boat($motorBoats, 'Newmatic 360 25 CV', 2024, attributes: $motorBoatDecrease + [
             'priceAtArrival' => 650_000,
+            'storageLocation' => $shed,
+            'locationDetail' => 'Travée 2',
             'attributeValues' => ['N° de série moteur' => '1R029555'] + $mercury25,
         ]);
         $newmatic15 = $this->boat($motorBoats, 'Newmatic 360 15 CV', 2021, attributes: $motorBoatDecrease + [
@@ -176,7 +185,7 @@ final class AppStory extends Story
             'processingMode' => ProcessingMode::Pooled,
             'description' => 'Catamarans numérotés sur la coque.',
         ]);
-        $this->boat($catamarans, 'Erplast M CDV', 2021, unitLabels: ['M4', 'M5', 'M6']);
+        $this->boat($catamarans, 'Erplast M CDV', 2021, unitLabels: ['M4', 'M5', 'M6'], attributes: ['storageLocation' => $shed, 'unitLocations' => ['M6' => $trailer]]);
         $this->boat($catamarans, 'Erplast M Club', 2025, unitLabels: ['M7', 'M8', 'M9']);
 
         $dinghies = CategoryFactory::createOne([
@@ -190,6 +199,10 @@ final class AppStory extends Story
         $lasers = EquipmentFactory::createOne([
             'category' => $dinghies,
             'name' => 'Lasers XD régate',
+            'storageLocation' => $shed,
+            'locationDetail' => 'Rack 01',
+            'unitLocations' => ['207653' => $sailLoft],
+            'unitLocationDetails' => ['207653' => 'Table de réparation', '207696' => 'Rack 02'],
             'unitLabels' => ['207653', '207665', '207666', '207696'],
             'attributeValues' => ['Taille de voile' => 'Radial'],
             'unitAttributeValues' => ['207653' => ['Taille de voile' => 'Standard']],
@@ -223,6 +236,8 @@ final class AppStory extends Story
                 'inventoryEntryDate' => new \DateTimeImmutable($year.'-01-01'),
                 'notes' => \sprintf('%s, épaulette %s. Flottabilité %s.', $colour, $strapColour, $buoyancy),
                 'unitLabels' => $labels,
+                'storageLocation' => $sailLoft,
+                'locationDetail' => 'Portant '.$size,
             ]);
             $this->inventory($vests, $admin, self::LIFE_JACKET_RESULTS);
 
@@ -244,6 +259,7 @@ final class AppStory extends Story
         EquipmentFactory::createOne([
             'category' => $kitchen,
             'name' => 'Eco cup CVVFCM',
+            'storageLocation' => $clubhouse,
             'inventoryEntryDate' => new \DateTimeImmutable('2023-01-01'),
             'quantity' => 200,
         ]);

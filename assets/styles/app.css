@@ -154,7 +154,7 @@
 
 /* The attribute values that replace the ones of the equipment for a unit: compact, the name beside the value. */
 .units__attributes {
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(8ch, 1fr);
     gap: 0 var(--space-3);
     font-size: var(--text-sm);
 }
@@ -164,6 +164,7 @@
 }
 
 .units__actions .button {
+    white-space: nowrap;
     padding: var(--space-1) var(--space-3);
     font-size: var(--text-sm);
 }

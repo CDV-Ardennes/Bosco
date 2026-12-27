@@ -89,10 +89,15 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
         await page.keyboard.press('Escape');
 
-        for (const path of ['/materiel', '/categories', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique', '/membres', '/membres/new']) {
+        for (const path of ['/materiel', '/categories', '/emplacements', '/emplacements/new', '/signalements', '/notifications', '/jetons', '/materiel/valorisation', '/maintenance', '/maintenance/historique', '/membres', '/membres/new']) {
             await page.goto(`${ASSOCIATION}${path}`);
             await check(page, phone);
         }
+
+        // A storage location, with units of a pooled equipment.
+        await page.goto(`${ASSOCIATION}/emplacements`);
+        await page.getByRole('link', { name: 'Remorque', exact: true }).click();
+        await check(page, phone);
 
         // The page of a member, with the dialog that confirms the removal, then the menu of the club block (ADR 0025).
         await page.goto(`${ASSOCIATION}/membres`);

@@ -18,6 +18,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\CategoryRepository;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\MaintenanceOperationRepository;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Domain\ValueObject\Id\CategoryId;
 use App\Domain\ValueObject\Id\EquipmentId;
 use App\Domain\ValueObject\Id\MaintenanceOperationId;
@@ -37,6 +38,7 @@ final readonly class Chat
         private CategoryRepository $categoryRepository,
         private EquipmentRepository $equipmentRepository,
         private MaintenanceOperationRepository $maintenanceOperationRepository,
+        private StorageLocationRepository $storageLocationRepository,
     ) {
     }
 
@@ -77,10 +79,11 @@ final readonly class Chat
     /**
      * The totals of the rows of an import_equipment call, for its confirmation card: the equipment per category, the
      * units, the equipment and units per state, and per attribute the values given and the values that go to the notes
-     * because they don't match the type of the attribute (ADR 0027). The model wrote the arguments, so a value of the
+     * because they don't match the type of the attribute (ADR 0027), and the names of the locations that the import would
+     * create now, which is empty once the import has run. The model wrote the arguments, so a value of the
      * wrong type counts as missing, and an unknown attribute is not counted: the tool refuses the call anyway.
      *
-     * @return array{equipment: int, categories: array<string, int>, units: int, states: array<string, int>, attributes: array<string, array{values: int, notes: int}>}
+     * @return array{equipment: int, categories: array<string, int>, units: int, states: array<string, int>, attributes: array<string, array{values: int, notes: int}>, newLocations: list<string>}
      */
     #[AsTwigFunction('chat_import_totals')]
     public function importTotals(ConversationMessage $action): array
@@ -90,7 +93,8 @@ final readonly class Chat
             $categories[(string) $category->id] = $category;
         }
 
-        $totals = ['equipment' => 0, 'categories' => [], 'units' => 0, 'states' => [], 'attributes' => []];
+        $totals = ['equipment' => 0, 'categories' => [], 'units' => 0, 'states' => [], 'attributes' => [], 'newLocations' => []];
+        $locationNames = [];
         $rows = $action->toolArguments['rows'] ?? [];
         foreach (\is_array($rows) ? $rows : [] as $row) {
             if (!\is_array($row)) {
@@ -107,13 +111,16 @@ final readonly class Chat
                 $totals['states'][$state] = ($totals['states'][$state] ?? 0) + 1;
             }
             self::countAttributeValues($totals['attributes'], $category, $row['attributes'] ?? null);
+            $locationNames[] = $row['location'] ?? null;
             foreach ($units as $unit) {
                 $unitState = \is_array($unit) && \is_string($unit['state'] ?? null) ? $unit['state'] : $state;
                 ++$totals['units'];
                 $totals['states'][$unitState] = ($totals['states'][$unitState] ?? 0) + 1;
                 self::countAttributeValues($totals['attributes'], $category, \is_array($unit) ? $unit['attributes'] ?? null : null);
+                $locationNames[] = \is_array($unit) ? $unit['location'] ?? null : null;
             }
         }
+        $totals['newLocations'] = $this->newLocations($action->conversation->association, $locationNames);
         ksort($totals['categories']);
         // In the order of the attributes in their categories: the arguments of a call are stored in jsonb, which sorts
         // the keys of an object.
@@ -194,6 +201,33 @@ final readonly class Chat
         }
 
         return ['equipment' => $equipment, 'operations' => $operations];
+    }
+
+    /**
+     * The names that no location of the association has, each one once, without regard to case, like the import.
+     *
+     * @param list<mixed> $names
+     *
+     * @return list<string>
+     */
+    private function newLocations(Association $association, array $names): array
+    {
+        $known = [];
+        foreach ($this->storageLocationRepository->listByAssociation($association->id) as $location) {
+            $known[mb_strtolower($location->name)] = true;
+        }
+
+        $new = [];
+        foreach ($names as $name) {
+            $name = \is_string($name) ? trim($name) : '';
+            $key = mb_strtolower($name);
+            if ('' !== $name && !isset($known[$key])) {
+                $known[$key] = true;
+                $new[] = $name;
+            }
+        }
+
+        return $new;
     }
 
     /**

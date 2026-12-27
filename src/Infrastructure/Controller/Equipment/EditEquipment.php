@@ -6,6 +6,7 @@ namespace App\Infrastructure\Controller\Equipment;
 use App\Application\Inventory\UpdateEquipment;
 use App\Domain\Model\Association;
 use App\Domain\Model\Equipment;
+use App\Domain\Repository\StorageLocationRepository;
 use App\Infrastructure\Controller\Flash;
 use App\Infrastructure\Form\EquipmentData;
 use App\Infrastructure\Form\EquipmentType;
@@ -32,6 +33,7 @@ final readonly class EditEquipment
     public function __construct(
         private Flash $flash,
         private UpdateEquipment $updateEquipment,
+        private StorageLocationRepository $storageLocationRepository,
         private FormFactoryInterface $formFactory,
         private UrlGeneratorInterface $urls,
         private Environment $twig,
@@ -44,6 +46,7 @@ final readonly class EditEquipment
         $form = $this->formFactory->create(EquipmentType::class, $data, [
             'processing_mode' => $equipment->category->processingMode,
             'attributes' => $equipment->category->attributes,
+            'storage_locations' => $this->storageLocationRepository->listByAssociation($association->id),
         ])->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

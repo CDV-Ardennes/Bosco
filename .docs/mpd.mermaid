@@ -36,6 +36,14 @@ erDiagram
         UUID association_id FK "ON DELETE CASCADE"
     }
 
+    storage_location {
+        UUID id PK
+        VARCHAR(255) name
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+        UUID association_id FK "ON DELETE CASCADE"
+    }
+
     equipment {
         UUID id PK
         CHAR(6) short_code UK "Crockford base32, unique across associations"
@@ -43,7 +51,7 @@ erDiagram
         DATE inventory_entry_date
         VARCHAR(4) manufacturing_year "nullable"
         TEXT notes "nullable"
-        VARCHAR(255) location "nullable"
+        VARCHAR(255) location_detail "nullable"
         VARCHAR(100) internal_reference "nullable"
         INT price_at_arrival "nullable, euro cents"
         NUMERIC yearly_decrease "nullable, percent, NUMERIC(5, 2)"
@@ -57,6 +65,7 @@ erDiagram
         TIMESTAMP updated_at
         UUID association_id FK "ON DELETE CASCADE"
         UUID category_id FK "ON DELETE CASCADE"
+        UUID storage_location_id FK "nullable, no ON DELETE action"
     }
 
     equipment_unit {
@@ -70,7 +79,9 @@ erDiagram
         JSONB attribute_values "keyed by category attribute id, replace the equipment values"
         TIMESTAMP created_at
         TIMESTAMP updated_at
+        VARCHAR(255) location_detail "nullable"
         UUID equipment_id FK "ON DELETE CASCADE, unique with label"
+        UUID storage_location_id FK "nullable, no ON DELETE action, null for the location of the equipment"
     }
 
     inventory {
@@ -239,6 +250,9 @@ erDiagram
     association ||--o{ equipment : "association_id"
     category ||--o{ equipment : "category_id"
     equipment ||--o{ equipment_unit : "equipment_id"
+    association ||--o{ storage_location : "association_id"
+    storage_location |o--o{ equipment : "storage_location_id"
+    storage_location |o--o{ equipment_unit : "storage_location_id"
     association ||--o{ inventory : "association_id"
     equipment ||--o{ inventory : "equipment_id"
     app_user |o--o{ inventory : "started_by_id"

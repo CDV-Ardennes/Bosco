@@ -10,6 +10,7 @@ use App\Domain\Model\ProcessingMode;
 use App\Domain\Repository\EquipmentRepository;
 use App\Domain\Repository\EquipmentSearch;
 use App\Domain\ValueObject\Id\CategoryId;
+use App\Domain\ValueObject\Id\StorageLocationId;
 use App\Infrastructure\Mcp\CurrentMember;
 use App\Infrastructure\Mcp\InvalidToolInput;
 use Pagerfanta\Exception\OutOfRangeCurrentPageException;
@@ -34,6 +35,7 @@ final readonly class ListEquipmentProcessor implements ProcessorInterface
             null === $data->processingMode ? null : ProcessingMode::from($data->processingMode),
             null === $data->state ? null : EquipmentState::from($data->state),
             $data->query,
+            null === $data->locationId ? null : new StorageLocationId($data->locationId),
         );
 
         try {

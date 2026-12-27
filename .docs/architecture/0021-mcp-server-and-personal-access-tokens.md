@@ -5,6 +5,8 @@
 - Amended: 2026-12-15 (`create_category` and the rows of `import_equipment`, issue #47)
 - Amended: 2026-12-15 (attribute values in `import_equipment`, attributes in
   `create_category`, `add_category_attributes`, issue #54)
+- Amended: 2026-12-26 (`list_locations`, locations in `list_equipment`,
+  `get_equipment` and `import_equipment`, issue #87)
 
 ## Context
 
@@ -78,7 +80,7 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   is the output, an input class gives the JSON schema, and a state processor
   calls the use cases and the repositories. A tool returns one object, never a
   bare list, so that API Platform doesn't build a Hydra collection.
-- `list_categories`, `list_equipment`, `get_equipment` and
+- `list_categories`, `list_locations`, `list_equipment`, `get_equipment` and
   `create_defect_report` need `AssociationVoter::MEMBER`. `create_category`,
   `add_category_attributes`, `import_equipment`, `apply_equipment_transition`, `start_or_resume_inventory`,
   `record_inventory_sheet`, `validate_inventory_sheet`, `list_maintenance`,
@@ -171,6 +173,21 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   their counts on the card of `commit_import`. The staged import was dropped
   (see above): `import_equipment` checks and saves them in one call, and its
   confirmation card in the chatbot shows the counts (ADR 0024).
+- Issue #87 adds the storage locations of ADR 0012. `list_locations` returns the
+  locations with their number of equipment, and `list_equipment` takes a
+  `locationId`. `get_equipment` returns the location and the detail of the
+  equipment. For each unit, it returns the effective location and detail, so that
+  a model doesn't have to apply the rule of ADR 0012. No tool renames, deletes or
+  creates a location alone, and no tool moves an equipment: these changes stay in
+  the web pages.
+- The rows of `import_equipment` and the entries of `units` take a `location`, by
+  name, and a `locationDetail`. The name is matched without regard to case. The
+  import creates a missing location once for all its rows, in the transaction of
+  the equipment, and lists it in `createdLocations`. An import with an error
+  creates no location. A location that every unit of a row has goes to the
+  equipment, like the attribute values, and so does a shared detail. The location
+  stays on the units when the row gives another one, or gives a detail that a
+  unit doesn't have: each unit keeps the place that the call gives.
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads

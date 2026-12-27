@@ -1,0 +1,9 @@
+{#
+ # A location and its detail, such as « Voilerie, Rack 01 ». Arguments: location and detail, which can be null, and
+ # location_path, the optional link of the location. Shows nothing when both are null.
+ #}
+{%- if location -%}
+    {%- if location_path ?? null -%}<a href="{{ location_path }}">{{ location.name }}</a>{%- else -%}{{ location.name }}{%- endif -%}
+{%- endif -%}
+{%- if location and detail %}, {% endif -%}
+{{- detail -}}

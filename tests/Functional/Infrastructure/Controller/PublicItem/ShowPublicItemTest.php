@@ -12,6 +12,7 @@ use App\Domain\Repository\EquipmentRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
@@ -66,6 +67,28 @@ final class ShowPublicItemTest extends WebTestCase
         $content = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('Rangés au hangar.', $content, 'The page shows no other data of the equipment.');
         self::assertStringNotContainsString('49,90', $content);
+    }
+
+    public function testAnAnonymousVisitorReadsTheLocationOfAnEquipmentAndOfItsUnits(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Pooled, [
+            'storageLocation' => StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Voilerie']),
+            'locationDetail' => 'Rack 01',
+            'unitLabels' => ['M1', 'M2'],
+            'unitLocations' => ['M2' => StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Remorque'])],
+        ]);
+        [$m1, $m2] = $equipment->units();
+
+        foreach ([[$this->url($equipment), 'Voilerie, Rack 01'], [$this->url($equipment, $m1), 'Voilerie, Rack 01'], [$this->url($equipment, $m2), 'Remorque']] as [$url, $place]) {
+            $this->client->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextSame('#public-item-location + p', $place);
+            self::assertSelectorNotExists('#public-item-location + p a', 'The page of the location is for the members.');
+        }
+
+        $this->client->request('GET', $this->url($this->equipment(ProcessingMode::Individual)));
+        self::assertSelectorNotExists('#public-item-location');
     }
 
     public function testTheReportButtonOfAnEquipmentOpensTheFormOfTheEquipment(): void

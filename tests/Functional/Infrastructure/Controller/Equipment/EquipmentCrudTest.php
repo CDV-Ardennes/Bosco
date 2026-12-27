@@ -13,6 +13,7 @@ use App\Domain\Repository\EquipmentRepository;
 use App\Infrastructure\DataFixtures\Factory\AssociationFactory;
 use App\Infrastructure\DataFixtures\Factory\CategoryFactory;
 use App\Infrastructure\DataFixtures\Factory\EquipmentFactory;
+use App\Infrastructure\DataFixtures\Factory\StorageLocationFactory;
 use App\Infrastructure\DataFixtures\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Finite\StateMachine;
@@ -61,9 +62,9 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSelectorTextSame('h1', 'Matériel');
         self::assertSame(
             [
-                ['Gilets 50 N', 'Gilets', 'En service (2)', '2 unités'],
-                ['Minibus', 'Minibus', 'Prévu', '1'],
-                ['Plots orange', 'Plots', 'En service', '24'],
+                ['Gilets 50 N', 'Gilets', 'En service (2)', '2 unités', 'Non renseigné'],
+                ['Minibus', 'Minibus', 'Prévu', '1', 'Non renseigné'],
+                ['Plots orange', 'Plots', 'En service', '24', 'Non renseigné'],
             ],
             $crawler->filter('tbody tr')->each(static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text())),
         );
@@ -113,6 +114,7 @@ final class EquipmentCrudTest extends WebTestCase
     {
         self::mockTime('2026-12-11 10:00:00');
         $category = $this->category('Plots', ProcessingMode::Quantity);
+        $shed = StorageLocationFactory::createOne(['association' => $this->association, 'name' => 'Hangar']);
 
         $crawler = $this->client->request('GET', $this->url('/materiel/new/'.$category->id));
         self::assertSame('2026-12-11', $crawler->filter('#equipment_inventoryEntryDate')->attr('value'));
@@ -128,7 +130,8 @@ final class EquipmentCrudTest extends WebTestCase
             'equipment[priceAtArrival]' => '19,90',
             'equipment[yearlyDecrease]' => '12,5',
             'equipment[estimatedReplacementPrice]' => '24,90',
-            'equipment[location]' => 'Hangar',
+            'equipment[storageLocation]' => (string) $shed->id,
+            'equipment[locationDetail]' => ' Rack 01 ',
             'equipment[internalReference]' => 'PLT-01',
             'equipment[notes]' => 'Orange fluo',
         ]);
@@ -152,7 +155,8 @@ final class EquipmentCrudTest extends WebTestCase
         self::assertSame(1990, $equipment->priceAtArrival);
         self::assertSame('12.50', $equipment->yearlyDecrease?->value);
         self::assertSame(2490, $equipment->estimatedReplacementPrice);
-        self::assertSame('Hangar', $equipment->location);
+        self::assertSame('Hangar', $equipment->storageLocation?->name);
+        self::assertSame('Rack 01', $equipment->locationDetail);
         self::assertSame('PLT-01', $equipment->internalReference);
         self::assertSame('Orange fluo', $equipment->notes);
     }
@@ -262,7 +266,7 @@ final class EquipmentCrudTest extends WebTestCase
         $this->client->submitForm('Enregistrer', [
             'equipment[name]' => 'Plots orange',
             'equipment[quantity]' => '30',
-            'equipment[location]' => '',
+            'equipment[storageLocation]' => '',
         ]);
 
         self::assertResponseRedirects($this->url('/materiel/'.$equipment->id));
@@ -669,9 +673,9 @@ final class EquipmentCrudTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->url('/categories/'.$category->id));
 
-        self::assertSame(['Nom', 'État', 'Quantité possédée'], $crawler->filter('#equipment-title + table th')->each(static fn ($cell): string => $cell->text()));
+        self::assertSame(['Nom', 'État', 'Quantité possédée', 'Emplacement'], $crawler->filter('#equipment-title + table th')->each(static fn ($cell): string => $cell->text()));
         self::assertSame(
-            [['Cônes', 'En service', '12'], ['Plots orange', 'En service', '24']],
+            [['Cônes', 'En service', '12', 'Non renseigné'], ['Plots orange', 'En service', '24', 'Non renseigné']],
             $crawler->filter('#equipment-title + table tbody tr')->each(static fn ($row): array => $row->filter('td')->each(static fn ($cell): string => $cell->text())),
         );
         self::assertSelectorExists('a[href="'.$this->url('/materiel/new/'.$category->id).'"]');

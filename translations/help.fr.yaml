@@ -32,6 +32,14 @@ section:
                 4: Enregistrez. Bosco ouvre la fiche du matériel.
                 5: Pour une catégorie à unités identifiées, ajoutez chaque unité en bas de la fiche, dans « Ajouter une unité ».
             alt: La fiche d’un dériveur, avec ses unités, leur état et la taille de voile de chacune.
+        location:
+            title: Ranger le matériel
+            text: Un emplacement est un lieu où l’association range son matériel, par exemple « Hangar » ou « Remorque ». Les administrateurs gèrent la liste des emplacements.
+            steps:
+                1: Si vous êtes administrateur, ouvrez « Emplacements » dans le menu, puis « Nouvel emplacement ».
+                2: Sur la fiche du matériel, choisissez « Modifier », puis l’emplacement. La précision dit où chercher, par exemple « Rack 01 ».
+                3: 'Une unité identifiée est rangée avec son matériel. Si elle est ailleurs, choisissez « Modifier l’unité » dans le menu « Actions » de sa ligne, puis son emplacement.'
+                4: Pour voir ce que contient un emplacement, ouvrez-le depuis « Emplacements ».
         state:
             title: Changer l’état
             text: Une pièce unique a un état, et chaque unité identifiée a le sien. Un matériel suivi en quantité n’a pas d’état.

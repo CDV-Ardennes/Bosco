@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-15
 - Amended: 2026-12-16 (short code of an equipment, units on the public page)
+- Amended: 2026-12-26 (location of the item, issue #87)
 
 ## Context
 
@@ -24,11 +25,17 @@ report.
   `access_control` gives `PUBLIC_ACCESS` to `^/[^/]+/fiche/`. Like the form, the
   controller has no `#[IsGranted]`.
 - The page shows the name of the association, the name of the equipment, the
-  label of the unit, the state and the status comment. Nothing else is public.
+  label of the unit, the state, the status comment, and the location with its
+  detail. Nothing else is public.
   A pooled equipment without a unit has no state of its own, so the page shows
   no state. Instead, it lists the units that are not decommissioned, sorted by
   label. Each line has the label, which links to the public page of the unit,
   and the state tag.
+- Issue #87 made the location public: a person who finds an item can bring it back
+  to its place. The page of a unit shows its effective location and detail
+  (ADR 0012). Anyone who has the QR code or guesses a short code reads where the
+  item is stored, so an association must not write a secret, such as the code of
+  a lock, in the detail.
 - The « Signaler un problème » button opens the form of ADR 0017, for the same
   equipment or unit. The page has no button when `DefectReport::canReport()`
   refuses the item, for example a decommissioned item.

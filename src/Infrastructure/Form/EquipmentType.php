@@ -5,8 +5,10 @@ namespace App\Infrastructure\Form;
 
 use App\Domain\Model\EquipmentState;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\StorageLocation;
 use App\Domain\ValueObject\AttributeDefinition;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -86,8 +88,18 @@ final class EquipmentType extends AbstractType
                 'help' => 'equipment.field.price_help',
                 'required' => false,
             ])
-            ->add('location', TextType::class, [
+            ->add('storageLocation', ChoiceType::class, [
                 'label' => 'equipment.field.location',
+                'required' => false,
+                'choices' => $options['storage_locations'],
+                'choice_value' => static fn (?StorageLocation $location): ?string => null === $location ? null : (string) $location->id,
+                'choice_label' => static fn (StorageLocation $location): string => $location->name,
+                'choice_translation_domain' => false,
+                'placeholder' => 'equipment.field.location_none',
+            ])
+            ->add('locationDetail', TextType::class, [
+                'label' => 'equipment.field.location_detail',
+                'help' => 'equipment.field.location_detail_help',
                 'required' => false,
             ])
             ->add('internalReference', TextType::class, [
@@ -111,6 +123,8 @@ final class EquipmentType extends AbstractType
             'is_new' => false,
             // The custom attributes of the category (ADR 0027).
             'attributes' => [],
+            // The locations of the association.
+            'storage_locations' => [],
             'validation_groups' => static function (FormInterface $form): array {
                 $config = $form->getConfig();
                 $processingMode = $config->getOption('processing_mode');
@@ -128,5 +142,6 @@ final class EquipmentType extends AbstractType
         $resolver->setAllowedTypes('processing_mode', ProcessingMode::class);
         $resolver->setAllowedTypes('is_new', 'bool');
         $resolver->setAllowedTypes('attributes', AttributeDefinition::class.'[]');
+        $resolver->setAllowedTypes('storage_locations', StorageLocation::class.'[]');
     }
 }

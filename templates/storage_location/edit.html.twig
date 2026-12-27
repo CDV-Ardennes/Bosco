@@ -1,0 +1,12 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ 'storage_location.edit.title'|trans({'%name%': location.name}) }} | {{ association.name }}{% endblock %}
+
+{% block content %}
+    {% set show_path = path('storage_location_show', {slug: association.slug.value, id: location.id}) %}
+    <a class="back-link" href="{{ show_path }}">{{ 'form.back_to'|trans({'%name%': location.name}) }}</a>
+
+    <h1>{{ 'storage_location.edit.title'|trans({'%name%': location.name}) }}</h1>
+
+    {{ include('storage_location/_form.html.twig', {cancel_path: show_path}) }}
+{% endblock %}
