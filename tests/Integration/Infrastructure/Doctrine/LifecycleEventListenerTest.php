@@ -46,6 +46,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 #[CoversClass(LifecycleEventListener::class)]
@@ -94,6 +95,7 @@ final class LifecycleEventListenerTest extends KernelTestCase
             'occurred_at' => '2026-12-13 10:00:00',
             'association_id' => (string) $association->id,
             'actor_id' => null,
+            'impersonator_id' => null,
         ]], $entries);
     }
 
@@ -107,6 +109,21 @@ final class LifecycleEventListenerTest extends KernelTestCase
         $entries = $this->newEntries(fn () => $this->categoryRepository->save(new Category($association, 'Bateaux', ProcessingMode::Individual)));
 
         self::assertSame([(string) $user->id], array_column($entries, 'actor_id'));
+    }
+
+    public function testTheEntryReferencesTheSuperAdminWhoImpersonatesTheUser(): void
+    {
+        $association = $this->association();
+        $user = User::forAssociation($association, new Email('john@example.com'), 'John', 'Doe');
+        $this->userRepository->save($user);
+        $superAdmin = User::superAdmin(new Email('ada@example.com'));
+        $this->userRepository->save($superAdmin);
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(new SwitchUserToken($user, 'main', $user->getRoles(), new UsernamePasswordToken($superAdmin, 'main', $superAdmin->getRoles())));
+
+        $entries = $this->newEntries(fn () => $this->categoryRepository->save(new Category($association, 'Bateaux', ProcessingMode::Individual)));
+
+        self::assertSame([(string) $user->id], array_column($entries, 'actor_id'));
+        self::assertSame([(string) $superAdmin->id], array_column($entries, 'impersonator_id'));
     }
 
     public function testAChangeWritesTheOldAndNewValuesOfTheChangedColumns(): void

@@ -48,6 +48,21 @@ final class PlatformVoterTest extends TestCase
         self::assertDenied(PlatformVoter::MANAGE_USER, self::admin($demo));
     }
 
+    public function testASuperAdminImpersonatesTheUsersOfAnActiveAssociation(): void
+    {
+        $association = self::association('club-de-voile');
+        $admin = self::admin($association);
+
+        self::assertGranted(PlatformVoter::IMPERSONATE, $admin);
+        self::assertGranted(PlatformVoter::IMPERSONATE, User::forAssociation($association, new Email('member@example.com')));
+        self::assertDenied(PlatformVoter::IMPERSONATE, User::superAdmin(new Email('grace@example.com')));
+        self::assertDenied(PlatformVoter::IMPERSONATE, self::admin(self::association('ski-club-de-lanildut')));
+        self::assertDenied(PlatformVoter::IMPERSONATE, $admin, $admin);
+
+        $association->deactivate();
+        self::assertDenied(PlatformVoter::IMPERSONATE, $admin);
+    }
+
     public function testAnAssociationAdminManagesNothingOnThePlatform(): void
     {
         $association = self::association('club-de-voile');

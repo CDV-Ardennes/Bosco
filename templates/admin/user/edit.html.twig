@@ -1,6 +1,7 @@
 {#
  # A user of the platform for the super admins (ADR 0035). The role and the email have one form each. A super admin has
- # no role form, and can't remove themself. The users of the demo show no form (PlatformVoter).
+ # no role form, and can't remove themself. The users of the demo show no form (PlatformVoter). The button of the header
+ # logs the super admin in as the user (ADR 0036).
  #}
 {% extends 'layout.html.twig' %}
 
@@ -11,6 +12,11 @@
 
     <header class="page-header">
         <h1>{{ member.displayName }}</h1>
+        {% if is_granted('PLATFORM_USER_IMPERSONATE', member) %}
+            <div class="actions">
+                {{ impersonation_button('admin.user.action.impersonate'|trans, member.userIdentifier, attr: {class: 'button'}) }}
+            </div>
+        {% endif %}
     </header>
 
     {% if is_demo(member.association) %}

@@ -195,5 +195,13 @@ for (const theme of ['light', 'dark']) {
         await page.getByRole('button', { name: 'Retirer l’utilisateur' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await check(page, phone);
+        await page.keyboard.press('Escape');
+
+        // The banner of an impersonation (ADR 0036), in the app and on a public page.
+        await page.getByRole('button', { name: 'Se connecter en tant que' }).click();
+        await expect(page.getByText('Vous êtes connecté en tant que')).toBeVisible();
+        await check(page, phone);
+        await page.goto('/aide');
+        await check(page, phone);
     });
 }

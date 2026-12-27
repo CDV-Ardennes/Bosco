@@ -1,0 +1,10 @@
+{#
+ # The banner of an impersonation (ADR 0036): the user that the super admin is logged in as, and the button that goes
+ # back to the platform pages. Both layouts include it, so that it is on every page.
+ #}
+{% if is_granted('IS_IMPERSONATOR') %}
+    <div class="impersonation-banner" role="note">
+        <p>{{ 'impersonation.banner'|trans({'%name%': app.user.displayName}) }}</p>
+        {{ impersonation_exit_button('impersonation.exit'|trans, path('admin_dashboard'), {class: 'button button--secondary'}) }}
+    </div>
+{% endif %}

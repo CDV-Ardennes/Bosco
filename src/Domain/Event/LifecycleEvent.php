@@ -13,13 +13,14 @@ use App\Domain\Model\User;
 abstract readonly class LifecycleEvent
 {
     /**
-     * @param Association|null     $association null for an entity of the platform, such as a super admin
-     * @param string               $targetId    UUID of the created, changed or deleted entity
-     * @param array<string, mixed> $changes     by column name: the values for a creation, [old, new] for a change,
-     *                                          a label for a deletion. Never a token hash.
-     * @param User|null            $actor       the logged-in user, null for a console command, a fixture or a worker
-     * @param string|null          $parentId    UUID of the parent of a child entity: the inventory of a sheet, the
-     *                                          equipment of a unit (ADR 0022). Null for an aggregate root.
+     * @param Association|null     $association  null for an entity of the platform, such as a super admin
+     * @param string               $targetId     UUID of the created, changed or deleted entity
+     * @param array<string, mixed> $changes      by column name: the values for a creation, [old, new] for a change,
+     *                                           a label for a deletion. Never a token hash.
+     * @param User|null            $actor        the logged-in user, null for a console command, a fixture or a worker
+     * @param string|null          $parentId     UUID of the parent of a child entity: the inventory of a sheet, the
+     *                                           equipment of a unit (ADR 0022). Null for an aggregate root.
+     * @param User|null            $impersonator the super admin who is logged in as the actor (ADR 0036), or null
      */
     public function __construct(
         public ?Association $association,
@@ -28,6 +29,7 @@ abstract readonly class LifecycleEvent
         public ?User $actor,
         public \DateTimeImmutable $occurredAt,
         public ?string $parentId = null,
+        public ?User $impersonator = null,
     ) {
     }
 

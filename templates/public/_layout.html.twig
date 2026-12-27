@@ -20,6 +20,7 @@
         </header>
 
         <main class="public-page__main" id="content" tabindex="-1">
+            {{ include('layout/_impersonation_banner.html.twig') }}
             {% block content %}{% endblock %}
         </main>
 

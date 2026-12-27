@@ -6,6 +6,7 @@
 - Amended: 2026-12-15 (attributes in the CSV import, issue #54)
 - Amended: 2026-12-17 (Mistral 5 Flash as the default model)
 - Amended: 2026-12-26 (locations that an import creates, issue #87)
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -199,7 +200,8 @@ attaches the file in the chat, checks how the chatbot reads it, and imports it.
   conversation and the state of the panel survive a page change in the session
   storage.
 - The routes are under `/{slug}/assistant/`. They give 404 when the chatbot is
-  off for the association (no key, or a quota of 0), and 404 for the
+  off for the association (no key, or a quota of 0), 404 during an impersonation,
+  where the panel is hidden too (ADR 0036), and 404 for the
   conversation of another user. When the quota is used up, the user still reads
   and deletes their conversations, and a new message gets a clear refusal.
 

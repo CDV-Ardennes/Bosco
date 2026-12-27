@@ -4,6 +4,7 @@
 - Date: 2026-12-18
 - Amended: 2026-12-18 (names and last login from Coupée, no password, issue #91)
 - Amended: 2026-12-26 (platform administration, ADR 0035)
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -77,7 +78,8 @@ Added for issue #91.
   redirects to the end-session endpoint with the ID token, and Coupée comes
   back to `/`. The root URL of each host must be registered as a post-logout
   redirect URI. A session without an ID token, such as the demo (ADR 0033),
-  goes straight to `/`.
+  goes straight to `/`. A logout during an impersonation uses the ID token of the
+  super admin (ADR 0036).
 
 ### Configuration
 

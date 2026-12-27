@@ -42,7 +42,7 @@ final class TopicsTest extends TestCase
                 'https://bosco.example/associations/'.self::ASSOCIATION.'/users/'.self::USER.'/chat',
             ],
             'urlpattern' => ['https://bosco.example/associations/'.self::ASSOCIATION.'/inventories/:id'],
-        ], new Topics('https://bosco.example')->grants(new AssociationId(self::ASSOCIATION), new UserId(self::USER), admin: false));
+        ], new Topics('https://bosco.example')->grants(new AssociationId(self::ASSOCIATION), new UserId(self::USER), admin: false, chat: true));
     }
 
     public function testAnAdminMayReadTheNotificationsToo(): void
@@ -54,6 +54,14 @@ final class TopicsTest extends TestCase
                 'https://bosco.example/associations/'.self::ASSOCIATION.'/notifications',
             ],
             'urlpattern' => ['https://bosco.example/associations/'.self::ASSOCIATION.'/inventories/:id'],
-        ], new Topics('https://bosco.example')->grants(new AssociationId(self::ASSOCIATION), new UserId(self::USER), admin: true));
+        ], new Topics('https://bosco.example')->grants(new AssociationId(self::ASSOCIATION), new UserId(self::USER), admin: true, chat: true));
+    }
+
+    public function testAnImpersonatorMayNotReadTheChat(): void
+    {
+        self::assertSame(
+            ['https://bosco.example/associations/'.self::ASSOCIATION.'/inventories'],
+            new Topics('https://bosco.example')->grants(new AssociationId(self::ASSOCIATION), new UserId(self::USER), admin: false, chat: false)['exact'],
+        );
     }
 }

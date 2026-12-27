@@ -15,6 +15,8 @@
     <p class="help-text">{{ 'access_token.index.intro'|trans }}</p>
     {% if is_demo(association) %}
         <p class="help-text">{{ 'demo.access_token'|trans }}</p>
+    {% elseif is_granted('IS_IMPERSONATOR') %}
+        <p class="help-text">{{ 'impersonation.access_token'|trans }}</p>
     {% endif %}
 
     {% if tokens is empty %}

@@ -54,6 +54,12 @@ security:
             logout:
                 enable_csrf: true
                 target: landing
+            # A super admin logs in as a user of an association (ADR 0036). PlatformVoter checks the user.
+            switch_user:
+                path: admin_user_impersonation
+                role: PLATFORM_USER_IMPERSONATE
+                target_route: dashboard
+                enable_csrf: true
 
     # Note: Only the *first* matching rule is applied
     # The platform pages (/admin) and the association pages (/{slug}) check their own access with #[IsGranted] (ADR 0011).

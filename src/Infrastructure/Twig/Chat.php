@@ -25,6 +25,7 @@ use App\Domain\ValueObject\Id\MaintenanceOperationId;
 use App\Infrastructure\Form\ChatMessageType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Twig\Attribute\AsTwigFunction;
 
 /**
@@ -34,6 +35,7 @@ final readonly class Chat
 {
     public function __construct(
         private ChatAvailability $chatAvailability,
+        private AuthorizationCheckerInterface $authorizationChecker,
         private FormFactoryInterface $formFactory,
         private CategoryRepository $categoryRepository,
         private EquipmentRepository $equipmentRepository,
@@ -49,12 +51,13 @@ final readonly class Chat
     }
 
     /**
-     * The layout shows the panel when the instance has a key and the association has tokens left.
+     * The layout shows the panel when the instance has a key and the association has tokens left, except during an
+     * impersonation (ADR 0036).
      */
     #[AsTwigFunction('chat_enabled')]
     public function enabled(Association $association): bool
     {
-        return $this->chatAvailability->isAvailable($association);
+        return !$this->authorizationChecker->isGranted('IS_IMPERSONATOR') && $this->chatAvailability->isAvailable($association);
     }
 
     /**

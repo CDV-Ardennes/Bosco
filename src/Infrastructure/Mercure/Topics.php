@@ -54,13 +54,16 @@ final readonly class Topics
     /**
      * The topics that a member may subscribe to, as a map of Mercure matchers. The grant covers every topic of the
      * association, not only the topics of the page: two tabs on different pages don't overwrite each other's access. The
-     * chat topic is the member's own.
+     * chat topic is the member's own: a super admin who impersonates the member doesn't get it (ADR 0036).
      *
      * @return array{exact: list<string>, urlpattern: list<string>}
      */
-    public function grants(AssociationId $associationId, UserId $userId, bool $admin): array
+    public function grants(AssociationId $associationId, UserId $userId, bool $admin, bool $chat): array
     {
-        $exact = [$this->inventories($associationId), $this->chat($associationId, $userId)];
+        $exact = [$this->inventories($associationId)];
+        if ($chat) {
+            $exact[] = $this->chat($associationId, $userId);
+        }
         if ($admin) {
             $exact[] = $this->notifications($associationId);
         }

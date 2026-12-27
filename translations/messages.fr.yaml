@@ -662,6 +662,11 @@ demo:
     access_token: La démo ne crée pas de jeton d’accès.
     members: La démo n’ajoute, ne modifie et ne retire aucun membre.
 
+impersonation:
+    banner: Vous êtes connecté en tant que %name%.
+    exit: Revenir à l’administration
+    access_token: Vous ne pouvez pas créer de jeton d’accès au nom d’un autre utilisateur.
+
 contact:
     title: Contacter l’équipe de Bosco
     intro: Vous voulez inscrire votre association, poser une question ou signaler un problème ? Écrivez-nous.
@@ -916,6 +921,7 @@ admin:
             super_admin_text: Le journal garde ses actions, sans son nom. Cette action est définitive.
         action:
             add: Ajouter un super administrateur
+            impersonate: Se connecter en tant que
             change_email: Changer l’adresse
             remove: Retirer l’utilisateur
             back: Retour aux utilisateurs

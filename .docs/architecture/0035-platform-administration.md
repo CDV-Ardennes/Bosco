@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-26
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -106,8 +107,8 @@ and that manage every user of the platform.
 - The first super admin of an installation is created by hand.
 - The permanent deletion of an association: a request to erase personal data is
   handled by hand.
-- The impersonation (issue #94), a page for the audit log, and the custom host
-  of an association (ADR 0007).
+- A page for the audit log, and the custom host of an association (ADR 0007).
+  ADR 0036 adds the impersonation, which was out of scope too.
 
 ## Consequences
 

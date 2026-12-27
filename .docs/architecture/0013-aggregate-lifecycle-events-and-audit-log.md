@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-13
 - Amended: 2026-12-18 (last login of a user, no password, issue #91)
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -30,7 +31,8 @@ created, changed or deleted, and what changed.
   what Doctrine saves.
 - An event carries the association (null for a super admin), the id of the
   target, the changes, the logged-in user (null for a console command, a fixture
-  or a worker) and the time. Its action is `<target_type>.<created|changed|deleted>`,
+  or a worker), the super admin who impersonates this user (ADR 0036) and the
+  time. Its action is `<target_type>.<created|changed|deleted>`,
   such as `equipment_unit.changed`.
 - The changes use the column names:
   - creation: the value of each column;
@@ -73,8 +75,10 @@ created, changed or deleted, and what changed.
   the rule of ADR 0004, because an entry never changes.
 - `audit_log.association_id` has a foreign key with `ON DELETE CASCADE`, like
   every tenant table (ADR 0003). `actor_id` has a foreign key with
-  `ON DELETE SET NULL`. `target_id` has no foreign key, because the target can
-  be deleted.
+  `ON DELETE SET NULL`, and so has `impersonator_id` (ADR 0036). `target_id` has
+  no foreign key, because the target can be deleted.
+- The start and the end of an impersonation are entries too, but not lifecycle
+  events: `AuditLogRepository::save()` writes them (ADR 0036).
 - There is no page for the audit log yet, so `AuditLogRepository` only adds
   entries. The page adds the method that reads them.
 

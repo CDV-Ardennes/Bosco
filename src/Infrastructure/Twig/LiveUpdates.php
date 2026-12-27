@@ -30,7 +30,12 @@ final readonly class LiveUpdates
     #[AsTwigFunction('live_grants')]
     public function grants(Association $association, User $user): array
     {
-        return $this->topics->grants($association->id, $user->id, $this->authorizationChecker->isGranted(AssociationVoter::ADMIN, $association));
+        return $this->topics->grants(
+            $association->id,
+            $user->id,
+            admin: $this->authorizationChecker->isGranted(AssociationVoter::ADMIN, $association),
+            chat: !$this->authorizationChecker->isGranted('IS_IMPERSONATOR'),
+        );
     }
 
     #[AsTwigFunction('live_topic_inventories')]

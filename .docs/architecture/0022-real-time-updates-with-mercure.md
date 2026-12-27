@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-14
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -94,7 +95,8 @@ during the flush, before the commit.
   every member gets the list (`exact`) and the sessions
   (`{base}/associations/{association}/inventories/:id`, `urlpattern`), and an
   admin (`AssociationVoter::ADMIN`) gets the notifications too. A super admin
-  gets no cookie.
+  gets no cookie, except during an impersonation, without the chat topic of the
+  user (ADR 0036).
 - The cookie is the default of protocol 1.0, `__Secure-mercure_access_token`
   (the issue named the legacy `mercureAuthorization`): HttpOnly, Secure,
   SameSite=Strict, limited to the path of the hub. Its token expires after one

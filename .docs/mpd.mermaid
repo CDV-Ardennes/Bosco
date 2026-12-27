@@ -171,6 +171,7 @@ erDiagram
         TIMESTAMP occurred_at
         UUID association_id FK "nullable, ON DELETE CASCADE"
         UUID actor_id FK "nullable, ON DELETE SET NULL"
+        UUID impersonator_id FK "nullable, ON DELETE SET NULL"
     }
 
     notification {
@@ -274,6 +275,7 @@ erDiagram
     maintenance |o--o{ maintenance_operation : "maintenance_id"
     association |o--o{ audit_log : "association_id"
     app_user |o--o{ audit_log : "actor_id"
+    app_user |o--o{ audit_log : "impersonator_id"
     association ||--o{ notification : "association_id"
     association ||--o{ personal_access_token : "association_id"
     app_user ||--o{ personal_access_token : "user_id"
