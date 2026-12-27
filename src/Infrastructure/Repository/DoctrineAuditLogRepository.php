@@ -26,4 +26,10 @@ final readonly class DoctrineAuditLogRepository implements AuditLogRepository
         $this->em->persist($entry);
         $this->em->getUnitOfWork()->computeChangeSet($this->em->getClassMetadata(AuditLog::class), $entry);
     }
+
+    public function save(AuditLog $entry): void
+    {
+        $this->em->persist($entry);
+        $this->em->flush();
+    }
 }

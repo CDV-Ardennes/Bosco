@@ -7,9 +7,13 @@ use App\Domain\Model\Association;
 use App\Domain\Model\AuditLog;
 use App\Domain\Model\Category;
 use App\Domain\Model\ProcessingMode;
+use App\Domain\Model\User;
 use App\Domain\Repository\AssociationRepository;
+use App\Domain\Repository\AuditLogRepository;
 use App\Domain\Repository\CategoryRepository;
+use App\Domain\Repository\UserRepository;
 use App\Domain\Service\SlugGenerator;
+use App\Domain\ValueObject\Email;
 use App\Infrastructure\Repository\DoctrineAuditLogRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -64,6 +68,22 @@ final class DoctrineAuditLogRepositoryTest extends KernelTestCase
         self::assertSame([(string) $association->id], array_values(array_unique(array_map(static fn (AuditLog $entry): string => (string) $entry->association?->id, $entries))));
         self::assertSame(['name' => ['Bateaux', 'Voiliers']], $entries[0]->changes);
         self::assertEquals(new \DateTimeImmutable('2026-12-13 10:01:00'), $entries[0]->occurredAt);
+    }
+
+    public function testItSavesAnEntryWithoutAnotherSave(): void
+    {
+        $user = User::forAssociation($this->association('Club de voile'), new Email('john@example.com'));
+        $superAdmin = User::superAdmin(new Email('ada@example.com'));
+        $userRepository = self::getContainer()->get(UserRepository::class);
+        $userRepository->save($user);
+        $userRepository->save($superAdmin);
+
+        self::getContainer()->get(AuditLogRepository::class)->save(AuditLog::impersonationStarted($user, $superAdmin, new \DateTimeImmutable('2026-12-27 10:00:00')));
+        $this->em->clear();
+
+        $entries = $this->em->getRepository(AuditLog::class)->findBy(['impersonator' => $superAdmin->id]);
+        self::assertSame(['user.impersonation_started'], array_map(static fn (AuditLog $entry): string => $entry->action, $entries));
+        self::assertSame('john@example.com', $entries[0]->actor?->email->value);
     }
 
     private function association(string $name): Association

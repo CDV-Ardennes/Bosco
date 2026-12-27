@@ -14,6 +14,7 @@ use App\Infrastructure\Demo\DemoAssociation;
 use App\Infrastructure\Security\PersonalAccessTokenVoter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 
@@ -47,6 +48,19 @@ final class PersonalAccessTokenVoterTest extends TestCase
     public function testAnAdminOfAnotherAssociationCannotRevokeTheToken(): void
     {
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote(self::user(self::association('usc-sedan'), 'admin@example.com', Role::AssociationAdmin)));
+    }
+
+    public function testAnImpersonatorCanRevokeATokenButNotCreateOne(): void
+    {
+        $member = $this->token->user;
+        $superAdmin = User::superAdmin(new Email('ada@example.com'));
+        $own = new UsernamePasswordToken($member, 'main', $member->getRoles());
+        $impersonation = new SwitchUserToken($member, 'main', $member->getRoles(), new UsernamePasswordToken($superAdmin, 'main', $superAdmin->getRoles()));
+        $voter = new PersonalAccessTokenVoter(new DemoAssociation(''));
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote($own, $this->association, [PersonalAccessTokenVoter::CREATE]));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $voter->vote($impersonation, $this->association, [PersonalAccessTokenVoter::CREATE]));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $voter->vote($impersonation, $this->token, [PersonalAccessTokenVoter::REVOKE]));
     }
 
     private function vote(User $user): int

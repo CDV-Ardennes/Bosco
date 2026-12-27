@@ -8,13 +8,15 @@ use App\Domain\Model\PersonalAccessToken;
 use App\Domain\Model\Role;
 use App\Domain\Model\User;
 use App\Infrastructure\Demo\DemoAssociation;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * Grants the creation of a personal access token to the members of an association, except in the demo (ADR 0033),
- * and the revocation of a token to its owner and to the admins of its association (ADR 0021).
+ * Grants the creation of a personal access token to the members of an association, except in the demo (ADR 0033) and
+ * during an impersonation, because the token would still work after it (ADR 0036). Grants the revocation of a token to
+ * its owner and to the admins of its association (ADR 0021).
  *
  * @extends Voter<self::CREATE|self::REVOKE, Association|PersonalAccessToken>
  */
@@ -37,7 +39,10 @@ final class PersonalAccessTokenVoter extends Voter
     {
         $user = $token->getUser();
         if ($subject instanceof Association) {
-            return $user instanceof User && $user->isMemberOf($subject) && !$this->demoAssociation->isDemo($subject);
+            return $user instanceof User
+                && $user->isMemberOf($subject)
+                && !$token instanceof SwitchUserToken
+                && !$this->demoAssociation->isDemo($subject);
         }
 
         if (!$user instanceof User || !$user->isMemberOf($subject->association)) {

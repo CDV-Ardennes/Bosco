@@ -5,6 +5,7 @@
 - Amended: 2026-12-18 (ADR 0034 replaces the login section)
 - Amended: 2026-12-18 (the association admins manage the members, issue #91)
 - Amended: 2026-12-26 (platform administration, ADR 0035)
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -47,8 +48,8 @@ version.
   `Infrastructure/Security/AssociationVoter` grants access only to a member of
   this association.
 - A super admin has no association, so the voter denies them access to the
-  tenant-scoped pages. A super admin manages the platform from `/admin`. A later
-  ADR can add an explicit way for a super admin to work in an association.
+  tenant-scoped pages. A super admin manages the platform from `/admin`. To work
+  in an association, they log in as one of its users (ADR 0036).
 - The platform controllers have `#[IsGranted('ROLE_SUPER_ADMIN')]` on their
   class. `access_control` doesn't protect `^/admin` by path, because an
   association with the slug `admin` would then be refused to its members. Since

@@ -7,6 +7,7 @@
   `create_category`, `add_category_attributes`, issue #54)
 - Amended: 2026-12-26 (`list_locations`, locations in `list_equipment`,
   `get_equipment` and `import_equipment`, issue #87)
+- Amended: 2026-12-27 (impersonation, ADR 0036)
 
 ## Context
 
@@ -59,7 +60,8 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   query, outside the unit of work, so a use writes no audit entry.
 - `/{slug}/jetons` lists the tokens of the member. An admin of the association
   also sees the tokens of every member, and can revoke them
-  (`PersonalAccessTokenVoter::REVOKE`).
+  (`PersonalAccessTokenVoter::REVOKE`). A super admin who impersonates a user
+  can't create a token (ADR 0036).
 
 ### Authentication and tenant
 

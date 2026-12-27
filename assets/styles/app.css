@@ -692,6 +692,28 @@
     font-weight: 600;
 }
 
+/* The banner of an impersonation (ADR 0036), above the content of every page. It differs from the banner of the demo. */
+
+.impersonation-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-control);
+    background-color: var(--color-warning-tint);
+    color: var(--color-warning);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.impersonation-banner p {
+    margin: 0;
+}
+
 /* The contact form (ADR 0031). The widget of hCaptcha keeps its height before its script loads. */
 
 .contact-privacy {

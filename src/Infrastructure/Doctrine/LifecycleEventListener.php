@@ -25,11 +25,14 @@ use Doctrine\ORM\Events;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Dispatches a lifecycle event for each entity that a flush creates, changes or deletes, with the logged-in user
- * (ADR 0013). The listeners run during the flush, so what they persist is saved in the same transaction.
+ * (ADR 0013) and the super admin who impersonates them (ADR 0036). The listeners run during the flush, so what they
+ * persist is saved in the same transaction.
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 final readonly class LifecycleEventListener
@@ -50,9 +53,11 @@ final readonly class LifecycleEventListener
     {
         $em = $args->getObjectManager();
         $uow = $em->getUnitOfWork();
-        $actor = $this->actor($em);
+        $actor = self::reference($em, $this->security->getUser());
+        $token = $this->security->getToken();
+        $impersonator = $token instanceof SwitchUserToken ? self::reference($em, $token->getOriginalToken()->getUser()) : null;
         $occurredAt = Clock::get()->now();
-        $dispatch = function (object $entity, string $lifecycle, callable $changes) use ($actor, $occurredAt): void {
+        $dispatch = function (object $entity, string $lifecycle, callable $changes) use ($actor, $impersonator, $occurredAt): void {
             $target = self::target($entity);
             if (null === $target) {
                 return;
@@ -65,7 +70,7 @@ final readonly class LifecycleEventListener
             [$association, $id, $parentId] = $target;
             $class = 'App\\Domain\\Event\\'.new \ReflectionClass($entity)->getShortName().$lifecycle;
             \assert(is_subclass_of($class, LifecycleEvent::class));
-            $this->dispatcher->dispatch(new $class($association, $id, $changes, $actor, $occurredAt, $parentId));
+            $this->dispatcher->dispatch(new $class($association, $id, $changes, $actor, $occurredAt, $parentId, $impersonator));
         };
 
         // The UnitOfWork returns copies of its lists: the entities that the listeners persist are not visited.
@@ -169,10 +174,8 @@ final readonly class LifecycleEventListener
     /**
      * The user of the session is not always managed by this entity manager, so the event references it by id.
      */
-    private function actor(EntityManagerInterface $em): ?User
+    private static function reference(EntityManagerInterface $em, ?UserInterface $user): ?User
     {
-        $user = $this->security->getUser();
-
         return $user instanceof User ? $em->getReference(User::class, $user->id) : null;
     }
 }
