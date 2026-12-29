@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, ASSOCIATION, hideDebugToolbar, isPhone, logIn, SUPER_ADMIN, waitForStimulus } from './support';
+import { ADMIN, ASSOCIATION, hideDebugToolbar, isPhone, logIn, MEMBER, SUPER_ADMIN, waitForStimulus } from './support';
 
 /*
  * The accessibility of the pages in scope of ADR 0025: axe finds no WCAG 2.2 AA violation, in the light and the dark
@@ -100,8 +100,10 @@ for (const theme of ['light', 'dark']) {
         await check(page, phone);
 
         // The page of a member, with the dialog that confirms the removal, then the menu of the club block (ADR 0025).
+        // The admin has no removal button on their own page, and the names of the fixtures, which sort the list, are
+        // random: the test opens a known member.
         await page.goto(`${ASSOCIATION}/membres`);
-        await page.locator('main tbody a').first().click();
+        await page.getByRole('row').filter({ hasText: MEMBER }).getByRole('link').click();
         await check(page, phone);
         await page.getByRole('button', { name: 'Retirer de l’association' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
