@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-13
+- Amended: 2026-12-29 (the result "missing" of a unit sheet, issue #99)
 
 ## Context
 
@@ -72,8 +73,14 @@ duplicate is harmful, with a new ADR.
   `in_service`, and `decommission` is allowed from it. The equipment page shows
   these transitions like the others.
 - `put_out_of_service` is allowed from `in_maintenance` too.
-- A unit sheet records one of two results: present (no change, or `find` for a
-  missing unit) or out of service. Other states are refused by the aggregate.
+- A unit sheet records one of three results: present (no change, or `find` for a
+  missing unit), out of service or missing. Other states are refused by the
+  aggregate.
+- A unit that is already missing can be recorded as missing again. Its state
+  doesn't change, and the unit no longer remains to inventory. Without this
+  result, the only way to complete the session was to close it.
+- The comment of a sheet "missing" stays on the sheet: a missing unit has no
+  status comment (ADR 0012).
   The form refuses a result that no transition reaches, with
   `EquipmentState::canReach()`, so that a draft can't fail at its validation.
 - Closing a session on a `Pooled` equipment marks `missing` each unit that is

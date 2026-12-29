@@ -452,7 +452,6 @@ final class McpToolsTest extends WebTestCase
         self::assertSame(1, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id), 'A new draft notifies the admins.');
 
         self::assertStringContainsString('No unit with the label "M9"', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M9']));
-        self::assertSame('This item already has a sheet in the inventory.', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M4']));
 
         $result = $this->callTool($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'm5', 'result' => 'out_of_service', 'validate' => true]);
         self::assertSame('validated', self::at($result, 'sheet.status'));

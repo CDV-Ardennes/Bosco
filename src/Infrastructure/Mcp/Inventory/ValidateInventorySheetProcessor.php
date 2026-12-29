@@ -20,6 +20,7 @@ final readonly class ValidateInventorySheetProcessor implements ProcessorInterfa
         private InventoryRepository $inventoryRepository,
         private ValidateInventorySheetUseCase $validateInventorySheet,
         private CurrentMember $currentMember,
+        private InventoryUrl $inventoryUrl,
     ) {
     }
 
@@ -29,6 +30,8 @@ final readonly class ValidateInventorySheetProcessor implements ProcessorInterfa
         $inventoryId = new InventoryId($data->inventoryId);
         $sheet = ($this->validateInventorySheet)($associationId, $inventoryId, new InventorySheetId($data->sheetId), $this->currentMember->user());
 
-        return new ValidateInventorySheet(SheetView::fromSheet($sheet), InventoryView::fromInventory($this->inventoryRepository->get($associationId, $inventoryId)));
+        $inventory = $this->inventoryRepository->get($associationId, $inventoryId);
+
+        return new ValidateInventorySheet(SheetView::fromSheet($sheet), InventoryView::fromInventory($inventory, $this->inventoryUrl->of($inventory)));
     }
 }

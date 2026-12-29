@@ -21,6 +21,7 @@ final class InventorySheetData
 {
     public const string PRESENT = 'present';
     public const string OUT_OF_SERVICE = 'out_of_service';
+    public const string MISSING = 'missing';
 
     /** Set by the controller when a draft is edited: its unit doesn't change. */
     #[Assert\NotNull(message: 'Choose a unit.', groups: [InventorySheetType::GROUP_UNIT])]
@@ -30,9 +31,9 @@ final class InventorySheetData
     #[Assert\Positive(groups: [InventorySheetType::GROUP_QUANTITY])]
     public ?int $quantity = null;
 
-    /** PRESENT or OUT_OF_SERVICE, for a unit. */
+    /** PRESENT, OUT_OF_SERVICE or MISSING, for a unit. */
     #[Assert\NotNull(message: 'Choose a result.', groups: [InventorySheetType::GROUP_POOLED])]
-    #[Assert\Choice(choices: [self::PRESENT, self::OUT_OF_SERVICE], groups: [InventorySheetType::GROUP_POOLED])]
+    #[Assert\Choice(choices: [self::PRESENT, self::OUT_OF_SERVICE, self::MISSING], groups: [InventorySheetType::GROUP_POOLED])]
     public ?string $unitResult = self::PRESENT;
 
     #[Assert\NotNull(message: 'Choose a state.', groups: [InventorySheetType::GROUP_INDIVIDUAL])]
@@ -53,7 +54,11 @@ final class InventorySheetData
         $data = new self($sheet->inventory);
         $data->unit = $sheet->unit;
         $data->quantity = $sheet->quantity;
-        $data->unitResult = EquipmentState::OutOfService === $sheet->state && EquipmentState::OutOfService !== $sheet->unit?->state ? self::OUT_OF_SERVICE : self::PRESENT;
+        $data->unitResult = match (true) {
+            EquipmentState::Missing === $sheet->state => self::MISSING,
+            EquipmentState::OutOfService === $sheet->state && EquipmentState::OutOfService !== $sheet->unit?->state => self::OUT_OF_SERVICE,
+            default => self::PRESENT,
+        };
         $data->state = $sheet->state;
         $data->comment = $sheet->comment;
 
@@ -90,7 +95,11 @@ final class InventorySheetData
     {
         return match ($this->processingMode()) {
             ProcessingMode::Quantity => null,
-            ProcessingMode::Pooled => null === $this->unit ? null : (self::OUT_OF_SERVICE === $this->unitResult ? EquipmentState::OutOfService : Inventory::presentState($this->unit)),
+            ProcessingMode::Pooled => null === $this->unit ? null : match ($this->unitResult) {
+                self::OUT_OF_SERVICE => EquipmentState::OutOfService,
+                self::MISSING => EquipmentState::Missing,
+                default => Inventory::presentState($this->unit),
+            },
             ProcessingMode::Individual => $this->state,
         };
     }

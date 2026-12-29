@@ -149,7 +149,7 @@ final class InventoryTest extends WebTestCase
         $crawler = $this->client->clickLink('Nouvelle fiche');
         self::assertSame((string) $m1->id, $crawler->filter('#inventory_sheet_unit option[selected]')->attr('value'));
         self::assertSame(['M1', 'M2', 'M3'], $crawler->filter('#inventory_sheet_unit option')->each(static fn ($option): string => $option->text()));
-        self::assertSame(['Présente', 'Hors-service'], $crawler->filter('#inventory_sheet_unitResult label')->each(static fn ($label): string => $label->text()));
+        self::assertSame(['Présente', 'Hors-service', 'Manquante'], $crawler->filter('#inventory_sheet_unitResult label')->each(static fn ($label): string => $label->text()));
         $this->client->submitForm('Enregistrer et valider', [
             'inventory_sheet[unit]' => (string) $m2->id,
             'inventory_sheet[unitResult]' => 'out_of_service',
@@ -208,6 +208,32 @@ final class InventoryTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame((string) $m2->id, $crawler->filter('#inventory_sheet_unit option[selected]')->attr('value'));
+    }
+
+    public function testAUnitIsRecordedAsMissingInADraftThatStaysMissingWhenItIsEdited(): void
+    {
+        $equipment = $this->equipment(ProcessingMode::Pooled, ['unitLabels' => ['M1', 'M2']]);
+        [$m1, $m2] = $equipment->units();
+        $equipment->applyUnitTransition(new StateMachine(), $m2->id, EquipmentState::DECLARE_MISSING);
+        self::getContainer()->get(EquipmentRepository::class)->save($equipment);
+        $inventory = $this->start($equipment);
+
+        $this->client->request('GET', $this->url($equipment, $inventory).'/fiches/new?unite='.$m1->id);
+        $this->client->submitForm('Enregistrer en brouillon', ['inventory_sheet[unitResult]' => 'missing', 'inventory_sheet[comment]' => 'Pas dans le local.']);
+        $this->client->followRedirect();
+        // M2 is already missing: its sheet records the same state.
+        $this->client->submitForm('Enregistrer et valider', ['inventory_sheet[unitResult]' => 'missing']);
+        $crawler = $this->client->followRedirect();
+        self::assertSame([['M1', 'Manquante', 'Jane Doe', '']], $this->rows($crawler, '#drafts-title + table'));
+        self::assertSame([['M2', 'Manquante', 'Jane Doe', '']], $this->rows($crawler, '#validated-title + table'));
+        self::assertSame(EquipmentState::InService, $this->reloaded($equipment)->unit($m1->id)->state);
+
+        $crawler = $this->openSheet('M1');
+        self::assertSame('missing', $crawler->filter('#inventory_sheet_unitResult input[checked]')->attr('value'));
+        $this->client->submitForm('Enregistrer et valider');
+
+        $equipment = $this->reloaded($equipment);
+        self::assertSame([EquipmentState::Missing, EquipmentState::Missing], [$equipment->unit($m1->id)->state, $equipment->unit($m2->id)->state]);
     }
 
     public function testAUnitThatNoTransitionTakesOutOfServiceIsRefused(): void

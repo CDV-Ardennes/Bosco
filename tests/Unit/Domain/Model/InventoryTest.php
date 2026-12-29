@@ -165,27 +165,45 @@ final class InventoryTest extends TestCase
         $pooled->recordSheet($m1, null, EquipmentState::OutOfService, null, $this->user);
     }
 
-    public function testAUnitSheetRecordsPresentOrOutOfServiceOnly(): void
+    public function testAUnitSheetRecordsPresentOutOfServiceOrMissingOnly(): void
     {
-        $equipment = $this->pooled('M1', 'M2', 'M3');
-        [$m1, $m2, $m3] = $equipment->units();
+        $equipment = $this->pooled('M1', 'M2', 'M3', 'M4');
+        [$m1, $m2, $m3, $m4] = $equipment->units();
         $stateMachine = new StateMachine();
         $equipment->applyUnitTransition($stateMachine, $m2->id, EquipmentState::DECLARE_MISSING);
         $equipment->applyUnitTransition($stateMachine, $m3->id, EquipmentState::SEND_TO_MAINTENANCE);
+        $equipment->applyUnitTransition($stateMachine, $m4->id, EquipmentState::PUT_OUT_OF_SERVICE);
         $inventory = Inventory::start($equipment, null);
 
-        self::assertSame([EquipmentState::InService, EquipmentState::OutOfService], Inventory::unitResults($m1));
-        self::assertSame([EquipmentState::InService, EquipmentState::OutOfService], Inventory::unitResults($m2));
-        self::assertSame([EquipmentState::InMaintenance, EquipmentState::OutOfService], Inventory::unitResults($m3));
+        self::assertSame([EquipmentState::InService, EquipmentState::OutOfService, EquipmentState::Missing], Inventory::unitResults($m1));
+        self::assertSame([EquipmentState::InService, EquipmentState::OutOfService, EquipmentState::Missing], Inventory::unitResults($m2));
+        self::assertSame([EquipmentState::InMaintenance, EquipmentState::OutOfService, EquipmentState::Missing], Inventory::unitResults($m3));
+        self::assertSame([EquipmentState::OutOfService, EquipmentState::Missing], Inventory::unitResults($m4));
         self::assertSame(EquipmentState::InService, Inventory::presentState($m2));
 
-        $sheet = $inventory->recordSheet($m2, null, EquipmentState::InService, null, $this->user);
+        $sheet = $inventory->recordSheet($m2, null, EquipmentState::Missing, null, $this->user);
         self::assertSame($m2, $sheet->unit);
+        self::assertSame(EquipmentState::Missing, $sheet->state);
 
         $this->expectException(InventoryException::class);
         $this->expectExceptionMessage('A unit sheet cannot set the state "decommissioned".');
 
         $inventory->recordSheet($m1, null, EquipmentState::Decommissioned, null, $this->user);
+    }
+
+    public function testItFindsTheSheetOfAnItem(): void
+    {
+        $equipment = $this->pooled('M1', 'M2');
+        [$m1, $m2] = $equipment->units();
+        $pooled = Inventory::start($equipment, null);
+        $sheet = $pooled->recordSheet($m1, null, EquipmentState::InService, null, $this->user);
+        self::assertSame($sheet, $pooled->sheetOf($m1));
+        self::assertNull($pooled->sheetOf($m2));
+
+        $quantity = Inventory::start($this->quantity(), null);
+        self::assertNull($quantity->sheetOf(null));
+        $sheet = $quantity->recordSheet(null, 3, null, null, $this->user);
+        self::assertSame($sheet, $quantity->sheetOf(null));
     }
 
     public function testADecommissionedUnitOrAUnitOfAnotherEquipmentIsNotInventoried(): void

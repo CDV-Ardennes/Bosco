@@ -17,6 +17,7 @@ final readonly class StartOrResumeInventoryProcessor implements ProcessorInterfa
     public function __construct(
         private StartInventory $startInventory,
         private CurrentMember $currentMember,
+        private InventoryUrl $inventoryUrl,
     ) {
     }
 
@@ -28,6 +29,6 @@ final readonly class StartOrResumeInventoryProcessor implements ProcessorInterfa
             $this->currentMember->user(),
         );
 
-        return new StartOrResumeInventory(InventoryView::fromInventory($inventory));
+        return new StartOrResumeInventory(InventoryView::fromInventory($inventory, $this->inventoryUrl->of($inventory)));
     }
 }

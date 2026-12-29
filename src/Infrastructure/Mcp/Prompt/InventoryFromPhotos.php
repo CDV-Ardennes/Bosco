@@ -30,7 +30,7 @@ final readonly class InventoryFromPhotos
             Run the inventory of the equipment "{$equipmentId}" in Bosco, with the photos that I send.
 
             1. Call start_or_resume_inventory with this equipmentId. It returns the processing mode, the sheets
-               already recorded and the remaining units. Tell me how many items remain.
+               already recorded, the remaining units and the url of the session. Tell me how many items remain.
             2. For each photo:
                - Pooled equipment: read the mark written, painted or sewn on the item, such as "M4" or "XL5". Match
                  it to the label of a remaining unit, without regard to case, spaces or dashes ("m 4" is "M4").
@@ -43,10 +43,13 @@ final readonly class InventoryFromPhotos
                  me whether to record it out of service. Without my answer, record it as present.
             3. Call record_inventory_sheet with the inventoryId and the unitLabel (or the state, or the quantity),
                a short comment on what you saw, and the photo when your client can send its bytes. Record drafts:
-               validate only when I ask for it. To validate a draft that exists, call validate_inventory_sheet
-               with its sheet id.
-            4. After each sheet, tell me which units remain. At the end, summarise the units found, the units out
-               of service, and the units that remain.
+               validate only when I ask for it. To correct a draft, call record_inventory_sheet again for the same
+               item: the call replaces the result and the comment. To validate a draft that exists, call
+               validate_inventory_sheet with its sheet id.
+            4. After each sheet, tell me which units remain. When I tell you that a unit can't be found, record it
+               with the result "missing", even when it was already missing. Never decide alone that a unit is missing.
+            5. At the end, summarise the units found, the units out of service, the missing units, and the units
+               that remain. You can't close the session: give me its url, where an admin closes it.
 
             Answer in my language, French by default.
             TEXT))];

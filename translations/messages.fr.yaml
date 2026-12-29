@@ -343,6 +343,7 @@ inventory:
         unit_result:
             present: Présente
             out_of_service: Hors-service
+            missing: Manquante
         action:
             draft: Enregistrer en brouillon
             validate: Enregistrer et valider
