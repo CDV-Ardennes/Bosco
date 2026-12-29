@@ -21,6 +21,12 @@ spec:
   storage:
     storageClass: longhorn-cnpg
     size: 2Gi
+  # The Barman Cloud plugin archives the WAL to the object store of database-backup.yaml (ADR 0038).
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: bosco-db-backup
   postgresql:
     # The defaults of PostgreSQL and CloudNativePG keep up to 1.5 GB of WAL, most of the volume.
     parameters:

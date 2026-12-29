@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
+- Amended: 2026-12-29 (database backups, ADR 0038)
 
 ## Context
 
@@ -55,7 +56,7 @@ route. ADR 0006 built the image without pushing it.
   credential passes through the CI.
 - The `Cluster` has `helm.sh/resource-policy: keep`: `helm uninstall` keeps it
   and its data.
-- There is no standby and no backup yet.
+- There is no standby. ADR 0038 adds the backups.
 
 ### The migrations
 
@@ -151,6 +152,6 @@ This section replaces the "image is not pushed" decision of ADR 0006.
   back.
 - An arm64-only build failure appears only after the merge, and blocks the
   deploy.
-- Out of scope: backups of Postgres, more than one replica, autoscaling, a
-  staging environment, changes to the cluster repository. A backup is the next
-  step: the database has a single copy on one node.
+- Out of scope: more than one replica, autoscaling, a staging environment,
+  changes to the cluster repository. The database has a single copy on one
+  node: ADR 0038 adds its backups.
