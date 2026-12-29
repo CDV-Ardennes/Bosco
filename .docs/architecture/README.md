@@ -46,6 +46,7 @@ supersedes the old one, and set the status of the old one to
 | 0035 | [Platform administration](0035-platform-administration.md) | Accepted |
 | 0036 | [Impersonation](0036-impersonation.md)                   | Accepted |
 | 0037 | [Usage guides](0037-usage-guides.md)                     | Accepted |
+| 0038 | [Database backups](0038-database-backups.md)               | Accepted |
 
 ## Format
 

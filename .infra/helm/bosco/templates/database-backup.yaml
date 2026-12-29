@@ -1,0 +1,56 @@
+# The backups of bosco-db (ADR 0038). The Barman Cloud plugin of the cluster does the work: the cluster repository
+# installs it, with the ObjectStore kind. The Secret bosco-db-backup comes from the deploy job of the CI.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: bosco-db-backup
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+spec:
+  # PostgreSQL can be restored at any time of the last 2 weeks. The plugin deletes the older backups and WAL.
+  retentionPolicy: 2w
+  configuration:
+    # The bucket of the apps of the cluster. The plugin adds a folder with the name of the Cluster.
+    destinationPath: s3://cdv08-terraform-state/postgres-backups/
+    endpointURL: https://s3.fr-par.scw.cloud
+    s3Credentials:
+      accessKeyId:
+        name: bosco-db-backup
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: bosco-db-backup
+        key: SECRET_ACCESS_KEY
+      region:
+        name: bosco-db-backup
+        key: REGION
+    # A WAL segment is 16 MB, and PostgreSQL closes one every 5 minutes at least.
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  # The sidecar that the plugin adds to the pod of the database.
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: bosco-db-daily
+  labels:
+    {{- include "bosco.labels" . | nindent 4 }}
+spec:
+  # 6 fields, the seconds first: every day at 01:00 UTC.
+  schedule: "0 0 1 * * *"
+  # A first base backup at the creation: the WAL archive alone can't be restored.
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: bosco-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

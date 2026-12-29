@@ -244,6 +244,9 @@ jobs:
           HCAPTCHA_SITE_KEY: ${{ secrets.HCAPTCHA_SITE_KEY }}
           HCAPTCHA_SECRET: ${{ secrets.HCAPTCHA_SECRET }}
           OIDC_CLIENT_SECRET: ${{ secrets.OIDC_CLIENT_SECRET }}
+          # The key of the bucket of the database backups (ADR 0038): secrets of the organization.
+          SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
         run: |
           kubectl create namespace bosco --dry-run=client -o yaml | kubectl apply -f -
           kubectl create secret generic bosco --namespace bosco \
@@ -257,6 +260,15 @@ jobs:
             --from-literal=HCAPTCHA_SITE_KEY="$HCAPTCHA_SITE_KEY" \
             --from-literal=HCAPTCHA_SECRET="$HCAPTCHA_SECRET" \
             --from-literal=OIDC_CLIENT_SECRET="$OIDC_CLIENT_SECRET" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          # Its own Secret: the pods of the app load every key of "bosco" in their environment. With an empty key,
+          # PostgreSQL can't archive its WAL and keeps it on its volume until the volume is full, so the job stops here.
+          : "${SCW_ACCESS_KEY:?is empty}" "${SCW_SECRET_KEY:?is empty}"
+          kubectl create secret generic bosco-db-backup --namespace bosco \
+            --from-literal=ACCESS_KEY_ID="$SCW_ACCESS_KEY" \
+            --from-literal=SECRET_ACCESS_KEY="$SCW_SECRET_KEY" \
+            --from-literal=REGION=fr-par \
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Helm upgrade
