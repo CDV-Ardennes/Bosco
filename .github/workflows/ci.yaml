@@ -77,6 +77,10 @@ jobs:
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
+    env:
+      # A process of the GitHub runner sometimes listens on port 443: the php container then fails to start.
+      HTTPS_PORT: 8443
+      HTTP3_PORT: 8443
     steps:
       - uses: actions/checkout@v7
 
