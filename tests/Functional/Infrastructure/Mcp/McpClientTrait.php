@@ -35,16 +35,28 @@ trait McpClientTrait
     /**
      * @param array<string, mixed> $arguments
      *
-     * @return string the message of the JSON-RPC error
+     * @return string the reason of a refused call, which the result gives with isError
      */
     private function callToolError(string $secret, string $name, array $arguments = []): string
     {
         $response = $this->mcp($secret, 'tools/call', ['name' => $name, 'arguments' => (object) $arguments]);
-        self::assertArrayHasKey('error', $response, 'The tool call did not fail.');
-        $message = self::at($response, 'error.message');
-        self::assertIsString($message);
+        self::assertArrayHasKey('result', $response, json_encode($response, \JSON_THROW_ON_ERROR));
+        self::assertTrue(self::at($response, 'result.isError'), 'The tool call did not fail.');
 
-        return $message;
+        return self::text($response, 'result.content.0.text');
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return string the message of the JSON-RPC error of a call that the JSON schema of the tool refuses
+     */
+    private function callToolSchemaError(string $secret, string $name, array $arguments = []): string
+    {
+        $response = $this->mcp($secret, 'tools/call', ['name' => $name, 'arguments' => (object) $arguments]);
+        self::assertArrayHasKey('error', $response, 'The JSON schema did not refuse the call.');
+
+        return self::text($response, 'error.message');
     }
 
     /**

@@ -534,7 +534,7 @@ final class McpToolsTest extends WebTestCase
 
         self::assertSame('The transition "put_out_of_service" is not allowed from the state "out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', $arguments));
         self::assertSame('Only a pooled equipment has units. Leave out unitId and unitLabel.', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'unitLabel' => 'M4']));
-        self::assertStringContainsString('Value must be one of the allowed values: "send_to_maintenance", "return_to_service", "put_out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'transition' => 'decommission']));
+        self::assertStringContainsString('Value must be one of the allowed values: "send_to_maintenance", "return_to_service", "put_out_of_service".', $this->callToolSchemaError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'transition' => 'decommission']));
         self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->state);
     }
 
