@@ -452,7 +452,6 @@ final class McpToolsTest extends WebTestCase
         self::assertSame(1, self::getContainer()->get(NotificationRepository::class)->countUnread($this->association->id), 'A new draft notifies the admins.');
 
         self::assertStringContainsString('No unit with the label "M9"', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M9']));
-        self::assertSame('This item already has a sheet in the inventory.', $this->callToolError($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'M4']));
 
         $result = $this->callTool($this->adminToken, 'record_inventory_sheet', ['inventoryId' => self::at($inventory, 'inventoryId'), 'unitLabel' => 'm5', 'result' => 'out_of_service', 'validate' => true]);
         self::assertSame('validated', self::at($result, 'sheet.status'));
@@ -534,7 +533,7 @@ final class McpToolsTest extends WebTestCase
 
         self::assertSame('The transition "put_out_of_service" is not allowed from the state "out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', $arguments));
         self::assertSame('Only a pooled equipment has units. Leave out unitId and unitLabel.', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'unitLabel' => 'M4']));
-        self::assertStringContainsString('Value must be one of the allowed values: "send_to_maintenance", "return_to_service", "put_out_of_service".', $this->callToolError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'transition' => 'decommission']));
+        self::assertStringContainsString('Value must be one of the allowed values: "send_to_maintenance", "return_to_service", "put_out_of_service".', $this->callToolSchemaError($this->adminToken, 'apply_equipment_transition', [...$arguments, 'transition' => 'decommission']));
         self::assertSame(EquipmentState::OutOfService, $this->reloaded($equipment)->state);
     }
 

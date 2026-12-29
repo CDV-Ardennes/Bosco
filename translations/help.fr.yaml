@@ -74,7 +74,7 @@ section:
             steps:
                 1: Ouvrez la fiche du matériel, puis choisissez « Commencer un inventaire ». Si un inventaire est en cours, choisissez « Reprendre l’inventaire ».
                 2: Pour des unités identifiées, touchez une unité de la liste « Unités à inventorier ». Sinon, choisissez « Nouvelle fiche ».
-                3: Notez ce que vous voyez. Vous pouvez ajouter un commentaire et une photo.
+                3: Notez ce que vous voyez. Pour une unité que vous ne trouvez pas, choisissez « Manquante », même si elle manquait déjà. Vous pouvez ajouter un commentaire et une photo.
                 4: Choisissez « Enregistrer et valider ». La fiche validée met à jour le matériel.
                 5: Si vous avez un doute, choisissez « Enregistrer en brouillon ». Les administrateurs sont prévenus, et le matériel ne change pas.
             alt: Une session d’inventaire des gilets de sauvetage, avec le résultat de chaque gilet.

@@ -115,7 +115,8 @@ class Inventory
     }
 
     /**
-     * The results that a unit sheet can record: present, or out of service (ADR 0014).
+     * The results that a unit sheet can record: present, out of service or missing (ADR 0014). A unit that is already
+     * missing can be recorded as missing again.
      *
      * @return list<EquipmentState>
      */
@@ -123,7 +124,9 @@ class Inventory
     {
         $present = self::presentState($unit);
 
-        return EquipmentState::OutOfService === $present ? [$present] : [$present, EquipmentState::OutOfService];
+        return EquipmentState::OutOfService === $present
+            ? [$present, EquipmentState::Missing]
+            : [$present, EquipmentState::OutOfService, EquipmentState::Missing];
     }
 
     public function isInProgress(): bool
@@ -151,6 +154,16 @@ class Inventory
             ?? throw InventoryException::sheetNotFound($this->id, $sheetId);
     }
 
+    /**
+     * The sheet of a unit, or the sheet of the equipment when there is no unit (Quantity and Individual modes).
+     */
+    public function sheetOf(?EquipmentUnit $unit): ?InventorySheet
+    {
+        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => null === $unit
+            ? null === $sheet->unit
+            : null !== $sheet->unit && $sheet->unit->id->equals($unit->id));
+    }
+
     public function hasDrafts(): bool
     {
         return $this->sheets->exists(static fn (int $key, InventorySheet $sheet): bool => $sheet->isDraft());
@@ -169,7 +182,7 @@ class Inventory
 
         return array_values(array_filter(
             $this->equipment->activeUnits(),
-            fn (EquipmentUnit $unit): bool => null === $this->sheetOfUnit($unit),
+            fn (EquipmentUnit $unit): bool => null === $this->sheetOf($unit),
         ));
     }
 
@@ -183,7 +196,7 @@ class Inventory
     {
         $this->assertInProgress();
         $this->assertResult($unit, $quantity, $state);
-        if (null === $unit ? !$this->sheets->isEmpty() : null !== $this->sheetOfUnit($unit)) {
+        if (null !== $this->sheetOf($unit)) {
             throw InventoryException::alreadyInventoried();
         }
 
@@ -275,11 +288,6 @@ class Inventory
         $this->closedBy = $closedBy;
         $this->closedAt = Clock::get()->now();
         $this->touch();
-    }
-
-    private function sheetOfUnit(EquipmentUnit $unit): ?InventorySheet
-    {
-        return $this->sheets->findFirst(static fn (int $key, InventorySheet $sheet): bool => null !== $sheet->unit && $sheet->unit->id->equals($unit->id));
     }
 
     private function assertResult(?EquipmentUnit $unit, ?int $quantity, ?EquipmentState $state): void

@@ -9,6 +9,8 @@
   `get_equipment` and `import_equipment`, issue #87)
 - Amended: 2026-12-27 (impersonation, ADR 0036)
 - Amended: 2026-12-27 (`read_usage_guide`, ADR 0037)
+- Amended: 2026-12-29 (missing units, replaced drafts, refused arguments, `isError`
+  results and URL of the session, issue #99)
 
 ## Context
 
@@ -119,7 +121,20 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
   (ADR 0009).
 - `record_inventory_sheet` finds a unit by its id or by its label
   (`Equipment::unitByLabel()`), and refuses a state that no transition reaches,
-  like the form of ADR 0014.
+  like the form of ADR 0014. Its `result` is `present`, `out_of_service` or
+  `missing`.
+- A second call of `record_inventory_sheet` on an item that has a draft replaces
+  the result and the comment of this draft, through `UpdateInventorySheet`. The
+  photo stays, unless the call gives a new one. The admins are not notified
+  again. A validated sheet is final, so the call is refused.
+- `record_inventory_sheet` refuses an argument that the processing mode doesn't
+  use, such as `state` for a pooled unit, and names the argument to use instead.
+  The tool ignored these arguments before, and recorded a missing unit as
+  present.
+- Every tool refuses an argument that it doesn't have, in the nested objects too.
+  API Platform drops these arguments, so `RefuseUnknownArguments` decorates its
+  MCP state provider. The check is not `additionalProperties: false` in the JSON
+  schema, because a call that the schema refuses is a JSON-RPC error (see below).
 - `apply_equipment_transition` applies `send_to_maintenance`,
   `return_to_service` or `put_out_of_service` to an equipment, or to one unit of
   a pooled equipment found by its id or by its label. The other transitions are
@@ -132,7 +147,9 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - `validate_inventory_sheet` validates a draft that exists, by its sheet id,
   through `Application/Inventory/ValidateInventorySheet`. No tool closes a
   session: closing marks every unit with no sheet as missing, so it stays in the
-  web pages.
+  web pages. The inventory tools return the URL of the session
+  (`inventory.url`), where an admin closes it. This URL is on `DEFAULT_URI`, not
+  on the host of the request: the chatbot calls the server on an internal host.
 - Issue #45 adds the maintenance tools of ADR 0026. `list_maintenance` reads
   every planned operation and the maintenances, 25 per page, of the association
   or of one equipment. `plan_maintenance_operation` plans an operation on an
@@ -196,7 +213,13 @@ sends JSON-RPC requests to one URL, without a session cookie and without a slug.
 - API Platform hides the message of an exception that is not an HTTP exception
   and not mapped to a status below 500. `exception_to_status` maps the domain
   exceptions and `Infrastructure/Mcp/InvalidToolInput` to 422, so the model reads
-  why a call is refused and can fix it.
+  why a call is refused and can fix it. Since `api-platform/mcp` 5.0.15, the
+  reason is a tool result with `isError: true`, as the MCP specification asks,
+  and no longer a JSON-RPC error, which a client may not show to the model.
+- A call that the JSON schema refuses, such as a value out of an enum or a missing
+  required argument, is still a JSON-RPC error (`-32602`), in API Platform 5.1.1
+  too. The message has the reason, but the model of the chatbot reads only that
+  the tool failed.
 
 ### Photos and prompts
 

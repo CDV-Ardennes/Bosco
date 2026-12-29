@@ -266,6 +266,39 @@ final class ChatTest extends WebTestCase
         self::assertSame(2 * (FakeModel::INPUT_TOKENS + FakeModel::OUTPUT_TOKENS), self::getContainer()->get(ChatUsageRepository::class)->totalForAssociation($this->association->id));
     }
 
+    public function testTheModelReadsWhyACallIsRefusedAndTheLinkOfTheSession(): void
+    {
+        $equipment = $this->pooled('M4');
+        $inventory = self::getContainer()->get(StartInventory::class)($this->association->id, $equipment->id, $this->admin);
+        $item = ['inventoryId' => (string) $inventory->id, 'unitLabel' => 'M4'];
+        $this->fakeModel()->queue(
+            new ToolCallResult([new ToolCall('call_1', 'bosco_record_inventory_sheet', [...$item, 'state' => 'missing'])]),
+            new ToolCallResult([new ToolCall('call_2', 'bosco_record_inventory_sheet', [...$item, 'status' => 'missing'])]),
+            new ToolCallResult([new ToolCall('call_3', 'bosco_record_inventory_sheet', [...$item, 'result' => 'missing', 'validate' => true])]),
+            new ToolCallResult([new ToolCall('call_4', 'bosco_record_inventory_sheet', [...$item, 'result' => 'present'])]),
+            new TextResult('M4 est manquant.'),
+        );
+
+        $this->client->loginUser($this->admin);
+        $conversationId = $this->send(self::SLUG, 'M4 est manquant.');
+        $this->runTurn($conversationId);
+
+        $this->em->clear();
+        $results = array_values(array_map(
+            static fn ($message): string => $message->content,
+            array_filter($this->conversation($conversationId)->messages(), static fn ($message): bool => ConversationRole::Tool === $message->role),
+        ));
+        self::assertCount(4, $results);
+        self::assertSame('A pooled equipment does not use "state". Use "result" instead.', $results[0]);
+        self::assertStringStartsWith('Unknown argument "status".', $results[1]);
+        self::assertSame('A validated sheet cannot change.', $results[3]);
+        // The chatbot calls http://php/mcp, a host that the user can't open.
+        $result = json_decode($results[2], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($result);
+        self::assertIsArray($result['inventory']);
+        self::assertSame(\sprintf('http://localhost%s/materiel/%s/inventaires/%s', self::SLUG, $equipment->id, $inventory->id), $result['inventory']['url']);
+    }
+
     public function testAttributeValuesAreSetOnlyAfterTheConfirmation(): void
     {
         $category = CategoryFactory::createOne([

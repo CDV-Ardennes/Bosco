@@ -20,7 +20,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * The fields depend on the processing mode of the equipment (ADR 0014):
  *
  * - Quantity: the counted quantity and notes, no photo;
- * - Pooled: the unit (a new sheet only), present or out of service, a comment and a photo;
+ * - Pooled: the unit (a new sheet only), present, out of service or missing, a comment and a photo;
  * - Individual: the state found, a comment and a photo.
  *
  * The "draft" button saves the sheet as a draft, the "validate" button saves and validates it.
@@ -63,6 +63,7 @@ final class InventorySheetType extends AbstractType
                 'choices' => [
                     'inventory.sheet.unit_result.present' => InventorySheetData::PRESENT,
                     'inventory.sheet.unit_result.out_of_service' => InventorySheetData::OUT_OF_SERVICE,
+                    'inventory.sheet.unit_result.missing' => InventorySheetData::MISSING,
                 ],
                 'expanded' => true,
                 'block_prefix' => 'equipment_state',

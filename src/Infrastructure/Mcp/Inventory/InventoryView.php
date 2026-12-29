@@ -15,6 +15,8 @@ final readonly class InventoryView
      */
     public function __construct(
         public string $inventoryId,
+        /** the page of the session, where an admin closes it */
+        public string $url,
         /** in_progress or closed */
         public string $status,
         public string $equipmentId,
@@ -31,7 +33,7 @@ final readonly class InventoryView
     ) {
     }
 
-    public static function fromInventory(Inventory $inventory): self
+    public static function fromInventory(Inventory $inventory, string $url): self
     {
         $equipment = $inventory->equipment;
         $remainingUnits = $inventory->remainingUnits();
@@ -39,6 +41,7 @@ final readonly class InventoryView
 
         return new self(
             (string) $inventory->id,
+            $url,
             $inventory->status->value,
             (string) $equipment->id,
             $equipment->name,
